@@ -54,7 +54,7 @@ export async function POST(request) {
   try {
 
     // Rate limit per IP: maksimal 10 percobaan / 15 menit
-    const rl = checkRateLimit(request, { max: 10 });
+    const rl = await checkRateLimit(request, { max: 10 });
     if (!rl.allowed) {
       return NextResponse.json(
         { success: false, pesan: 'Terlalu banyak percobaan login. Coba lagi nanti.' },

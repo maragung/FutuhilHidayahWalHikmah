@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
 import { PembayaranSPP, Santri, Pengaturan } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
+import { requirePermission } from '@/lib/policy-guard';
+
 function getMonthIndex(year, month) {
   return (year * 12) + month;
 }
@@ -11,18 +12,15 @@ function getElapsedMonthsInclusive(startYear, startMonth, endYear, endMonth) {
   return ((endYear - startYear) * 12) + (endMonth - startMonth) + 1;
 }
 
-// GET - Status pembayaran santri per tahun
+// GET - Status pembayaran santri per tahun (izin modul Pembayaran SPP, aksi view).
+// Endpoint INTERNAL ADMIN (halaman Bayar SPP & Data Santri) — pengecekan status
+// publik tanpa login memakai /api/publik/santri/[nik], bukan endpoint ini.
 export async function GET(request) {
   try {
-    
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json(
-        { success: false, pesan: auth.error },
-        { status: 401 }
-      );
-    }
-    
+    // Gate izin modul bayar_spp (aksi view)
+    const denied = await requirePermission(request, 'bayar_spp', 'view');
+    if (denied) return denied;
+
     const { searchParams } = new URL(request.url);
     const tahun = parseInt(searchParams.get('tahun')) || new Date().getFullYear();
     const includeNonaktif = searchParams.get('include_nonaktif') === 'true';

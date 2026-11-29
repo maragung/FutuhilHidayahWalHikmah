@@ -11,7 +11,6 @@ const {
   PembayaranLain,
   InfakSedekah,
   Pengeluaran,
-  JurnalKas,
   Absensi,
   BukuPrestasiSantri,
   Santri,
@@ -132,19 +131,28 @@ async function run() {
       warnings.push(`No. absen <= 0 terdeteksi pada data santri (${invalidNoAbsenCount} baris)`);
     }
 
-    const totalMasuk = Number(await JurnalKas.sum('nominal', { where: { jenis: 'Masuk' } }) || 0);
-    const totalKeluar = Number(await JurnalKas.sum('nominal', { where: { jenis: 'Keluar' } }) || 0);
+    // Invarian internal ledger (saldo baris terakhir = total masuk − keluar).
+    // Perhitungan & SEMANTIK TUNGGAL diimpor dari reconcile.js (modul ESM,
+    // dimuat via dynamic import dari skrip CJS ini) supaya CLI dan runtime
+    // tidak pernah berbeda pendapat. (Dulu: db-check memakai toleransi
+    // selisih Rp 1 dengan Math.abs, reconcile memakai pembulatan 2 desimal
+    // eksak — dua semantik berbeda untuk invarian yang sama. Sekarang
+    // keduanya: bulatkan 2 desimal, bandingkan eksak === 0.)
+    const { hitungInvarianInternal } = await import('./reconcile.js');
+    const invarian = await hitungInvarianInternal();
+    const {
+      totalMasukJurnal: totalMasuk,
+      totalKeluarJurnal: totalKeluar,
+      saldoJurnal: saldoTercatat,
+      selisihInternal: selisihSaldo,
+    } = invarian;
     const saldoVerifikasi = totalMasuk - totalKeluar;
 
-    const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']] });
-    const saldoTercatat = Number(lastJurnal?.saldo_berjalan || 0);
-    const selisihSaldo = Math.abs(saldoTercatat - saldoVerifikasi);
-
-    if (selisihSaldo >= 1) {
+    if (!invarian.konsisten) {
       critical.push(`Saldo jurnal tidak konsisten (selisih Rp ${rupiah(selisihSaldo)})`);
     }
 
-    if (!lastJurnal) {
+    if (!invarian.adaBarisJurnal) {
       warnings.push('Tabel jurnal_kas belum memiliki data transaksi');
     }
 

@@ -4,16 +4,14 @@ import { EmailServer, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { encryptSecret } from '@/lib/email';
-// GET — Ambil semua email server (Developer only)
+import { requirePermission } from '@/lib/policy-guard';
+
+// GET — Ambil semua email server (izin modul Notifikasi Email)
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-
-    const admin = await Admin.findByPk(auth.user.id);
-    if (!admin || admin.jabatan !== 'Developer') {
-      return NextResponse.json({ success: false, pesan: 'Hanya Developer yang dapat mengakses konfigurasi email server' }, { status: 403 });
-    }
+    // Gate izin modul notifikasi_email (aksi view)
+    const denied = await requirePermission(request, 'notifikasi_email', 'view');
+    if (denied) return denied;
 
     const servers = await EmailServer.findAll({ order: [['tipe', 'ASC'], ['urutan', 'ASC']] });
 
@@ -33,16 +31,18 @@ export async function GET(request) {
   }
 }
 
-// POST — Tambah email server baru (Developer only)
+// POST — Tambah email server baru (izin modul Notifikasi Email)
 export async function POST(request) {
   try {
+    // Gate izin modul notifikasi_email (aksi write)
+    const denied = await requirePermission(request, 'notifikasi_email', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
     const admin = await Admin.findByPk(auth.user.id);
-    if (!admin || admin.jabatan !== 'Developer') {
-      return NextResponse.json({ success: false, pesan: 'Hanya Developer yang dapat menambah email server' }, { status: 403 });
-    }
+    if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
 
     const body = await request.json();
     const { pin, nama, tipe, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from, smtp_secure } = body;

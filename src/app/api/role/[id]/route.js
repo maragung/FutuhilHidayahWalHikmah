@@ -2,22 +2,20 @@ import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
 import { Role, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
-import { createBackup, isFullAccessRole } from '@/lib/utils';
+import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-// PUT - Update role (hanya admin id=1 / Pimpinan TPQ)
+import { requirePermission } from '@/lib/policy-guard';
+
+// PUT - Update role (izin modul Kelola Role & Akses, aksi write)
 export async function PUT(request, { params }) {
   try {
+    // Gate izin modul role (aksi write)
+    const denied = await requirePermission(request, 'role', 'write');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
-
-    if (!isFullAccessRole(auth.user.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Hanya Pimpinan TPQ atau Developer yang dapat mengubah role' },
-        { status: 403 }
-      );
     }
 
     const body = await request.json();
@@ -72,20 +70,17 @@ export async function PUT(request, { params }) {
   }
 }
 
-// DELETE - Hapus role (hanya admin id=1, tidak bisa hapus role sistem)
+// DELETE - Hapus role (izin modul Kelola Role & Akses, aksi delete;
+// role sistem tidak bisa dihapus)
 export async function DELETE(request, { params }) {
   try {
+    // Gate izin modul role (aksi delete)
+    const denied = await requirePermission(request, 'role', 'delete');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
-
-    if (!isFullAccessRole(auth.user.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Hanya Pimpinan TPQ atau Developer yang dapat menghapus role' },
-        { status: 403 }
-      );
     }
 
     const body = await request.json();

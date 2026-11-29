@@ -194,6 +194,68 @@ export async function reverseAllForSource(t, {
   return entries.length;
 }
 
+// ── Pembalikan baris jurnal LEGACY (pra-ledger) ────────────────
+// Nama "tabel sumber" virtual untuk menandai REVERSAL hasil cleanup:
+// sumbernya bukan tabel transaksi nyata (pengeluaran/dsb.), melainkan
+// baris jurnal legacy itu sendiri. Dipakai supaya pembalikan
+//  (a) tidak bertabrakan dengan tautan sumber transaksi mana pun, dan
+//  (b) BISA dideteksi ulang → cleanup jurnal bersifat idempoten
+//      (baris yang sama tidak dibalikkan dua kali).
+export const LEGACY_SOURCE_TABLE = 'legacy_jurnal';
+
+/**
+ * Balikkan SATU baris jurnal LEGACY (pra-ledger: referensi_kode gaya lama
+ * seperti 'ADJ-<kode>', tanpa tautan source_table/source_id yang andal)
+ * dengan memposting entri REVERSAL lawannya melalui ledger.
+ *
+ * Baris legacy TIDAK dihapus — menghapus baris akan memutus rantai
+ * saldo_berjalan. Sebagai gantinya diposting entri REVERSAL dengan jenis
+ * berlawanan + nominal sama (efek saldo bersih nol), tglEkonomi mengikuti
+ * tanggal baris legacy, dan sumber virtual ('legacy_jurnal', id baris)
+ * sebagai penanda idempotensi.
+ *
+ * @param {Transaction} t - transaksi sequelize aktif
+ * @param {object} params
+ * @param {object} params.legacyJurnal - baris jurnal legacy (instance atau
+ *        objek ber-field id, jenis, nominal, tgl_transaksi, referensi_kode)
+ * @param {string} [params.keterangan] - catatan aksi (mis. alasan cleanup)
+ * @param {number} params.adminId
+ * @returns {Promise<JurnalKas>} entri REVERSAL yang dibuat
+ */
+export async function reverseLegacyEntry(t, { legacyJurnal, keterangan, adminId }) {
+  if (!legacyJurnal || !legacyJurnal.id) {
+    throw new Error('reverseLegacyEntry: baris jurnal legacy wajib diisi (dengan id)');
+  }
+
+  const nominal = Number(legacyJurnal.nominal);
+  if (!Number.isInteger(nominal) || nominal <= 0) {
+    throw new Error(
+      `Nominal baris jurnal legacy #${legacyJurnal.id} tidak valid (${legacyJurnal.nominal}): ` +
+        'harus bilangan bulat rupiah positif'
+    );
+  }
+
+  // Keterangan dirangkai agar jejak audit jelas: entri legacy mana yang
+  // dibatalkan + referensi lamanya (dipotong aman ke batas kolom 255).
+  const keteranganFinal = (
+    `${keterangan || 'Pembatalan jurnal legacy'} — pembatalan entri #${legacyJurnal.id}` +
+    ` (${legacyJurnal.referensi_kode || 'tanpa referensi'})`
+  ).slice(0, 255);
+
+  return postJournal(t, {
+    // Sumber virtual → referensi_kode 'REVERSAL-legacy_jurnal-<id>' dan
+    // penanda idempotensi (source_table='legacy_jurnal', source_id=<id>).
+    sourceTable: LEGACY_SOURCE_TABLE,
+    sourceId: Number(legacyJurnal.id),
+    entryType: ENTRY_TYPES.REVERSAL,
+    jenis: legacyJurnal.jenis === 'Masuk' ? 'Keluar' : 'Masuk',
+    nominal,
+    tglEkonomi: legacyJurnal.tgl_transaksi,
+    keterangan: keteranganFinal,
+    adminId,
+  });
+}
+
 /**
  * Geser tanggal ekonomi (tgl_transaksi) seluruh entri ORIGINAL & ADJUSTMENT
  * milik sebuah sumber ke tanggal baru — memperbaiki pelaporan periode TANPA

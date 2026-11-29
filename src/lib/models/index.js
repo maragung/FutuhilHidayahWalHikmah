@@ -18,6 +18,8 @@ const EmailServer = require('./EmailServer');
 const EmailLog = require('./EmailLog');
 const BukuPrestasiSantri = require('./BukuPrestasiSantri');
 const IdempotencyKey = require('./IdempotencyKey');
+const RateLimitHit = require('./RateLimitHit');
+const QrNonce = require('./QrNonce');
 
 // Relasi Role
 Role.hasMany(Admin, { foreignKey: 'role_id', as: 'admins' });
@@ -103,6 +105,8 @@ const models = {
   EmailLog,
   BukuPrestasiSantri,
   IdempotencyKey,
+  RateLimitHit,
+  QrNonce,
 };
 
 // Set paranoid to false for all models to disable soft deletes

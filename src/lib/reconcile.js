@@ -19,7 +19,12 @@
 //    tetap dihitung pada sisi ledger.
 // ============================================================
 import { Op } from 'sequelize';
-import { JurnalKas, PembayaranSPP, InfakSedekah, Pengeluaran, PembayaranLain, Kegiatan } from './models';
+// Modul ini juga dimuat oleh skrip CLI CJS (db-check.js) via dynamic import
+// pada Node murni. Resolver ESM Node murni tidak mendukung impor direktori
+// ('./models') dan named export CJS tidak selalu terdeteksi cjs-module-lexer,
+// jadi dipakai default import + destructure (kompatibel juga di Next.js).
+import models from './models/index.js';
+const { JurnalKas, PembayaranSPP, InfakSedekah, Pengeluaran, PembayaranLain, Kegiatan } = models;
 
 // Pembulatan ke 2 desimal agar selisih float tidak memunculkan noise
 function round2(nilai) {
@@ -27,14 +32,19 @@ function round2(nilai) {
 }
 
 /**
- * Hitung rekonsiliasi kas.
+ * Invarian INTERNAL ledger — SATU-SATUNYA definisi perhitungan ini, dipakai
+ * runtime (reconcile() → dana/route.js & cron db-check) maupun skrip CLI
+ * (db-check.js). Jangan mendefinisikan ulang di tempat lain.
  *
- * @param {number|null} tahun - bila diisi, filter sumber kas per tahun;
- *        bila null/undefined → perbandingan all-time.
- * @returns {Promise<{konsisten:boolean, selisihInternal:number, selisihSumber:number, detail:object}>}
+ * SEMANTIK TUNGGAL (jangan diubah sepihak): saldo pada baris jurnal TERAKHIR
+ * harus sama dengan total masuk − total keluar SELURUH jurnal. Selisihnya
+ * dibulatkan ke 2 desimal lalu dibandingkan SECARA EKSAK —
+ * konsisten ⇔ selisihInternal === 0. (Versi lama db-check.js memakai
+ * toleransi selisih Rp 1; toleransi itu sudah DIBUANG demi satu semantik.)
+ *
+ * @returns {Promise<{adaBarisJurnal:boolean, saldoJurnal:number, totalMasukJurnal:number, totalKeluarJurnal:number, selisihInternal:number, konsisten:boolean}>}
  */
-export async function reconcile(tahun = null) {
-  // ── Sisi ledger (all-time) ────────────────────────────────
+export async function hitungInvarianInternal() {
   const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']] });
   const saldoJurnal = lastJurnal ? Number(lastJurnal.saldo_berjalan) : 0;
 
@@ -47,6 +57,32 @@ export async function reconcile(tahun = null) {
 
   // Invarian internal: saldo baris terakhir = total masuk − total keluar
   const selisihInternal = round2(saldoJurnal - (totalMasukJurnal - totalKeluarJurnal));
+
+  return {
+    adaBarisJurnal: Boolean(lastJurnal),
+    saldoJurnal,
+    totalMasukJurnal,
+    totalKeluarJurnal,
+    selisihInternal,
+    konsisten: selisihInternal === 0,
+  };
+}
+
+/**
+ * Hitung rekonsiliasi kas.
+ *
+ * @param {number|null} tahun - bila diisi, filter sumber kas per tahun;
+ *        bila null/undefined → perbandingan all-time.
+ * @returns {Promise<{konsisten:boolean, selisihInternal:number, selisihSumber:number, detail:object}>}
+ */
+export async function reconcile(tahun = null) {
+  // ── Sisi ledger (all-time) — via hitungInvarianInternal() ──
+  const {
+    saldoJurnal,
+    totalMasukJurnal,
+    totalKeluarJurnal,
+    selisihInternal,
+  } = await hitungInvarianInternal();
 
   // ── Sisi sumber kas ───────────────────────────────────────
   // Tentukan periode tahun (atau null = all-time)

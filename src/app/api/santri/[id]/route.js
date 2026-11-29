@@ -4,10 +4,12 @@ import { Santri, PembayaranSPP, PembayaranLain, Absensi, BukuPrestasiSantri, Adm
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
+import { requirePermission } from '@/lib/policy-guard';
 
+// Aturan lapangan (bukan gate modul): perubahan status_aktif/status_lulus
+// santri hanya untuk jabatan tertentu — aturan bisnis yang lebih ketat
+// dari izin modul santri (write).
 const ROLE_BISA_KELOLA_STATUS = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara'];
-const ROLE_BISA_EDIT_SANTRI   = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara', 'Pengajar'];
-const ROLE_BISA_HAPUS_SANTRI  = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara'];
 const JENIS_KELAMIN_OPTIONS = ['Laki-laki', 'Perempuan'];
 
 // ALLOWLIST field PUT: hanya field yang BENAR-BENAR ADA di model Santri.js
@@ -31,15 +33,13 @@ const SANTRI_ALLOWED_FIELDS = [
   'tgl_lulus',
 ];
 
-// GET - Ambil santri berdasarkan ID (auth required)
+// GET - Ambil santri berdasarkan ID (izin modul Data Santri, aksi view)
 export async function GET(request, { params }) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
+    // Gate izin modul santri (aksi view)
+    const denied = await requirePermission(request, 'santri', 'view');
+    if (denied) return denied;
 
-    
     const { id } = await params;
     
     const santri = await Santri.findByPk(id, {
@@ -75,10 +75,13 @@ export async function GET(request, { params }) {
   }
 }
 
-// PUT - Update santri
+// PUT - Update santri (izin modul Data Santri, aksi write)
 export async function PUT(request, { params }) {
   try {
-    
+    // Gate izin modul santri (aksi write)
+    const denied = await requirePermission(request, 'santri', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -86,7 +89,7 @@ export async function PUT(request, { params }) {
         { status: 401 }
       );
     }
-    
+
     const { id } = await params;
     const body = await request.json();
 
@@ -117,14 +120,8 @@ export async function PUT(request, { params }) {
       );
     }
 
-    // Cek role untuk edit data umum
-    if (!ROLE_BISA_EDIT_SANTRI.includes(auth.user.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Jabatan Anda tidak memiliki akses untuk mengedit data santri' },
-        { status: 403 }
-      );
-    }
-
+    // Aturan lapangan: Pengajar (meski diberi izin santri write) tetap
+    // hanya boleh mengubah jilid santri
     if (auth.user.jabatan === 'Pengajar') {
       const allowedPengajarFields = ['jilid'];
       const attemptedFields = Object.keys(updateData).filter((key) => updateData[key] !== undefined);
@@ -232,10 +229,13 @@ export async function PUT(request, { params }) {
   }
 }
 
-// DELETE - Hapus santri permanen dengan PIN
+// DELETE - Hapus santri permanen dengan PIN (izin modul Data Santri, aksi delete)
 export async function DELETE(request, { params }) {
   try {
-    
+    // Gate izin modul santri (aksi delete)
+    const denied = await requirePermission(request, 'santri', 'delete');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -264,13 +264,6 @@ export async function DELETE(request, { params }) {
       return NextResponse.json(
         { success: false, pesan: 'Santri tidak ditemukan' },
         { status: 404 }
-      );
-    }
-    
-    if (!ROLE_BISA_HAPUS_SANTRI.includes(auth.user.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Tidak memiliki akses untuk menghapus santri' },
-        { status: 403 }
       );
     }
 

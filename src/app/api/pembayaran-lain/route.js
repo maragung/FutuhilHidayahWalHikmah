@@ -3,7 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import { PembayaranLain, Santri, Kegiatan, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
-import { createBackup, generateKodeInvoice, getClientTimeConfig } from '@/lib/utils';
+import { createBackup, generateKodeInvoiceUnique, getClientTimeConfig } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readEnumValue, readOptionalText, readPositiveAmount, readPositiveInteger } from '@/lib/request-validation';
@@ -144,7 +144,12 @@ export async function POST(request) {
     }
 
     t = await sequelize.transaction();
-    const kodeInvoice = generateKodeInvoice('PBL', getClientTimeConfig(request));
+    // Kode invoice tahan-tabrakan antar-lambda (cek DB dalam transaksi t).
+    const kodeInvoice = await generateKodeInvoiceUnique(
+      'PBL',
+      getClientTimeConfig(request),
+      (k) => PembayaranLain.findOne({ where: { kode_invoice: k }, transaction: t, attributes: ['id'] })
+    );
 
     const pembayaran = await PembayaranLain.create({
       kode_invoice: kodeInvoice,

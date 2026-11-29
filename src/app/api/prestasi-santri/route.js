@@ -4,16 +4,16 @@ import { BukuPrestasiSantri, Santri, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
 import { createBackup } from '@/lib/utils';
-const ROLE_BISA_KELOLA_PRESTASI = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara', 'Pengajar'];
+import { requirePermission } from '@/lib/policy-guard';
+
 const JENIS_PRESTASI_OPTIONS = ['surat_doa', 'halaman'];
 
+// GET - Ambil catatan prestasi (izin modul Buku Prestasi, aksi view)
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
-
+    // Gate izin modul prestasi (aksi view)
+    const denied = await requirePermission(request, 'prestasi', 'view');
+    if (denied) return denied;
 
     const { searchParams } = new URL(request.url);
     const jenisPrestasi = searchParams.get('jenis_prestasi') || '';
@@ -53,8 +53,12 @@ export async function GET(request) {
   }
 }
 
+// POST - Tambah catatan prestasi (izin modul Buku Prestasi, aksi write)
 export async function POST(request) {
   try {
+    // Gate izin modul prestasi (aksi write)
+    const denied = await requirePermission(request, 'prestasi', 'write');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -64,9 +68,6 @@ export async function POST(request) {
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) {
       return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
-    }
-    if (!ROLE_BISA_KELOLA_PRESTASI.includes(admin.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Tidak memiliki akses untuk mencatat buku prestasi' }, { status: 403 });
     }
 
     const body = await request.json();

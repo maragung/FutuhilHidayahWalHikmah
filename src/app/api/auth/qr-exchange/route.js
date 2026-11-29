@@ -21,7 +21,7 @@ import { consumeNonce } from '@/lib/qr-nonce';
 import { checkRateLimit } from '@/lib/rate-limit';
 export async function POST(request) {
   // Light rate limiting — 10 attempts per 15 min per IP (prevents nonce brute-force)
-  const rl = checkRateLimit(request, `qr-exchange:${
+  const rl = await checkRateLimit(request, `qr-exchange:${
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
   }`);
   if (!rl.allowed) {
@@ -46,7 +46,7 @@ export async function POST(request) {
     }
 
     // Validate and consume the nonce — single-use, 2-min TTL
-    const result = consumeNonce(nonce);
+    const result = await consumeNonce(nonce);
     if (!result.valid) {
       return NextResponse.json({ success: false, pesan: result.reason }, { status: 401 });
     }

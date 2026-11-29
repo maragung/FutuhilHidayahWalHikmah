@@ -1,26 +1,35 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
 import Admin from '@/lib/models/Admin';
+import Role from '@/lib/models/Role';
 import sequelize from '@/lib/db';
-import { createBackup, isFullAccessRole, isSuperAdmin } from '@/lib/utils';
+import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-// DELETE - Hapus admin (hanya Pimpinan TPQ)
+import { requirePermission } from '@/lib/policy-guard';
+import { can } from '@/lib/policy';
+
+// Level role dari tabel roles — makin kecil makin tinggi kedudukannya
+// (0=Developer, 1=Pimpinan TPQ, dst.). Jabatan tanpa baris roles
+// (mis. jabatan lama) dianggap paling rendah (99) agar tidak bisa
+// dipakai untuk melewati hierarki.
+async function getRoleLevel(jabatan) {
+  if (!jabatan) return 99;
+  const role = await Role.findOne({ where: { nama_role: jabatan } });
+  return role?.level ?? 99;
+}
+
+// DELETE - Hapus admin (izin modul Kelola Admin, aksi delete)
 export async function DELETE(request, { params }) {
   try {
+    // Gate izin modul kelola_admin (aksi delete)
+    const denied = await requirePermission(request, 'kelola_admin', 'delete');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
         { success: false, pesan: auth.error },
         { status: 401 }
-      );
-    }
-
-    // Hanya Developer / Pimpinan TPQ yang bisa hapus admin
-    if (!isFullAccessRole(auth.user.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Hanya Pimpinan TPQ atau Developer yang dapat menghapus admin' },
-        { status: 403 }
       );
     }
 
@@ -51,10 +60,17 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // Akun Developer hanya boleh dihapus (dinonaktifkan) oleh sesama Developer
-    if (admin.jabatan === 'Developer' && !isSuperAdmin(auth.user.jabatan)) {
+    // Hierarki level (dari tabel roles): akun dengan role lebih tinggi
+    // (level lebih kecil) hanya boleh dihapus oleh role setingkat atau
+    // lebih tinggi — mis. akun Developer (0) hanya oleh sesama Developer,
+    // bukan oleh Pimpinan TPQ (1).
+    const [levelPelaku, levelTarget] = await Promise.all([
+      getRoleLevel(auth.user.jabatan),
+      getRoleLevel(admin.jabatan),
+    ]);
+    if (levelTarget < levelPelaku) {
       return NextResponse.json(
-        { success: false, pesan: 'Hanya sesama Developer yang dapat menghapus akun Developer' },
+        { success: false, pesan: 'Tidak dapat menghapus akun dengan role lebih tinggi dari jabatan Anda' },
         { status: 403 }
       );
     }
@@ -95,7 +111,8 @@ export async function DELETE(request, { params }) {
   }
 }
 
-// PUT - Update admin
+// PUT - Update admin (akun sendiri bebas; akun orang lain butuh
+// izin modul Kelola Admin aksi write)
 export async function PUT(request, { params }) {
   try {
 
@@ -109,13 +126,13 @@ export async function PUT(request, { params }) {
 
     const { id } = await params;
     const body = await request.json();
+    const targetSelf = parseInt(id) === auth.user.id;
 
-    // Admin biasa hanya bisa update diri sendiri
-    if (!isFullAccessRole(auth.user.jabatan) && parseInt(id) !== auth.user.id) {
-      return NextResponse.json(
-        { success: false, pesan: 'Tidak memiliki akses' },
-        { status: 403 }
-      );
+    // Admin biasa hanya bisa update diri sendiri — mengubah akun orang
+    // lain butuh izin modul Kelola Admin (aksi write)
+    if (!targetSelf) {
+      const denied = await requirePermission(request, 'kelola_admin', 'write');
+      if (denied) return denied;
     }
 
     const admin = await Admin.findByPk(id);
@@ -126,45 +143,59 @@ export async function PUT(request, { params }) {
       );
     }
 
-    // Akun Developer hanya boleh diubah (termasuk dinonaktifkan is_active=false)
-    // oleh sesama Developer — Pimpinan TPQ TIDAK boleh
-    if (admin.jabatan === 'Developer' && !isSuperAdmin(auth.user.jabatan)) {
+    // Hierarki level (dari tabel roles): akun dengan role lebih tinggi
+    // (level lebih kecil) hanya boleh diubah oleh role setingkat atau
+    // lebih tinggi — mis. akun Developer (0) hanya oleh sesama Developer,
+    // bukan oleh Pimpinan TPQ (1).
+    const [levelPelaku, levelTarget] = await Promise.all([
+      getRoleLevel(auth.user.jabatan),
+      getRoleLevel(admin.jabatan),
+    ]);
+    if (!targetSelf && levelTarget < levelPelaku) {
       return NextResponse.json(
-        { success: false, pesan: 'Akun Developer hanya dapat dikelola oleh sesama Developer' },
+        { success: false, pesan: 'Tidak dapat mengubah akun dengan role lebih tinggi dari jabatan Anda' },
         { status: 403 }
       );
     }
 
-    // Pimpinan TPQ tidak boleh mengubah izin / jabatan Pimpinan TPQ lain
-    // Developer dapat mengubah akun siapapun termasuk Pimpinan TPQ
+    const ubahFieldSensitif =
+      body.jabatan !== undefined || body.is_active !== undefined || body.akses !== undefined;
+
+    // Field sensitif (jabatan/is_active/akses) akun ORANG LAIN hanya boleh
+    // diubah bila pelaku lebih tinggi dari target, atau pelaku berada di
+    // level tertinggi (Developer, level 0) yang boleh mengelola sesama
+    // level atas — Pimpinan TPQ TIDAK boleh mengubah izin/jabatan sesama
+    // Pimpinan TPQ maupun Developer.
     if (
-      auth.user.jabatan === 'Pimpinan TPQ' &&
-      parseInt(id) !== auth.user.id &&
-      (admin.jabatan === 'Pimpinan TPQ' || admin.jabatan === 'Developer') &&
-      (body.jabatan !== undefined || body.is_active !== undefined || body.akses !== undefined)
+      !targetSelf &&
+      ubahFieldSensitif &&
+      !(levelPelaku < levelTarget || levelPelaku === 0)
     ) {
       return NextResponse.json(
-        { success: false, pesan: 'Tidak dapat mengubah izin/jabatan sesama Pimpinan TPQ atau Developer' },
+        { success: false, pesan: 'Tidak dapat mengubah izin/jabatan/status admin yang setingkat atau lebih tinggi dari Anda' },
         { status: 403 }
       );
     }
 
-    // Pimpinan TPQ tidak dapat mengubah akun Developer
-    if (
-      auth.user.jabatan === 'Pimpinan TPQ' &&
-      admin.jabatan === 'Developer'
-    ) {
-      return NextResponse.json(
-        { success: false, pesan: 'Tidak dapat mengubah akun Developer' },
-        { status: 403 }
-      );
+    // Promosi jabatan: jabatan baru tidak boleh lebih tinggi dari pelaku
+    // (level baru >= level pelaku). Berlaku juga untuk akun sendiri agar
+    // tidak ada self-promotion melewati hierarki.
+    if (body.jabatan !== undefined && body.jabatan !== admin.jabatan) {
+      const levelJabatanBaru = await getRoleLevel(body.jabatan);
+      if (levelJabatanBaru < levelPelaku) {
+        return NextResponse.json(
+          { success: false, pesan: 'Tidak dapat memberikan jabatan yang lebih tinggi dari jabatan Anda' },
+          { status: 403 }
+        );
+      }
     }
 
-    // Perubahan akses / jabatan / is_active oleh role full-access WAJIB
-    // verifikasi PIN si PELAKU (bukan PIN target) — mengikuti pola verify_pin
-    // yang sudah dipakai untuk perubahan password di bawah
+    // Perubahan akses / jabatan / is_active oleh admin berizin Kelola Admin
+    // WAJIB verifikasi PIN si PELAKU (bukan PIN target) — mengikuti pola
+    // verify_pin yang sudah dipakai untuk perubahan password di bawah
+    const bolehKelolaAdmin = can(auth.user?.akses ?? null, 'kelola_admin', 'write', auth.user?.jabatan ?? null);
     if (
-      isFullAccessRole(auth.user.jabatan) &&
+      bolehKelolaAdmin &&
       (body.jabatan !== undefined || body.is_active !== undefined || body.akses !== undefined)
     ) {
       const actingAdmin = await Admin.findByPk(auth.user.id);
@@ -188,7 +219,7 @@ export async function PUT(request, { params }) {
     // Field yang bisa diupdate
     // (PIN target TIDAK bisa diubah lewat sini — gunakan /api/admin/pin milik masing-masing akun)
     const allowedFields = ['nama_lengkap', 'email', 'username', 'terima_email_perubahan'];
-    if (isFullAccessRole(auth.user.jabatan)) {
+    if (bolehKelolaAdmin) {
       allowedFields.push('jabatan', 'is_active', 'akses');
     }
 

@@ -245,3 +245,82 @@ Semua penulisan jurnal kini lewat satu modul dengan kontrak tegas:
 - Framework migrasi umzug + CI (lint + build + db-check) + test integrasi.
 - Token versioning (`pv`) agar ganti password membatalkan semua sesi;
   migrasi token dari localStorage ke cookie httpOnly.
+
+---
+
+# TAHAP 2 — Eliminasi Sisa Fitur Ganda / Duplikat / Bertabrakan
+
+Re-audit independen setelah tahap 1 menemukan 8 sisa konflik. Semuanya kini dituntaskan.
+
+## A. Jurnal tunggal (konflik cleanup vs ledger)
+- `api/cleanup/jurnal-pengeluaran` TIDAK LAGI menghapus baris jurnal langsung
+  (dulu `jurnal.destroy()` merusak rantai `saldo_berjalan`). Kini tiap baris
+  legacy dinetralkan lewat entri REVERSAL via `ledger.reverseLegacyEntry()`
+  (sumber virtual `legacy_jurnal` = penanda idempotensi, tak bisa dinetralkan dua
+  kali). Gate ganda (requirePermission + cek jabatan Developer) disederhanakan
+  menjadi satu gate `cleanup_jurnal`. Halaman `admin/cleanup-jurnal` ikut
+  dijelaskan ulang ("Netralkan Jurnal", bukan hapus).
+- `reconcile.js` mengekspor `hitungInvarianInternal()` — SATU semantik invarian
+  (round-2 eksak); `db-check.js` memakainya (dulu dua rumus berbeda).
+- `repair-spp-transaction-dates.js`: salinan pribadi `resolveSppTransactionDate`
+  dihapus, dimuat dari `utils.js`; ditandai jelas sebagai alat legacy one-off.
+
+## B. SATU sistem izin (policy.js + policy-guard.js)
+Semua gate paralel diganti `requirePermission()` — 33 route handler:
+- `email-server`/`email-log`/`pengaturan/test-email` → `notifikasi_email`
+  (dulu khusus jabatan Developer — kini diberikan via matriks akses).
+- `pengaturan` → `pengaturan` (dulu array jabatan hardcode).
+- `export/database` → `export_data` (dulu `ALLOWED` array).
+- `santri` + `[id]`, `prestasi-santri` + `[id]` → `santri` / `prestasi`
+  (dulu konstanta `ROLE_BISA_*`); semua proteksi bisnis tetap
+  (blokir hapus santri berbayar, allowlist field, PIN).
+- `admin` + `[id]`, `role` + `[id]` → `kelola_admin` / `role` + hierarki LEVEL
+  dari tabel roles (bukan daftar nama hardcode): tidak bisa sentuh akun
+  setingkat/lebih tinggi, tidak bisa self-promotion.
+- Yang dulu TANPA gate sama sekali kini terlindungi: `kegiatan`, `kegiatan/[id]`,
+  `absensi`, `role` GET, `saran` GET, `saran/[id]` PUT/DELETE, `pembayaran/status`.
+- `ROLES_DEFAULT` kini SATU sumber: `src/lib/roles-data.js` (dipakai
+  `seed.js`, `migrate.js`; array `akses_default` legacy dibuang — diverifikasi
+  tidak pernah dibaca siapa pun). `isFullAccessRole`/`isSuperAdmin` di utils.js
+  dihapus — definisi "akses penuh" tunggal = `policy.js ROLE_DEFAULTS[*].is_super`.
+
+## C. Audit email tunggal
+- `email.js` tidak lagi menulis ganda (dulu: `email_logs` + tabel `logs`
+  untuk tiap event). Kini hanya `email_logs`; event yang dulu hanya masuk ke
+  tabel lama tetap tercatat. Komentar konfigurasi SMTP dirapikan:
+  satu jalur baca (tabel `email_servers` dulu → fallback env).
+- `migrate.js`: kunci pengaturan mati `smtp_host`/`smtp_port` (dibaca siapa?
+  tidak ada — hanya mengecoh) tidak lagi dibuat dan DIHAPUS otomatis dari
+  instalasi lama.
+
+## D. State serverless: Map memori → database
+- `rate-limit.js`: kini DB-backed (tabel `rate_limit_hits`, 1 baris per hit,
+  window dihitung via COUNT; fail-open bila DB error — login tak pernah mati).
+  Semua pemanggil (login, app-login, qr-exchange, captcha, publik/santri/[nik],
+  admin/pin, saran) sudah `await`.
+- `qr-nonce.js`: kini DB-backed (tabel `qr_nonces`, simpan SHA-256 hash saja,
+  konsumsi atomik `UPDATE ... WHERE used_at IS NULL` — jaminan one-time kini
+  benar-benar berlaku lintas-lambda; fail-closed bila DB error).
+- Counter kode invoice: `generateKodeInvoice` kini murni (tanpa Map);
+  `generateKodeInvoiceUnique(prefix, options, existsFn)` memeriksa DB dalam
+  transaksi lalu menambah suffix acak bila kode dasar sudah terpakai — dipakai
+  pembayaran SPP, infak, pengeluaran, pembayaran-lain (tahan tabrakan antar-lambda).
+
+## E. Migrasi aman
+- `migrate.js`: `sequelize.sync({ alter: true })` DIHAPUS (dulu menulis-ulang
+  definisi semua kolom tiap run dan bisa bertabrakan dengan migrasi manual).
+  Kini `sync()` create-only + ALTER terjaga idempoten (informasi_schema):
+  kolom ledger, `no_absen` (helper baru), `tanggal_aksi` NOT NULL (kini hanya
+  bila masih nullable).
+
+## Verifikasi Tahap 2
+
+- `next build` produksi sukses ulang (semua route API + middleware, tanpa
+  warning/error baru).
+- `node --check` seluruh file yang diubah: lolos.
+- Grep bukti: tidak ada lagi `jurnal.destroy()` di cleanup, `new Map` di
+  rate-limit/qr-nonce, `alter: true`, `tulisLogLama`, `isFullAccessRole`,
+  `ROLE_BISA_*` (kecuali aturan lapangan status santri), `akses_default` array.
+- Catatan perilaku: default role non-super kehilangan beberapa aksi tulis/hapus
+  (sesuai matriks `ROLE_DEFAULTS` policy.js) — berikan eksplisit lewat
+  Kelola Admin bila TPQ menghendaki sebaliknya.

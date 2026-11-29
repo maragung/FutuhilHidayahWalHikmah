@@ -6,13 +6,14 @@ import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { createBackup } from '@/lib/utils';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readOptionalText, readPositiveAmount, readRequiredText } from '@/lib/request-validation';
-// GET - Ambil semua kegiatan
+import { requirePermission } from '@/lib/policy-guard';
+
+// GET - Ambil semua kegiatan (izin modul Kegiatan, aksi view)
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
+    // Gate izin modul kegiatan (aksi view)
+    const denied = await requirePermission(request, 'kegiatan', 'view');
+    if (denied) return denied;
 
     const kegiatan = await Kegiatan.findAll({
       include: [{ model: Admin, as: 'admin', attributes: ['nama_lengkap'] }],
@@ -26,10 +27,14 @@ export async function GET(request) {
   }
 }
 
-// POST - Buat kegiatan baru
+// POST - Buat kegiatan baru (izin modul Kegiatan, aksi write)
 export async function POST(request) {
   let guard;
   try {
+    // Gate izin modul kegiatan (aksi write)
+    const denied = await requirePermission(request, 'kegiatan', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });

@@ -1,24 +1,9 @@
 import Backup from './models/Backup';
+import crypto from 'crypto';
 
-// ── Role helpers ──────────────────────────────────────────────────────────────
-/** Roles that enjoy full TPQ management access (Developer + Pimpinan TPQ). */
-export const FULL_ACCESS_ROLES = ['Developer', 'Pimpinan TPQ'];
-
-/**
- * Returns true for roles with full TPQ management access.
- * Both 'Developer' and 'Pimpinan TPQ' qualify.
- */
-export function isFullAccessRole(jabatan) {
-  return FULL_ACCESS_ROLES.includes(jabatan);
-}
-
-/**
- * Returns true only for the Developer super-admin role.
- * Developer can also manage Pimpinan TPQ accounts (unlike Pimpinan TPQ).
- */
-export function isSuperAdmin(jabatan) {
-  return jabatan === 'Developer';
-}
+// CATATAN: helper role (isFullAccessRole/isSuperAdmin/FULL_ACCESS_ROLES) dihapus —
+// definisi tunggal "akses penuh" kini ada di policy.js (ROLE_DEFAULTS[*].is_super)
+// yang dicek lewat can()/requirePermission(). Jangan buat definisi kedua di sini.
 
 export async function createBackup(aksi, tabel, dataSebelum, dataSesudah, adminId) {
   try {
@@ -36,27 +21,9 @@ export async function createBackup(aksi, tabel, dataSebelum, dataSesudah, adminI
   }
 }
 
-/**
- * Builds a safe reference code for JurnalKas entries.
- * Ensures the code fits within the VARCHAR(50) column limit.
- * @param {string} prefix - Prefix like 'ADJ', 'REV', etc.
- * @param {string} kode - The transaction code (e.g., kode_pengeluaran, kode_invoice)
- * @param {number|string} id - Fallback ID if code is too long
- * @param {string} suffix - Optional suffix like 'OLD', 'NEW', etc.
- * @returns {string} Safe reference code max 50 characters
- */
-export function buildSafeJurnalRef(prefix, kode, id, suffix = '') {
-  const suffixPart = suffix ? `-${suffix}` : '';
-  const raw = `${prefix}-${String(kode || '').replace(/\s+/g, '')}${suffixPart}`;
-  if (raw.length <= 50) return raw;
-
-  const fallback = `${prefix}-${id}${suffixPart}`;
-  if (fallback.length <= 50) return fallback;
-
-  return fallback.slice(0, 50);
-}
-
-const kodeMinuteCounter = new Map();
+// CATATAN: buildSafeJurnalRef (format referensi legacy ADJ-/REV-) dihapus —
+// referensi jurnal kini dibangun oleh src/lib/ledger.js (format
+// ADJUSTMENT-<tabel>-<id> / REVERSAL), bukan di sini.
 
 function getDatePartsForZone(now, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -102,6 +69,13 @@ export function getClientTimeConfig(request) {
   return { timeZone, offsetMinutes };
 }
 
+/**
+ * Kode transaksi dasar: PREFIX-YYYYMMDD-HHMM (zona waktu klien bila tersedia).
+ *
+ * Fungsi ini MURNI (tanpa state memori) — counter Map per-proses tidak bisa
+ * menjamin keunikan di serverless (tiap lambda punya Map sendiri).
+ * Penjamin keunikan final: generateKodeInvoiceUnique() + unique constraint DB.
+ */
 export function generateKodeInvoice(prefix = 'SPP', options = {}) {
   const now = options.now instanceof Date ? options.now : new Date();
 
@@ -130,18 +104,41 @@ export function generateKodeInvoice(prefix = 'SPP', options = {}) {
 
   const { year, month, day, hour, minute } = parts;
   const timePart = `${year}${month}${day}-${hour}${minute}`;
-  const key = `${prefix}-${timePart}`;
 
-  const count = (kodeMinuteCounter.get(key) || 0) + 1;
-  kodeMinuteCounter.set(key, count);
+  return `${prefix}-${timePart}`;
+}
 
-  // Primary format: PREFIX-YYYYMMDD-HHMM.
-  // If multiple codes are created in the same minute, append -NN to keep uniqueness.
-  if (count === 1) {
-    return key;
+/** Suffix acak base36 dari crypto (aman lintas-lambda). */
+function suffixAcak(panjang) {
+  let out = '';
+  while (out.length < panjang) {
+    out += crypto.randomBytes(4).toString('hex');
   }
+  return out.slice(0, panjang);
+}
 
-  return `${key}-${String(count).padStart(2, '0')}`;
+/**
+ * Kode transaksi unik yang tahan tabrakan antar-lambda (serverless):
+ * coba kode dasar dulu; bila sudah terpakai, ulangi dengan suffix acak.
+ *
+ * @param {string} prefix - mis. 'SPP', 'INF', 'OUT', 'PBL'
+ * @param {object} options - hasil getClientTimeConfig(request)
+ * @param {(kode: string) => Promise<any>} existsFn - return truthy bila kode
+ *        SUDAH dipakai (query DB dalam transaksi yang sama agar baris belum-commit
+ *        buatan transaksi ini pun ikut terlihat).
+ * @returns {Promise<string>}
+ */
+export async function generateKodeInvoiceUnique(prefix, options = {}, existsFn = null) {
+  const base = generateKodeInvoice(prefix, options);
+  if (typeof existsFn !== 'function') return base;
+
+  let kandidat = base;
+  for (let i = 0; i < 4; i++) {
+    if (!(await existsFn(kandidat))) return kandidat;
+    kandidat = `${base}-${suffixAcak(3)}`;
+  }
+  // Semua percobaan terpakai (sangat jarang) — kombinasikan waktu + acak.
+  return `${base}-${Date.now().toString(36)}${suffixAcak(3)}`;
 }
 
 export function resolveSppTransactionDate(tahunSpp, bulanSpp, fallbackDate = new Date()) {

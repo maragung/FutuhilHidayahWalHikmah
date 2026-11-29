@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
 import sequelize from '@/lib/db';
 import { kirimEmailTest, getEmailConfigStatus } from '@/lib/email';
-// GET - Cek status konfigurasi email
+import { requirePermission } from '@/lib/policy-guard';
+
+// GET - Cek status konfigurasi email (izin modul Notifikasi Email, aksi view)
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
+    // Gate izin modul notifikasi_email (aksi view)
+    const denied = await requirePermission(request, 'notifikasi_email', 'view');
+    if (denied) return denied;
 
     const status = await getEmailConfigStatus();
 
@@ -19,18 +20,17 @@ export async function GET(request) {
   }
 }
 
-// POST - Kirim email test
+// POST - Kirim email test (izin modul Notifikasi Email, aksi write)
 export async function POST(request) {
   try {
+    // Gate izin modul notifikasi_email (aksi write)
+    const denied = await requirePermission(request, 'notifikasi_email', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-
-    if (!['Developer', 'Pimpinan TPQ', 'Bendahara'].includes(auth.user.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Akses ditolak' }, { status: 403 });
-    }
-
 
     const body = await request.json().catch(() => ({}));
     const toEmail = body.email || auth.user.email;

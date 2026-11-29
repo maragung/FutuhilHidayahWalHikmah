@@ -3,14 +3,15 @@ import { verifyAuth } from '@/lib/auth';
 import { Absensi, Santri, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
+import { requirePermission } from '@/lib/policy-guard';
 
-// GET — Ambil data absensi
+// GET — Ambil data absensi (izin modul Absensi, aksi view)
 // Query params: ?tanggal=2026-03-08&santri_id=1&bulan=2026-03&page=1&limit=50
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-
+    // Gate izin modul absensi (aksi view)
+    const denied = await requirePermission(request, 'absensi', 'view');
+    if (denied) return denied;
 
     const { searchParams } = new URL(request.url);
     const tanggal   = searchParams.get('tanggal');
@@ -69,10 +70,14 @@ export async function GET(request) {
   }
 }
 
-// POST — Simpan / batch-update absensi harian
+// POST — Simpan / batch-update absensi harian (izin modul Absensi, aksi write)
 // Body: { tanggal: "2026-03-08", data: [{ santri_id: 1, status: "hadir", catatan: "" }, ...], pin: "..." }
 export async function POST(request) {
   try {
+    // Gate izin modul absensi (aksi write)
+    const denied = await requirePermission(request, 'absensi', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 

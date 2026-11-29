@@ -3,7 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import { Pengeluaran, Admin, Log } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
-import { createBackup, generateKodeInvoice, getClientTimeConfig } from '@/lib/utils';
+import { createBackup, generateKodeInvoiceUnique, getClientTimeConfig } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readDateValue, readEnumValue, readOptionalText, readPositiveAmount, readRequiredText } from '@/lib/request-validation';
@@ -167,7 +167,12 @@ export async function POST(request) {
     t = await sequelize.transaction();
     console.log('[PENGELUARAN] Transaction started');
 
-    const kodePengeluaran = generateKodeInvoice('OUT', getClientTimeConfig(request));
+    // Kode pengeluaran tahan-tabrakan antar-lambda (cek DB dalam transaksi t).
+    const kodePengeluaran = await generateKodeInvoiceUnique(
+      'OUT',
+      getClientTimeConfig(request),
+      (k) => Pengeluaran.findOne({ where: { kode_pengeluaran: k }, transaction: t, attributes: ['id'] })
+    );
     console.log('[PENGELUARAN] Generated code:', kodePengeluaran);
 
     pengeluaran = await Pengeluaran.create({

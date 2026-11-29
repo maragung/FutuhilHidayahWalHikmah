@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
+import { requirePermission } from '@/lib/policy-guard';
 import { Saran, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
@@ -7,6 +8,9 @@ import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 // PUT - Update status atau tanggapan saran
 export async function PUT(request, { params }) {
   try {
+    // Gate izin modul saran (aksi write)
+    const denied = await requirePermission(request, 'saran', 'write');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -87,6 +91,10 @@ export async function PUT(request, { params }) {
 // DELETE - Hapus saran
 export async function DELETE(request, { params }) {
   try {
+    // Gate izin modul saran (aksi delete) — menggantikan cek jabatan hardcode;
+    // default hanya role is_super (Developer/Pimpinan TPQ) yang memegang aksi delete.
+    const denied = await requirePermission(request, 'saran', 'delete');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -96,14 +104,8 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // Cek apakah admin adalah Pimpinan TPQ atau Developer
     const admin = await Admin.findByPk(auth.user.id);
-    if (!admin || !['Pimpinan TPQ', 'Developer'].includes(admin.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Hanya Pimpinan TPQ atau Developer yang dapat menghapus saran' },
-        { status: 403 }
-      );
-    }
+    if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
 
     const { id } = await params;
 

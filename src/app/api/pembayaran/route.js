@@ -3,7 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import { PembayaranSPP, Santri, Admin, Pengaturan, Log } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
-import { createBackup, generateKodeInvoice, getClientTimeConfig, resolveSppTransactionDate } from '@/lib/utils';
+import { createBackup, generateKodeInvoiceUnique, getClientTimeConfig, resolveSppTransactionDate } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, ensureArray, readEnumValue, readOptionalText, readPositiveInteger } from '@/lib/request-validation';
@@ -298,7 +298,13 @@ export async function POST(request) {
     const timeConfig = getClientTimeConfig(request);
 
     for (const bulan of bulanList) {
-      const kodeInvoice = generateKodeInvoice('SPP', timeConfig);
+      // Kode invoice tahan-tabrakan antar-lambda: cek DB (dalam transaksi t)
+      // lalu tambah suffix acak bila kode dasar sudah terpakai.
+      const kodeInvoice = await generateKodeInvoiceUnique(
+        'SPP',
+        timeConfig,
+        (k) => PembayaranSPP.findOne({ where: { kode_invoice: k }, transaction: t, attributes: ['id'] })
+      );
       const tanggalTransaksi = resolveSppTransactionDate(tahunInt, bulan);
 
       const pembayaran = await PembayaranSPP.create({

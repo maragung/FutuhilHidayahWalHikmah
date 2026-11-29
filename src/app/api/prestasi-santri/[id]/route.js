@@ -3,7 +3,8 @@ import { verifyAuth } from '@/lib/auth';
 import { BukuPrestasiSantri, Santri, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
-const ROLE_BISA_KELOLA_PRESTASI = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara', 'Pengajar'];
+import { requirePermission } from '@/lib/policy-guard';
+
 const JENIS_PRESTASI_OPTIONS = ['surat_doa', 'halaman'];
 
 // Verifikasi PIN pelaku (pola sama dengan modul infak/pengeluaran)
@@ -16,8 +17,12 @@ async function verifyPin(adminId, pin) {
   return { ok: true };
 }
 
+// PUT - Update catatan prestasi (izin modul Buku Prestasi, aksi write)
 export async function PUT(request, { params }) {
   try {
+    // Gate izin modul prestasi (aksi write)
+    const denied = await requirePermission(request, 'prestasi', 'write');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -27,9 +32,6 @@ export async function PUT(request, { params }) {
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) {
       return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
-    }
-    if (!ROLE_BISA_KELOLA_PRESTASI.includes(admin.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Tidak memiliki akses untuk mengubah buku prestasi' }, { status: 403 });
     }
 
     // Wajib verifikasi PIN pelaku untuk perubahan data
@@ -88,8 +90,12 @@ export async function PUT(request, { params }) {
   }
 }
 
+// DELETE - Hapus catatan prestasi (izin modul Buku Prestasi, aksi delete)
 export async function DELETE(request, { params }) {
   try {
+    // Gate izin modul prestasi (aksi delete)
+    const denied = await requirePermission(request, 'prestasi', 'delete');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -99,9 +105,6 @@ export async function DELETE(request, { params }) {
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) {
       return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
-    }
-    if (!ROLE_BISA_KELOLA_PRESTASI.includes(admin.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Tidak memiliki akses untuk menghapus buku prestasi' }, { status: 403 });
     }
 
     // Wajib verifikasi PIN pelaku untuk penghapusan

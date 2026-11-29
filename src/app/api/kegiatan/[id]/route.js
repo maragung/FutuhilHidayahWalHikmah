@@ -4,9 +4,15 @@ import { Kegiatan, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-// DELETE - Hapus kegiatan
+import { requirePermission } from '@/lib/policy-guard';
+
+// DELETE - Hapus (nonaktifkan) kegiatan (izin modul Kegiatan, aksi delete)
 export async function DELETE(request, { params }) {
   try {
+    // Gate izin modul kegiatan (aksi delete)
+    const denied = await requirePermission(request, 'kegiatan', 'delete');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
@@ -48,9 +54,13 @@ export async function DELETE(request, { params }) {
   }
 }
 
-// PUT - Update kegiatan
+// PUT - Update kegiatan (izin modul Kegiatan, aksi write)
 export async function PUT(request, { params }) {
   try {
+    // Gate izin modul kegiatan (aksi write)
+    const denied = await requirePermission(request, 'kegiatan', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });

@@ -3,7 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import { InfakSedekah, Admin, Log } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
-import { createBackup, generateKodeInvoice, getClientTimeConfig } from '@/lib/utils';
+import { createBackup, generateKodeInvoiceUnique, getClientTimeConfig } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readDateValue, readOptionalText, readPositiveAmount, readRequiredText } from '@/lib/request-validation';
@@ -145,7 +145,12 @@ export async function POST(request) {
 
     t = await sequelize.transaction();
 
-    const kodeTransaksi = generateKodeInvoice('INF', getClientTimeConfig(request));
+    // Kode transaksi tahan-tabrakan antar-lambda (cek DB dalam transaksi t).
+    const kodeTransaksi = await generateKodeInvoiceUnique(
+      'INF',
+      getClientTimeConfig(request),
+      (k) => InfakSedekah.findOne({ where: { kode_transaksi: k }, transaction: t, attributes: ['id'] })
+    );
 
     const infak = await InfakSedekah.create({
       kode_transaksi: kodeTransaksi,

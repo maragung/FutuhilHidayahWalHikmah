@@ -3,8 +3,7 @@ import { verifyAuth } from '@/lib/auth';
 import { Admin, Santri, PembayaranSPP, InfakSedekah, Pengeluaran, JurnalKas, Backup, Saran, Pengaturan, Kegiatan, PembayaranLain } from '@/lib/models';
 import sequelize from '@/lib/db';
 import crypto from 'crypto';
-
-const ALLOWED = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara'];
+import { requirePermission } from '@/lib/policy-guard';
 
 async function fetchAllData() {
   // raw: true melewati toJSON model — password & pin WAJIB di-exclude
@@ -35,16 +34,16 @@ async function fetchAllData() {
 }
 
 // GET - Export database plain JSON (backward compatibility)
+// Izin modul Export Data (aksi view)
 export async function GET(request) {
   try {
+    // Gate izin modul export_data (aksi view)
+    const denied = await requirePermission(request, 'export_data', 'view');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
-
-    if (!ALLOWED.includes(auth.user.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Tidak memiliki akses export database' }, { status: 403 });
     }
 
     const data = await fetchAllData();
@@ -62,16 +61,16 @@ export async function GET(request) {
 }
 
 // POST - Export database terenkripsi dengan password
+// Izin modul Export Data (aksi view)
 export async function POST(request) {
   try {
+    // Gate izin modul export_data (aksi view)
+    const denied = await requirePermission(request, 'export_data', 'view');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
-
-    if (!ALLOWED.includes(auth.user.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Tidak memiliki akses export database' }, { status: 403 });
     }
 
     const body = await request.json();

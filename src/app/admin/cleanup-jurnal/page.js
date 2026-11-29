@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 export default function CleanupJurnalPage() {
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState([]);
+  const [neutralizedCount, setNeutralizedCount] = useState(0);
   const [pin, setPin] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
 
@@ -17,6 +18,7 @@ export default function CleanupJurnalPage() {
       const data = await res.json();
       if (data.success) {
         setPreview(data.preview || []);
+        setNeutralizedCount(Number(data.neutralized_count || 0));
       } else {
         setMessage({ type: 'error', text: data.pesan });
       }
@@ -51,9 +53,12 @@ export default function CleanupJurnalPage() {
 
       const data = await res.json();
       if (data.success) {
-        setMessage({ 
-          type: 'success', 
-          text: `Berhasil menghapus ${data.deleted_count} jurnal penyesuaian` 
+        const catatanSkip = data.skipped_count > 0
+          ? ` (${data.skipped_count} sudah dinetralkan sebelumnya)`
+          : '';
+        setMessage({
+          type: 'success',
+          text: `Berhasil menetralkan ${data.reversal_count} jurnal penyesuaian via entri REVERSAL — saldo bersih nol, tanpa menghapus baris${catatanSkip}`
         });
         setPin('');
         fetchPreview();
@@ -61,7 +66,7 @@ export default function CleanupJurnalPage() {
         setMessage({ type: 'error', text: data.pesan });
       }
     } catch (err) {
-      setMessage({ type: 'error', text: 'Gagal menghapus jurnal' });
+      setMessage({ type: 'error', text: 'Gagal menetralkan jurnal' });
     } finally {
       setLoading(false);
     }
@@ -88,7 +93,11 @@ export default function CleanupJurnalPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Cleanup Jurnal Penyesuaian</h1>
-        <p className="text-gray-500">Hapus jurnal penyesuaian yang salah akibat bug edit pengeluaran</p>
+        <p className="text-gray-500">
+          Netralkan jurnal penyesuaian lama yang salah akibat bug edit pengeluaran —
+          baris jurnal TIDAK dihapus, dibuat entri REVERSAL lawannya (saldo bersih nol,
+          rantai jurnal tetap utuh)
+        </p>
       </div>
 
       {message.text && (
@@ -109,12 +118,12 @@ export default function CleanupJurnalPage() {
 
       <div className="card">
         <h3 className="font-semibold text-gray-800 mb-4">
-          Jurnal Penyesuaian yang Akan Dihapus ({preview.length})
+          Jurnal Penyesuaian yang Akan Dinetralkan ({preview.length})
         </h3>
 
         {preview.length === 0 ? (
           <p className="text-gray-500 text-center py-8">
-            Tidak ada jurnal penyesuaian yang perlu dibersihkan
+            Tidak ada jurnal penyesuaian yang perlu dinetralkan
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -156,12 +165,21 @@ export default function CleanupJurnalPage() {
         )}
       </div>
 
+      {neutralizedCount > 0 && (
+        <p className="text-sm text-gray-500">
+          ℹ️ {neutralizedCount} jurnal penyesuaan sudah dinetralkan sebelumnya dan tidak
+          ditampilkan lagi di daftar ini.
+        </p>
+      )}
+
       {preview.length > 0 && (
         <div className="card bg-yellow-50 border-yellow-200">
-          <h3 className="font-semibold text-yellow-800 mb-4">⚠️ Konfirmasi Hapus</h3>
+          <h3 className="font-semibold text-yellow-800 mb-4">⚠️ Konfirmasi Netralisasi</h3>
           <p className="text-sm text-yellow-700 mb-4">
-            Tindakan ini akan menghapus {preview.length} jurnal penyesuaian secara permanen.
-            Pastikan Anda sudah backup database terlebih dahulu.
+            Tindakan ini akan menetralkan {preview.length} jurnal penyesuaian lama dengan
+            membuat entri REVERSAL berlawanan. Saldo bersih tidak berubah (netto nol), rantai
+            saldo berjalan tetap utuh, dan TIDAK ada baris jurnal yang dihapus. Backup database
+            tetap disarankan sebelum melanjutkan.
           </p>
           
           <div className="flex items-center gap-4">
@@ -180,7 +198,7 @@ export default function CleanupJurnalPage() {
               disabled={loading || !pin}
               className="btn btn-danger"
             >
-              {loading ? 'Menghapus...' : 'Hapus Jurnal'}
+              {loading ? 'Memproses...' : 'Netralkan Jurnal'}
             </button>
           </div>
         </div>
@@ -189,9 +207,10 @@ export default function CleanupJurnalPage() {
       <div className="card bg-blue-50 border-blue-200">
         <h3 className="font-semibold text-blue-800 mb-2">📝 Catatan</h3>
         <ul className="text-sm text-blue-700 space-y-1 list-disc list-inside">
-          <li>Endpoint ini hanya bisa diakses oleh user dengan jabatan <strong>Developer</strong></li>
-          <li>Setelah cleanup, refresh halaman <code className="bg-white px-2 py-0.5 rounded">/admin/dana</code></li>
-          <li>Jika perlu, edit ulang pengeluaran untuk membuat jurnal yang benar</li>
+          <li>Akses diatur lewat izin modul <strong>Cleanup Jurnal</strong> pada matriks Kelola Akses, bukan khusus jabatan tertentu</li>
+          <li>Baris jurnal TIDAK dihapus — dibuat entri REVERSAL lawannya sehingga saldo bersih nol dan rantai saldo berjalan tetap utuh</li>
+          <li>Setelah netralisasi, refresh halaman <code className="bg-white px-2 py-0.5 rounded">/admin/dana</code></li>
+          <li>Untuk data pengeluaran yang keliru, gunakan fitur edit pengeluaran — kini edit mencatat penyesuaian (ADJUSTMENT) yang benar melalui ledger</li>
           <li>Backup database terlebih dahulu untuk keamanan</li>
         </ul>
       </div>

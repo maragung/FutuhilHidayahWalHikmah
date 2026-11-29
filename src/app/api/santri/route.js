@@ -5,17 +5,17 @@ import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-const ROLE_BISA_KELOLA_SANTRI = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara'];
+import { requirePermission } from '@/lib/policy-guard';
+
 const JENIS_KELAMIN_OPTIONS = ['Laki-laki', 'Perempuan'];
-// GET - Ambil semua santri (auth required)
+
+// GET - Ambil semua santri (izin modul Data Santri, aksi view)
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
+    // Gate izin modul santri (aksi view)
+    const denied = await requirePermission(request, 'santri', 'view');
+    if (denied) return denied;
 
-    
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || 'all';
@@ -82,10 +82,13 @@ export async function GET(request) {
   }
 }
 
-// POST - Tambah santri baru
+// POST - Tambah santri baru (izin modul Data Santri, aksi write)
 export async function POST(request) {
   try {
-    
+    // Gate izin modul santri (aksi write)
+    const denied = await requirePermission(request, 'santri', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -93,10 +96,10 @@ export async function POST(request) {
         { status: 401 }
       );
     }
-    
+
     const body = await request.json();
     const { nik, nama_lengkap, jenis_kelamin, jilid, alamat, nama_wali, no_telp_wali, email_wali, tgl_mendaftar, pin, is_subsidi, no_absen } = body;
-    
+
     // PIN verification
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
@@ -104,11 +107,6 @@ export async function POST(request) {
     const pinValid = await admin.validPin(pin);
     if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
 
-    // Cek role
-    if (!ROLE_BISA_KELOLA_SANTRI.includes(admin.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Jabatan Anda tidak memiliki akses untuk menambah santri' }, { status: 403 });
-    }
-    
     if (!nik || !nama_lengkap) {
       return NextResponse.json(
         { success: false, pesan: 'NIK dan nama lengkap harus diisi' },

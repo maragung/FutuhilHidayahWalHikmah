@@ -1,20 +1,17 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
-import { EmailLog, Admin } from '@/lib/models';
+import { EmailLog } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
+import { requirePermission } from '@/lib/policy-guard';
 
 // GET — Ambil email logs (dengan pagination) atau export JSON
 // Query params: ?page=1&limit=30&status=success|failed&export=json
+// Izin modul Notifikasi Email (aksi view)
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-
-    const admin = await Admin.findByPk(auth.user.id);
-    if (!admin || admin.jabatan !== 'Developer') {
-      return NextResponse.json({ success: false, pesan: 'Hanya Developer yang dapat mengakses log email' }, { status: 403 });
-    }
+    // Gate izin modul notifikasi_email (aksi view)
+    const denied = await requirePermission(request, 'notifikasi_email', 'view');
+    if (denied) return denied;
 
     const { searchParams } = new URL(request.url);
     const exportFormat = searchParams.get('export');

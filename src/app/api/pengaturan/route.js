@@ -5,13 +5,14 @@ import sequelize from '@/lib/db';
 import { safeHexColor } from '@/lib/color';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-// GET - Ambil semua pengaturan
+import { requirePermission } from '@/lib/policy-guard';
+
+// GET - Ambil semua pengaturan (izin modul Pengaturan, aksi view)
 export async function GET(request) {
   try {
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
-    }
+    // Gate izin modul pengaturan (aksi view)
+    const denied = await requirePermission(request, 'pengaturan', 'view');
+    if (denied) return denied;
 
     const pengaturan = await Pengaturan.findAll({ order: [['kunci', 'ASC']] });
 
@@ -28,18 +29,20 @@ export async function GET(request) {
   }
 }
 
-// PUT - Update pengaturan (hanya Pimpinan TPQ & Bendahara)
+// PUT - Update pengaturan (izin modul Pengaturan, aksi write)
 export async function PUT(request) {
   try {
+    // Gate izin modul pengaturan (aksi write)
+    const denied = await requirePermission(request, 'pengaturan', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
 
     const admin = await Admin.findByPk(auth.user.id);
-    if (!admin || !['Developer', 'Pimpinan TPQ', 'Bendahara'].includes(admin.jabatan)) {
-      return NextResponse.json({ success: false, pesan: 'Anda tidak memiliki akses untuk mengubah pengaturan' }, { status: 403 });
-    }
+    if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
 
     const body = await request.json();
     const { pin, settings } = body;
@@ -62,7 +65,9 @@ export async function PUT(request) {
     const updated = [];
     for (const [kunci, nilai] of Object.entries(settings)) {
       let normalizedValue = nilai;
-      // Kredensial SMTP (user/pass/from/secure) tidak disimpan via UI - hanya dari env/Vercel
+      // Kredensial SMTP tidak dikelola di sini — konfigurasi SMTP kini
+      // tersimpan di tabel email_servers (halaman Notifikasi Email);
+      // env hanya fallback bila tabel kosong.
       if (['smtp_user', 'smtp_pass', 'smtp_from', 'smtp_secure'].includes(kunci)) continue;
       if (kunci === 'warna_non_subsidi') {
         normalizedValue = safeHexColor(nilai, '#04B816');

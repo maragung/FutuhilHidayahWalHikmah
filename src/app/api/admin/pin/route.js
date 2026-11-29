@@ -57,7 +57,7 @@ export async function PUT(request) {
   try {
     // Rate limit: maksimal 10 percobaan verifikasi / 15 menit per IP
     // (mencegah brute-force PIN 6 digit)
-    const rl = checkRateLimit(request, { max: 10 });
+    const rl = await checkRateLimit(request, { max: 10 });
     if (!rl.allowed) {
       return NextResponse.json(
         { success: false, pesan: 'Terlalu banyak percobaan verifikasi PIN. Coba lagi nanti.' },

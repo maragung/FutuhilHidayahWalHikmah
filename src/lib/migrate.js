@@ -6,14 +6,10 @@ require('dotenv').config({ path: fs.existsSync(dotenvPath) ? dotenvPath : dotenv
 const { Op, DataTypes } = require('sequelize');
 const { sequelize, Admin, Role, Santri, PembayaranSPP, InfakSedekah, Pengeluaran, JurnalKas, Backup, Saran, Pengaturan, Kegiatan, PembayaranLain, Log, BukuPrestasiSantri, IdempotencyKey } = require('./models');
 
-const ROLES_DEFAULT = [
-  { id: 6, nama_role: 'Developer',    level: 0, is_system: true, deskripsi: 'Developer / Super Admin – akses penuh termasuk kelola Pimpinan', akses_default: null },
-  { id: 1, nama_role: 'Pimpinan TPQ', level: 1, is_system: true, deskripsi: 'Pimpinan / Kepala TPQ – akses penuh', akses_default: null },
-  { id: 2, nama_role: 'Sekretaris',   level: 2, is_system: true, deskripsi: 'Sekretaris – kelola santri & laporan', akses_default: JSON.stringify(['dashboard','santri','tambah_santri','bayar','pembayaran_lain','laporan','jurnal','saran','notifikasi','prestasi_santri','export_database']) },
-  { id: 3, nama_role: 'Bendahara',    level: 3, is_system: true, deskripsi: 'Bendahara – kelola keuangan',          akses_default: JSON.stringify(['dashboard','santri','bayar','pembayaran_lain','infak','pengeluaran','dana','jurnal','laporan','pengaturan','notifikasi','prestasi_santri','export_database']) },
-  { id: 4, nama_role: 'Pengajar',     level: 4, is_system: true, deskripsi: 'Pengajar / Ustadz – akses terbatas',  akses_default: JSON.stringify(['santri','prestasi_santri','laporan','saran','notifikasi','akun']) },
-  { id: 5, nama_role: 'Lainnya',      level: 5, is_system: true, deskripsi: 'Role lainnya – akses terbatas',       akses_default: JSON.stringify(['dashboard']) },
-];
+// Sumber TUNGGAL daftar role sistem — src/lib/roles-data.js (dipakai juga oleh
+// seed.js dan api/role). akses_default selalu null: data legacy itu sudah
+// tidak pernah dibaca (izin diatur admins.akses + policy.js, bukan role.akses_default).
+const { ROLES_DEFAULT } = require('./roles-data');
 
 // ── Util skema idempoten (cek information_schema sebelum ALTER) ────────────
 async function columnExists(tableName, columnName) {
@@ -158,6 +154,15 @@ async function backfillJurnalSourceRefs() {
   console.log(`✅ Backfill tautan sumber jurnal selesai (${tertaut}/${rows.length} baris tertaut${gagal > 0 ? `, ${gagal} baris gagal dilewati` : ''})`);
 }
 
+// Kolom no_absen pada tabel santri untuk instalasi lama (dulu hanya
+// ditambahkan otomatis oleh sync({alter:true}); kini helper idempoten ini).
+async function ensureSantriNoAbsenColumn() {
+  if (!(await columnExists('santri', 'no_absen'))) {
+    await sequelize.query('ALTER TABLE `santri` ADD COLUMN `no_absen` INT NULL');
+    console.log('✅ Kolom no_absen ditambahkan ke tabel santri');
+  }
+}
+
 async function migrate() {
   try {
     console.log('🔄 Memulai migrasi database...');
@@ -166,14 +171,18 @@ async function migrate() {
     await sequelize.authenticate();
     console.log('✅ Koneksi database berhasil!');
 
-    // Sync semua model (buat tabel)
-    await sequelize.sync({ alter: true });
-    console.log('✅ Semua tabel berhasil dibuat/diupdate!');
-    console.log('   • Kolom no_absen tersedia di tabel santri (nullable, integer)');
+    // Sync model — HANYA membuat tabel yang belum ada (create-only).
+    // sync({ alter: true }) sengaja TIDAK dipakai lagi: alter menulis-ulang
+    // definisi SEMUA kolom tiap kali dijalankan dan bisa bertabrakan dengan
+    // ALTER terjaga / berkas migrasi satu-kali di bawah. Perubahan kolom pada
+    // tabel lama HARUS lewat helper idempoten di file ini atau src/lib/migrations/.
+    await sequelize.sync();
+    console.log('✅ Semua tabel tersedia (tabel baru otomatis dibuat)');
 
     // Kolom ledger jurnal_kas (source_table/source_id/entry_type) + backfill
     // tautan sumber untuk baris lama — semuanya idempoten.
     await ensureJurnalKasLedgerColumns();
+    await ensureSantriNoAbsenColumn();
     await backfillJurnalSourceRefs();
 
     await sequelize.query(`
@@ -181,11 +190,18 @@ async function migrate() {
       SET tanggal_aksi = tgl_transaksi
       WHERE tanggal_aksi IS NULL
     `);
-    await sequelize.query(`
-      ALTER TABLE jurnal_kas
-      MODIFY COLUMN tanggal_aksi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-    `);
-    console.log('✅ Kolom tanggal_aksi jurnal_kas berhasil disinkronkan dari tgl_transaksi');
+    // Jadikan tanggal_aksi NOT NULL hanya bila masih nullable (idempoten —
+    // tidak menulis-ulang definisi kolom pada setiap run).
+    const [kolTanggalAksi] = await sequelize.query(
+      "SELECT IS_NULLABLE AS nullable FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'jurnal_kas' AND COLUMN_NAME = 'tanggal_aksi'"
+    );
+    if (kolTanggalAksi?.[0]?.nullable === 'YES') {
+      await sequelize.query(`
+        ALTER TABLE jurnal_kas
+        MODIFY COLUMN tanggal_aksi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      `);
+      console.log('✅ Kolom tanggal_aksi jurnal_kas kini NOT NULL');
+    }
 
     // Index pendukung pencarian & pelaporan (idempoten)
     await ensurePerformanceIndexes();
@@ -318,20 +334,16 @@ async function migrate() {
         { kunci: 'tahun_mulai_pembukuan', nilai: String(new Date().getFullYear()), keterangan: 'Tahun mulai pembukuan' },
         { kunci: 'alamat_tpq', nilai: '', keterangan: 'Alamat TPQ' },
         { kunci: 'no_telp_tpq', nilai: '', keterangan: 'Nomor telepon TPQ' },
-        { kunci: 'smtp_host', nilai: '', keterangan: 'SMTP Host (opsional, override env var GMAIL_SMTP_HOST)' },
-        { kunci: 'smtp_port', nilai: '', keterangan: 'SMTP Port (opsional, override env var GMAIL_SMTP_PORT)' },
       ]);
       console.log('✅ Pengaturan default berhasil dibuat!');
-    } else {
-      // Pastikan setting SMTP host/port tersedia untuk instalasi lama (kredensial dari env saja)
-      const smtpKeys = ['smtp_host', 'smtp_port'];
-      for (const kunci of smtpKeys) {
-        const exists = await Pengaturan.findOne({ where: { kunci } });
-        if (!exists) {
-          await Pengaturan.create({ kunci, nilai: '', keterangan: `SMTP override: ${kunci}` });
-        }
-      }
-      console.log('✅ Setting SMTP dipastikan tersedia');
+    }
+
+    // Hapus kunci pengaturan SMTP legacy (smtp_host / smtp_port) bila masih ada
+    // dari instalasi lama — konfigurasi SMTP kini tunggal di tabel email_servers;
+    // kunci ini sudah tidak pernah dibaca oleh aplikasi.
+    const hapusSmtpLegacy = await Pengaturan.destroy({ where: { kunci: ['smtp_host', 'smtp_port'] } });
+    if (hapusSmtpLegacy > 0) {
+      console.log(`✅ ${hapusSmtpLegacy} kunci pengaturan SMTP legacy (smtp_host/smtp_port) dihapus`);
     }
 
     console.log('');

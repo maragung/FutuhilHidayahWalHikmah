@@ -1,28 +1,28 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
 import Admin from '@/lib/models/Admin';
+import Role from '@/lib/models/Role';
 import sequelize from '@/lib/db';
-import { createBackup, isFullAccessRole } from '@/lib/utils';
+import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-// GET - Ambil semua admin
+import { requirePermission } from '@/lib/policy-guard';
+
+// Level role dari tabel roles — makin kecil makin tinggi kedudukannya
+// (0=Developer, 1=Pimpinan TPQ, dst.). Jabatan tanpa baris roles
+// (mis. jabatan lama) dianggap paling rendah (99) agar tidak bisa
+// dipakai untuk melewati hierarki.
+async function getRoleLevel(jabatan) {
+  if (!jabatan) return 99;
+  const role = await Role.findOne({ where: { nama_role: jabatan } });
+  return role?.level ?? 99;
+}
+
+// GET - Ambil semua admin (izin modul Kelola Admin, aksi view)
 export async function GET(request) {
   try {
-
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json(
-        { success: false, pesan: auth.error },
-        { status: 401 }
-      );
-    }
-
-    // Hanya Developer / Pimpinan TPQ yang bisa lihat daftar admin
-    if (!isFullAccessRole(auth.user.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Tidak memiliki akses' },
-        { status: 403 }
-      );
-    }
+    // Gate izin modul kelola_admin (aksi view)
+    const denied = await requirePermission(request, 'kelola_admin', 'view');
+    if (denied) return denied;
 
     const admins = await Admin.findAll({
       attributes: ['id', 'username', 'nama_lengkap', 'jabatan', 'email', 'is_active', 'akses', 'created_at'],
@@ -42,23 +42,18 @@ export async function GET(request) {
   }
 }
 
-// POST - Tambah admin baru (hanya Pimpinan TPQ)
+// POST - Tambah admin baru (izin modul Kelola Admin, aksi write)
 export async function POST(request) {
   try {
+    // Gate izin modul kelola_admin (aksi write)
+    const denied = await requirePermission(request, 'kelola_admin', 'write');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
         { success: false, pesan: auth.error },
         { status: 401 }
-      );
-    }
-
-    // Hanya Developer / Pimpinan TPQ yang bisa tambah admin
-    if (!isFullAccessRole(auth.user.jabatan)) {
-      return NextResponse.json(
-        { success: false, pesan: 'Hanya Pimpinan TPQ atau Developer yang dapat menambah admin' },
-        { status: 403 }
       );
     }
 
@@ -109,6 +104,20 @@ export async function POST(request) {
       return NextResponse.json(
         { success: false, pesan: 'Username sudah terdaftar' },
         { status: 400 }
+      );
+    }
+
+    // Hierarki level (dari tabel roles): akun baru tidak boleh memiliki
+    // role yang lebih tinggi dari pelaku (level lebih kecil = lebih tinggi).
+    // Pimpinan TPQ (1) mis. tidak bisa membuat akun Developer (0).
+    const [levelPelaku, levelJabatanBaru] = await Promise.all([
+      getRoleLevel(auth.user.jabatan),
+      getRoleLevel(jabatan),
+    ]);
+    if (levelJabatanBaru < levelPelaku) {
+      return NextResponse.json(
+        { success: false, pesan: 'Tidak dapat membuat admin dengan role lebih tinggi dari jabatan Anda' },
+        { status: 403 }
       );
     }
 

@@ -37,7 +37,7 @@ export async function POST(request) {
     // The Flutter app exchanges this nonce for a real 30-day token via
     // POST /api/auth/qr-exchange. A screenshot of the QR is useless after
     // 2 minutes or after the first successful scan.
-    const nonce    = createNonce(admin.id, serverUrl);
+    const nonce    = await createNonce(admin.id, serverUrl);
     const deepLink = `tpqlink://qr-exchange?nonce=${nonce}&server=${encodeURIComponent(serverUrl)}`;
 
     // Build QR image

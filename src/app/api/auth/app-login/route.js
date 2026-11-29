@@ -4,8 +4,8 @@ import sequelize from '@/lib/db';
 import { createAuthResponse } from '@/lib/auth';
 import { checkRateLimit, resetLimit } from '@/lib/rate-limit';
 export async function POST(request) {
-  // ── Rate limit: 5 attempts per 15 minutes per IP ──────────────────────────
-  const rl = checkRateLimit(request);
+  // ── Rate limit: 5 attempts per 15 minutes per IP ────────────────────────
+  const rl = await checkRateLimit(request);
   if (!rl.allowed) {
     return NextResponse.json(
       {
@@ -49,7 +49,7 @@ export async function POST(request) {
     }
 
     // Reset rate-limit counter after successful login
-    resetLimit(request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    await resetLimit(request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
               request.headers.get('x-real-ip') || 'unknown');
 
     // Derive server URL from request so deep link auto-configures the app

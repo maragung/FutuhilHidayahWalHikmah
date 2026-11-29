@@ -15,7 +15,7 @@ export async function GET(request, { params }) {
       request.headers.get('x-real-ip') ||
       'unknown'
     );
-    const rl = checkRateLimit(request, { max: 20, key: `publik-santri-nik:${ip}` });
+    const rl = await checkRateLimit(request, { max: 20, key: `publik-santri-nik:${ip}` });
     if (!rl.allowed) {
       return NextResponse.json(
         { success: false, pesan: 'Terlalu banyak permintaan. Coba lagi nanti.' },

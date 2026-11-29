@@ -97,24 +97,10 @@ async function tulisEmailLog({ serverId, serverNama, dari, kepada, subjek, statu
   }
 }
 
-/* Backward-compat: juga tulis ke tabel logs lama */
-async function tulisLogLama(level, message, detail) {
-  try {
-    const { Log } = await import('./models');
-    await Log.create({
-      level,
-      context: 'EMAIL',
-      message,
-      detail: typeof detail === 'string' ? detail : JSON.stringify(detail),
-    });
-  } catch (err) {
-    console.error('Gagal tulis log email (legacy):', err);
-  }
-}
-
 /**
+ * Satu jalur baca konfigurasi SMTP: tabel email_servers (DB) terlebih dahulu;
+ * fallback env hanya bila tabel kosong/belum terkonfigurasi.
  * Ambil daftar EmailServer dari DB, diurutkan: primary dulu, lalu backup, berdasarkan urutan ASC.
- * Fallback ke env vars jika tabel kosong / belum ada.
  */
 async function getActiveServers() {
   try {
@@ -217,7 +203,6 @@ async function kirimEmail(mailOptions, konteks = 'SYSTEM') {
       errorMessage: 'Tidak ada email server yang aktif',
       konteks,
     });
-    await tulisLogLama('ERROR', 'Tidak ada email server yang aktif', { subject: mailOptions.subject, to: mailOptions.to });
     return { success: false, message: 'Email tidak dikonfigurasi' };
   }
 
@@ -241,7 +226,6 @@ async function kirimEmail(mailOptions, konteks = 'SYSTEM') {
         response: info.messageId || null,
         konteks,
       });
-      await tulisLogLama('INFO', `Email terkirim via ${srv.nama}`, { subject: mailOptions.subject, to: mailOptions.to, messageId: info.messageId });
 
       return { success: true, messageId: info.messageId, server: srv.nama, tipe: srv.tipe };
     } catch (err) {
@@ -261,9 +245,15 @@ async function kirimEmail(mailOptions, konteks = 'SYSTEM') {
     }
   }
 
-  // Semua server gagal
+  // Semua server gagal — ringkasan tetap di-audit ke email_logs (jalur audit tunggal)
   const errSummary = errors.map(e => `${e.server}: ${e.error}`).join(' | ');
-  await tulisLogLama('ERROR', `Semua server email gagal (${errors.length} server)`, { errors, subject: mailOptions.subject, to: mailOptions.to });
+  await tulisEmailLog({
+    kepada: mailOptions.to,
+    subjek: mailOptions.subject,
+    status: 'failed',
+    errorMessage: `Semua server email gagal (${errors.length} server): ${errSummary}`,
+    konteks,
+  });
   return { success: false, error: errSummary };
 }
 
@@ -393,7 +383,8 @@ async function getEmailAdminByJabatan(jabatanList) {
 }
 
 /**
- * Cek status konfigurasi email — sekarang baca dari EmailServer tabel
+ * Cek status konfigurasi email — baca via getActiveServers
+ * (email_servers DB dulu, fallback env bila tabel kosong/belum terkonfigurasi)
  */
 async function getEmailConfigStatus() {
   const servers = await getActiveServers();

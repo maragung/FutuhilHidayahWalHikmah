@@ -4,16 +4,20 @@ import { EmailServer, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { encryptSecret } from '@/lib/email';
-// PUT — Update email server
+import { requirePermission } from '@/lib/policy-guard';
+
+// PUT — Update email server (izin modul Notifikasi Email)
 export async function PUT(request, { params }) {
   try {
+    // Gate izin modul notifikasi_email (aksi write)
+    const denied = await requirePermission(request, 'notifikasi_email', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
     const admin = await Admin.findByPk(auth.user.id);
-    if (!admin || admin.jabatan !== 'Developer') {
-      return NextResponse.json({ success: false, pesan: 'Akses ditolak' }, { status: 403 });
-    }
+    if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
 
     const { id } = await params;
     const server = await EmailServer.findByPk(id);
@@ -58,16 +62,18 @@ export async function PUT(request, { params }) {
   }
 }
 
-// DELETE — Hapus email server
+// DELETE — Hapus email server (izin modul Notifikasi Email)
 export async function DELETE(request, { params }) {
   try {
+    // Gate izin modul notifikasi_email (aksi delete)
+    const denied = await requirePermission(request, 'notifikasi_email', 'delete');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
     const admin = await Admin.findByPk(auth.user.id);
-    if (!admin || admin.jabatan !== 'Developer') {
-      return NextResponse.json({ success: false, pesan: 'Akses ditolak' }, { status: 403 });
-    }
+    if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
     const { pin } = body;

@@ -5,7 +5,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 export async function GET(request) {
   try {
     // Rate limit: maksimal 30 permintaan captcha / menit per IP
-    const rl = checkRateLimit(request, { max: 30, windowMs: 60_000 });
+    const rl = await checkRateLimit(request, { max: 30, windowMs: 60_000 });
     if (!rl.allowed) {
       return NextResponse.json(
         { success: false, pesan: 'Terlalu banyak permintaan captcha. Coba lagi nanti.' },

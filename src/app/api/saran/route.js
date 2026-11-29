@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
+import { requirePermission } from '@/lib/policy-guard';
 import { Saran, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { kirimEmailSaranBaru } from '@/lib/email';
@@ -12,13 +12,9 @@ import { checkRateLimit } from '@/lib/rate-limit';
 export async function GET(request) {
   try {
 
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json(
-        { success: false, pesan: auth.error },
-        { status: 401 }
-      );
-    }
+    // Gate izin modul saran (aksi view) — 401 bila token invalid, 403 bila tanpa izin
+    const denied = await requirePermission(request, 'saran', 'view');
+    if (denied) return denied;
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
@@ -70,7 +66,7 @@ export async function POST(request) {
   try {
 
     // Rate limit: maksimal 5 saran / 15 menit per IP
-    const rl = checkRateLimit(request, { max: 5 });
+    const rl = await checkRateLimit(request, { max: 5 });
     if (!rl.allowed) {
       return NextResponse.json(
         { success: false, pesan: 'Terlalu banyak pengiriman saran. Coba lagi nanti.' },
