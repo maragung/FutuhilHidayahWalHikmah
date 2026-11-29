@@ -1,30 +1,70 @@
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 
 const CAPTCHA_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const DEV_FALLBACK_JWT_SECRET = 'dev-only-jwt-secret-tpq-futuhil-hidayah';
+const CAPTCHA_EXPIRES_IN = '5m'; // kedaluwarsa token captcha
 
+// Secret captcha DIPISAH dari secret auth (JWT_SECRET) agar token captcha
+// tidak bisa dipakai sebagai token sesi dan sebaliknya. Lapis kedua:
+// verifyAuth juga menolak token tanpa typ 'auth'.
 function getCaptchaSecret() {
-  const secret = process.env.JWT_SECRET;
-  if (secret) return secret;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET harus diatur pada environment production');
+  // Prioritas: CAPTCHA_SECRET eksplisit
+  if (process.env.CAPTCHA_SECRET) return process.env.CAPTCHA_SECRET;
+
+  // Turunkan secret khusus captcha dari JWT_SECRET (hash :captcha)
+  const jwtSecret = process.env.JWT_SECRET;
+  if (jwtSecret) {
+    return crypto.createHash('sha256').update(jwtSecret + ':captcha').digest('hex');
   }
-  return DEV_FALLBACK_JWT_SECRET;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('CAPTCHA_SECRET (atau JWT_SECRET) harus diatur pada environment production');
+  }
+
+  // Development only: secret acak per-proses, bukan konstanta tetap
+  console.warn(
+    '[captcha] WARNING: CAPTCHA_SECRET/JWT_SECRET tidak diset — ' +
+    'memakai secret acak sementara (khusus development). Production akan GAGAL ' +
+    'tanpa variabel ini.'
+  );
+  if (!globalThis.__DEV_CAPTCHA_SECRET__) {
+    globalThis.__DEV_CAPTCHA_SECRET__ = crypto.randomBytes(48).toString('hex');
+  }
+  return globalThis.__DEV_CAPTCHA_SECRET__;
 }
 
-export function generateCaptchaCode(length = 3) {
+export function generateCaptchaCode(length = 6) {
   let code = '';
   for (let i = 0; i < length; i++) {
-    code += CAPTCHA_CHARS[Math.floor(Math.random() * CAPTCHA_CHARS.length)];
+    // crypto.randomInt — tidak bisa diprediksi seperti Math.random
+    code += CAPTCHA_CHARS[crypto.randomInt(0, CAPTCHA_CHARS.length)];
   }
   return code;
 }
 
+// Hash HMAC-SHA256 dari kode — kode captcha TIDAK PERNAH dimasukkan ke
+// payload token sebagai plaintext (skema stateless-HMAC)
+function hmacCode(code) {
+  return crypto
+    .createHmac('sha256', getCaptchaSecret())
+    .update(String(code || '').toUpperCase())
+    .digest('hex');
+}
+
+// Perbandingan hash secara timing-safe
+function safeEqualHex(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function createCaptchaToken(code) {
+  const codeHash = hmacCode(code);
   return jwt.sign(
-    { type: 'captcha', code: String(code || '').toUpperCase() },
+    { typ: 'captcha', codeHash, jti: crypto.randomUUID() },
     getCaptchaSecret(),
-    { expiresIn: '5m' }
+    { expiresIn: CAPTCHA_EXPIRES_IN }
   );
 }
 
@@ -35,11 +75,19 @@ export function verifyCaptchaPayload(token, answer) {
 
   try {
     const decoded = jwt.verify(token, getCaptchaSecret());
-    if (decoded?.type !== 'captcha') {
+    if (decoded?.typ !== 'captcha' || !decoded.codeHash) {
       return { valid: false, message: 'Captcha tidak valid' };
     }
 
-    if (String(answer).toUpperCase() !== decoded.code) {
+    // Cek kedaluwarsa eksplisit (jwt.verify sebenarnya sudah memeriksa exp)
+    if (typeof decoded.exp !== 'number' || decoded.exp * 1000 < Date.now()) {
+      return { valid: false, message: 'Captcha kadaluarsa atau tidak valid' };
+    }
+
+    // Bandingkan hash jawaban dengan hash kode secara timing-safe.
+    // Catatan: stateless murni tidak bisa single-use — kompensasi via
+    // kode 6 karakter, kedaluwarsa 5 menit, dan rate limit endpoint.
+    if (!safeEqualHex(hmacCode(answer), decoded.codeHash)) {
       return { valid: false, message: 'Captcha salah' };
     }
 
@@ -50,9 +98,15 @@ export function verifyCaptchaPayload(token, answer) {
 }
 
 export function buildCaptchaSvg(code) {
-  const w = 160;
-  const h = 70;
   const chars = String(code || '').split('');
+  const len = Math.max(chars.length, 1);
+
+  // Dimensi menyesuaikan panjang kode agar 6 karakter tetap terbaca
+  const w = 70 + len * 30;
+  const h = 70;
+  const fontSize = len >= 5 ? 28 : 34;
+  const startX = 18;
+  const step = (w - 36) / len;
 
   const noiseLines = Array.from({ length: 8 }).map((_, i) => {
     const x1 = (i * 31) % w;
@@ -69,10 +123,10 @@ export function buildCaptchaSvg(code) {
   }).join('');
 
   const text = chars.map((ch, i) => {
-    const x = 26 + i * 38;
+    const x = Math.round(startX + i * step + 8);
     const y = 46 + ((i % 2) * 4 - 2);
     const rot = (i % 2 === 0 ? -10 : 11);
-    return `<text x="${x}" y="${y}" font-size="34" font-family="monospace" font-weight="700" fill="#0f172a" transform="rotate(${rot} ${x} ${y})">${ch}</text>`;
+    return `<text x="${x}" y="${y}" font-size="${fontSize}" font-family="monospace" font-weight="700" fill="#0f172a" transform="rotate(${rot} ${x} ${y})">${ch}</text>`;
   }).join('');
 
   return `

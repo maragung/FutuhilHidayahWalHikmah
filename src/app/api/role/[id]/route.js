@@ -4,11 +4,9 @@ import { Role, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup, isFullAccessRole } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
 // PUT - Update role (hanya admin id=1 / Pimpinan TPQ)
 export async function PUT(request, { params }) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -77,7 +75,6 @@ export async function PUT(request, { params }) {
 // DELETE - Hapus role (hanya admin id=1, tidak bisa hapus role sistem)
 export async function DELETE(request, { params }) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

@@ -1,18 +1,19 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import { Pengeluaran, Admin, JurnalKas, Log } from '@/lib/models';
+import { Pengeluaran, Admin, Log } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
 import { createBackup, generateKodeInvoice, getClientTimeConfig } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readDateValue, readEnumValue, readOptionalText, readPositiveAmount, readRequiredText } from '@/lib/request-validation';
+import { requirePermission } from '@/lib/policy-guard';
+import { postJournal, ENTRY_TYPES, SOURCE_TABLES } from '@/lib/ledger';
 
 // GET - Ambil semua pengeluaran
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
-    
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -20,26 +21,26 @@ export async function GET(request) {
         { status: 401 }
       );
     }
-    
+
     const { searchParams } = new URL(request.url);
     const tahun = searchParams.get('tahun');
     const kategori = searchParams.get('kategori');
     const page = parseInt(searchParams.get('page')) || 1;
     const limit = parseInt(searchParams.get('limit')) || 50;
     const offset = (page - 1) * limit;
-    
+
     const where = {};
-    
+
     if (tahun) {
       const startDate = new Date(tahun, 0, 1);
       const endDate = new Date(tahun, 11, 31);
       where.tgl_keluar = { [Op.between]: [startDate, endDate] };
     }
-    
+
     if (kategori) {
       where.kategori = kategori;
     }
-    
+
     const { count, rows } = await Pengeluaran.findAndCountAll({
       where,
       include: [
@@ -49,10 +50,10 @@ export async function GET(request) {
       limit,
       offset,
     });
-    
+
     // Hitung total pengeluaran
     const total = await Pengeluaran.sum('nominal', { where });
-    
+
     return NextResponse.json({
       success: true,
       data: rows,
@@ -81,8 +82,11 @@ export async function POST(request) {
 
   try {
     console.log('[PENGELUARAN] Starting POST request...');
-    
-    await sequelize.authenticate();
+
+    // Gate izin modul pengeluaran (401/403 bila tidak berhak)
+    const denied = await requirePermission(request, 'pengeluaran', 'write');
+    if (denied) return denied;
+
     console.log('[PENGELUARAN] Database authenticated');
 
     const auth = await verifyAuth(request);
@@ -96,14 +100,19 @@ export async function POST(request) {
 
     const body = await request.json();
     console.log('[PENGELUARAN] Request body:', body);
-    
+
     const { judul, nominal, catatan, tgl_keluar, kategori, pin } = body;
     const judulText = readRequiredText(judul, 'Judul', { max: 150 });
     const nominalValue = readPositiveAmount(nominal, 'Nominal');
+    // Ledger kas hanya menerima rupiah bulat positif (readPositiveAmount lama
+    // masih memperbolehkan 0/desimal — postJournal akan menolak nilai itu)
+    if (!Number.isInteger(nominalValue) || nominalValue <= 0) {
+      throw new ValidationError('Nominal harus bilangan bulat positif (rupiah)');
+    }
     const kategoriValue = readEnumValue(kategori, 'Kategori', ['Gaji', 'Listrik', 'Sarana', 'Pembangunan', 'ATK', 'Lainnya'], 'Lainnya');
     const catatanText = readOptionalText(catatan, { max: 500 });
     const tanggalKeluar = readDateValue(tgl_keluar, 'Tanggal keluar', new Date());
-    
+
     console.log('[PENGELUARAN] Validated data:', { judulText, nominalValue, kategoriValue, catatanText, tanggalKeluar });
 
     const guardResult = await claimIdempotency({
@@ -172,34 +181,32 @@ export async function POST(request) {
     }, { transaction: t });
     console.log('[PENGELUARAN] Pengeluaran created:', pengeluaran.id);
 
-    // Ambil saldo terakhir
-    const lastJurnal = await JurnalKas.findOne({
-      order: [['id', 'DESC']],
-      transaction: t,
-      lock: t.LOCK.UPDATE,
-    });
-    const saldoBerjalan = (lastJurnal ? parseFloat(lastJurnal.saldo_berjalan) : 0) - nominalValue;
-    console.log('[PENGELUARAN] Calculated balance:', saldoBerjalan);
-
-    // Catat ke jurnal kas
-    await JurnalKas.create({
-      tgl_transaksi: tanggalKeluar,
-      tanggal_aksi: tanggalKeluar,
+    // Catat ke ledger kas (jenis 'Keluar') — penulisan jurnal dipusatkan di
+    // postJournal agar saldo berjalan di-lock & konsisten.
+    // Tanggal ekonomi = tanggal keluar yang diinput user.
+    await postJournal(t, {
+      sourceTable: SOURCE_TABLES.PENGGELUARAN,
+      sourceId: pengeluaran.id,
+      entryType: ENTRY_TYPES.ORIGINAL,
       jenis: 'Keluar',
       nominal: nominalValue,
-      referensi_kode: kodePengeluaran,
+      tglEkonomi: tanggalKeluar,
       keterangan: judulText,
-      saldo_berjalan: saldoBerjalan,
-      admin_id: auth.user.id,
-    }, { transaction: t });
+      adminId: auth.user.id,
+    });
     console.log('[PENGELUARAN] JurnalKas created');
 
     await t.commit();
     console.log('[PENGELUARAN] Transaction committed');
 
-    // Backup
-    await createBackup('Tambah Pengeluaran', 'pengeluaran', null, pengeluaran.toJSON(), auth.user.id);
-    console.log('[PENGELUARAN] Backup created');
+    // Backup (try/catch sendiri — jangan sampai kegagalan backup
+    // menggagalkan request padahal transaksi sudah commit)
+    try {
+      await createBackup('Tambah Pengeluaran', 'pengeluaran', null, pengeluaran.toJSON(), auth.user.id);
+      console.log('[PENGELUARAN] Backup created');
+    } catch (backupErr) {
+      console.error('[PENGELUARAN] Gagal membuat backup:', backupErr);
+    }
 
     // Audit log
     try {
@@ -249,20 +256,20 @@ export async function POST(request) {
       stack: error.stack,
       cause: error.cause,
     });
-    
+
     if (t) {
       console.log('[PENGELUARAN] Rolling back transaction...');
       await t.rollback();
     }
-    
+
     if (error instanceof ValidationError) {
       return guard
         ? respondWithGuard(guard, { success: false, pesan: error.message }, 400)
         : NextResponse.json({ success: false, pesan: error.message }, { status: 400 });
     }
-    
+
     await releaseGuard(guard);
-    
+
     return NextResponse.json(
       { success: false, pesan: 'Terjadi kesalahan server: ' + (error.message || 'Unknown error') },
       { status: 500 }

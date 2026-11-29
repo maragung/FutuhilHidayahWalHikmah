@@ -4,11 +4,9 @@ import { Saran, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
 // PUT - Update status atau tanggapan saran
 export async function PUT(request, { params }) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -89,7 +87,6 @@ export async function PUT(request, { params }) {
 // DELETE - Hapus saran
 export async function DELETE(request, { params }) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

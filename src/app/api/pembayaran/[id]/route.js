@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import { PembayaranSPP, Santri, Admin, JurnalKas } from '@/lib/models';
+import { PembayaranSPP, Santri, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup, resolveSppTransactionDate } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
+import { requirePermission } from '@/lib/policy-guard';
+import { adjustSource, reverseAllForSource, updateSourceDate, SOURCE_TABLES } from '@/lib/ledger';
 
 async function verifyPin(authUserId, pin) {
   const admin = await Admin.findByPk(authUserId);
@@ -14,19 +16,8 @@ async function verifyPin(authUserId, pin) {
   return { ok: true, admin };
 }
 
-function buildSafeJurnalRef(prefix, kodeInvoice, id) {
-  const raw = `${prefix}-${String(kodeInvoice || '').replace(/\s+/g, '')}`;
-  if (raw.length <= 20) return raw;
-
-  const fallback = `${prefix}-${id}`;
-  if (fallback.length <= 20) return fallback;
-
-  return fallback.slice(0, 20);
-}
-
 export async function GET(request, { params }) {
   try {
-    await sequelize.authenticate();
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
@@ -50,7 +41,10 @@ export async function GET(request, { params }) {
 export async function PUT(request, { params }) {
   let t;
   try {
-    await sequelize.authenticate();
+    // Gate izin modul bayar_spp (aksi write)
+    const denied = await requirePermission(request, 'bayar_spp', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
@@ -66,7 +60,8 @@ export async function PUT(request, { params }) {
     t = await sequelize.transaction();
 
     const { id } = await params;
-    const pembayaran = await PembayaranSPP.findByPk(id, { transaction: t });
+    // Kunci baris pembayaran di dalam transaksi
+    const pembayaran = await PembayaranSPP.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!pembayaran) {
       await t.rollback();
       return NextResponse.json({ success: false, pesan: 'Data pembayaran tidak ditemukan' }, { status: 404 });
@@ -74,46 +69,86 @@ export async function PUT(request, { params }) {
 
     const dataSebelum = pembayaran.toJSON();
     const nominalLama = Number(pembayaran.nominal);
+    const statusLama = pembayaran.status_bayar;
+    const metodeLama = pembayaran.metode_bayar;
 
-    const updateData = {
-      nominal: body.nominal !== undefined ? Number(body.nominal) : nominalLama,
-      metode_bayar: body.metode_bayar || pembayaran.metode_bayar,
+    // Validasi nominal (rupiah bulat positif)
+    const nominalBaru = body.nominal !== undefined && body.nominal !== null ? Number(body.nominal) : nominalLama;
+    if (!Number.isFinite(nominalBaru) || !Number.isInteger(nominalBaru) || nominalBaru <= 0) {
+      await t.rollback();
+      return NextResponse.json({ success: false, pesan: 'Nominal tidak valid (harus bilangan bulat positif)' }, { status: 400 });
+    }
+
+    // Validasi periode: bulan 1-12 & tahun masuk akal
+    const bulanBaru = body.bulan_spp !== undefined && body.bulan_spp !== null ? Number(body.bulan_spp) : Number(pembayaran.bulan_spp);
+    if (!Number.isInteger(bulanBaru) || bulanBaru < 1 || bulanBaru > 12) {
+      await t.rollback();
+      return NextResponse.json({ success: false, pesan: 'Bulan SPP harus antara 1 sampai 12' }, { status: 400 });
+    }
+    const tahunBaru = body.tahun_spp !== undefined && body.tahun_spp !== null ? Number(body.tahun_spp) : Number(pembayaran.tahun_spp);
+    if (!Number.isInteger(tahunBaru) || tahunBaru < 2000 || tahunBaru > 2100) {
+      await t.rollback();
+      return NextResponse.json({ success: false, pesan: 'Tahun SPP tidak valid' }, { status: 400 });
+    }
+
+    // Validasi metode bayar bila dikirim
+    const metodeBaru = body.metode_bayar !== undefined && body.metode_bayar !== null ? body.metode_bayar : pembayaran.metode_bayar;
+    if (!['Tunai', 'Transfer', 'Belum Lunas'].includes(metodeBaru)) {
+      await t.rollback();
+      return NextResponse.json({ success: false, pesan: 'Metode bayar tidak valid' }, { status: 400 });
+    }
+
+    // Update tabel sumber + tanggal bayar hasil resolusi periode
+    const tglBaru = resolveSppTransactionDate(tahunBaru, bulanBaru);
+
+    await pembayaran.update({
+      nominal: nominalBaru,
+      metode_bayar: metodeBaru,
       keterangan: body.keterangan !== undefined ? body.keterangan : pembayaran.keterangan,
-      bulan_spp: body.bulan_spp ? Number(body.bulan_spp) : pembayaran.bulan_spp,
-      tahun_spp: body.tahun_spp ? Number(body.tahun_spp) : pembayaran.tahun_spp,
-    };
+      bulan_spp: bulanBaru,
+      tahun_spp: tahunBaru,
+      tgl_bayar: tglBaru,
+    }, { transaction: t });
 
-    updateData.tgl_bayar = resolveSppTransactionDate(updateData.tahun_spp, updateData.bulan_spp);
+    // Geser tanggal ekonomi (tgl_transaksi) entri ledger milik sumber ini
+    // saat PERIODE berubah — memperbaiki pelaporan periode tanpa menyentuh saldo.
+    const periodeBerubah =
+      Number(dataSebelum.bulan_spp) !== bulanBaru ||
+      Number(dataSebelum.tahun_spp) !== tahunBaru;
+    if (periodeBerubah) {
+      await updateSourceDate(t, {
+        sourceTable: SOURCE_TABLES.PEMBAYARAN_SPP,
+        sourceId: pembayaran.id,
+        tglBaru,
+      });
+    }
 
-    await pembayaran.update(updateData, { transaction: t });
-
-    await JurnalKas.update({
-      tgl_transaksi: updateData.tgl_bayar,
-      tanggal_aksi: updateData.tgl_bayar,
-      keterangan: `SPP ${pembayaran.santri_id} - Bulan ${updateData.bulan_spp}/${updateData.tahun_spp}`,
-    }, {
-      where: { referensi_kode: pembayaran.kode_invoice },
-      transaction: t,
-    });
-
-    const selisih = Number(updateData.nominal) - nominalLama;
-    if (selisih !== 0) {
-      const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']], transaction: t, lock: t.LOCK.UPDATE });
-      const saldoTerakhir = lastJurnal ? Number(lastJurnal.saldo_berjalan) : 0;
-      await JurnalKas.create({
-        tgl_transaksi: updateData.tgl_bayar,
-        tanggal_aksi: updateData.tgl_bayar,
-        jenis: selisih > 0 ? 'Masuk' : 'Keluar',
-        nominal: Math.abs(selisih),
-        referensi_kode: buildSafeJurnalRef('ADJ', pembayaran.kode_invoice, pembayaran.id),
+    // Penyesuaian nominal mengikuti SATU rumus delta kas — menggantikan logika
+    // ADJ phantom lama yang membuat penyesuaian walau pembayaran belum pernah
+    // masuk kas. Delta hanya dihitung dari status keanggotaan kas:
+    //   delta = (akan masuk kas ? nominal baru : 0) − (sudah masuk kas ? nominal lama : 0)
+    const sudahMasukKas = statusLama === 'lunas' && metodeLama !== 'Belum Lunas';
+    const akanMasukKas = statusLama === 'lunas' && metodeBaru !== 'Belum Lunas';
+    const delta = (akanMasukKas ? nominalBaru : 0) - (sudahMasukKas ? nominalLama : 0);
+    if (delta !== 0) {
+      await adjustSource(t, {
+        sourceTable: SOURCE_TABLES.PEMBAYARAN_SPP,
+        sourceId: pembayaran.id,
+        delta,
+        tglEkonomi: tglBaru,
         keterangan: `Penyesuaian nominal pembayaran ${pembayaran.kode_invoice}`,
-        saldo_berjalan: saldoTerakhir + selisih,
-        admin_id: auth.user.id,
-      }, { transaction: t });
+        adminId: auth.user.id,
+      });
     }
 
     await t.commit();
-    await createBackup('Update Pembayaran SPP', 'pembayaran_spp', dataSebelum, pembayaran.toJSON(), auth.user.id);
+
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Update Pembayaran SPP', 'pembayaran_spp', dataSebelum, pembayaran.toJSON(), auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
       await kirimEmailAksiAdmin({
@@ -145,7 +180,10 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   let t;
   try {
-    await sequelize.authenticate();
+    // Gate izin modul bayar_spp (aksi delete)
+    const denied = await requirePermission(request, 'bayar_spp', 'delete');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
@@ -161,33 +199,35 @@ export async function DELETE(request, { params }) {
     t = await sequelize.transaction();
 
     const { id } = await params;
-    const pembayaran = await PembayaranSPP.findByPk(id, { transaction: t });
+    // Kunci baris pembayaran di dalam transaksi
+    const pembayaran = await PembayaranSPP.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!pembayaran) {
       await t.rollback();
       return NextResponse.json({ success: false, pesan: 'Data pembayaran tidak ditemukan' }, { status: 404 });
     }
 
     const dataSebelum = pembayaran.toJSON();
-    const tanggalTransaksi = pembayaran.tgl_bayar || resolveSppTransactionDate(pembayaran.tahun_spp, pembayaran.bulan_spp);
 
-    const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']], transaction: t, lock: t.LOCK.UPDATE });
-    const saldoTerakhir = lastJurnal ? Number(lastJurnal.saldo_berjalan) : 0;
-
-    await JurnalKas.create({
-      tgl_transaksi: tanggalTransaksi,
-      tanggal_aksi: tanggalTransaksi,
-      jenis: 'Keluar',
-      nominal: Number(pembayaran.nominal),
-      referensi_kode: buildSafeJurnalRef('REV', pembayaran.kode_invoice, pembayaran.id),
+    // Balikkan semua entri kas milik sumber ini — tanpa syarat manual.
+    // Pembayaran belum_lunas yang tidak pernah masuk kas otomatis
+    // tidak menghasilkan entri reversal apa pun.
+    await reverseAllForSource(t, {
+      sourceTable: SOURCE_TABLES.PEMBAYARAN_SPP,
+      sourceId: pembayaran.id,
       keterangan: `Pembatalan pembayaran ${pembayaran.kode_invoice}`,
-      saldo_berjalan: saldoTerakhir - Number(pembayaran.nominal),
-      admin_id: auth.user.id,
-    }, { transaction: t });
+      adminId: auth.user.id,
+    });
 
     await pembayaran.destroy({ transaction: t });
 
     await t.commit();
-    await createBackup('Hapus Pembayaran SPP', 'pembayaran_spp', dataSebelum, null, auth.user.id);
+
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Hapus Pembayaran SPP', 'pembayaran_spp', dataSebelum, null, auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
       await kirimEmailAksiAdmin({

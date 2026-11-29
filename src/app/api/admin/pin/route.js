@@ -4,7 +4,7 @@ import Admin from '@/lib/models/Admin';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
+import { checkRateLimit } from '@/lib/rate-limit';
 // POST - Set atau update PIN sendiri
 export async function POST(request) {
   try {
@@ -12,7 +12,6 @@ export async function POST(request) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
@@ -56,11 +55,20 @@ export async function POST(request) {
 // PUT - Verifikasi PIN (cek valid atau tidak)
 export async function PUT(request) {
   try {
+    // Rate limit: maksimal 10 percobaan verifikasi / 15 menit per IP
+    // (mencegah brute-force PIN 6 digit)
+    const rl = checkRateLimit(request, { max: 10 });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { success: false, pesan: 'Terlalu banyak percobaan verifikasi PIN. Coba lagi nanti.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec || 60) } }
+      );
+    }
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
@@ -87,7 +95,6 @@ export async function GET(request) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id, { attributes: ['id', 'pin'] });
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });

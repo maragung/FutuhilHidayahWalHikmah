@@ -3,7 +3,6 @@ import Admin from '@/lib/models/Admin';
 import sequelize from '@/lib/db';
 import { createAuthResponse } from '@/lib/auth';
 import { checkRateLimit, resetLimit } from '@/lib/rate-limit';
-
 export async function POST(request) {
   // ── Rate limit: 5 attempts per 15 minutes per IP ──────────────────────────
   const rl = checkRateLimit(request);
@@ -21,7 +20,6 @@ export async function POST(request) {
   }
 
   try {
-    await sequelize.authenticate();
 
     const { username, password } = await request.json();
 

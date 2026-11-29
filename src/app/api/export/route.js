@@ -3,11 +3,14 @@ import { verifyAuth } from '@/lib/auth';
 import { Santri, PembayaranSPP, InfakSedekah, Pengeluaran, JurnalKas, Admin, PembayaranLain, Kegiatan, BukuPrestasiSantri } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
-
+import { requirePermission } from '@/lib/policy-guard';
 // GET - Export data untuk PDF/Excel
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
+    // Gate izin modul export_data (aksi view) — menutup akses role tanpa
+    // izin export (mis. Pengajar) sesuai temuan audit
+    const denied = await requirePermission(request, 'export_data', 'view');
+    if (denied) return denied;
     
     const auth = await verifyAuth(request);
     if (!auth.success) {

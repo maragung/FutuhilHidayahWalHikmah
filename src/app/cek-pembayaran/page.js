@@ -14,6 +14,8 @@ export default function CekPembayaranPage() {
   const [captchaValue, setCaptchaValue] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaImage, setCaptchaImage] = useState('');
+  // Toggle tampilan NIK penuh pada hasil pencarian (default: disamarkan)
+  const [showFullNik, setShowFullNik] = useState(false);
   const [settings, setSettings] = useState({
     nama_tpq: 'TPQ Futuhil Hidayah Wal Hikmah',
     warna_non_subsidi: '#04B816',
@@ -71,6 +73,13 @@ export default function CekPembayaranPage() {
     }).format(amount || 0);
   };
 
+  // Samarkan NIK: hanya tampilkan 4 digit awal + 4 digit akhir
+  const maskNik = (value) => {
+    const s = String(value || '');
+    if (s.length <= 8) return s;
+    return `${s.slice(0, 4)}${'\u2022'.repeat(s.length - 8)}${s.slice(-4)}`;
+  };
+
   const handleCari = async (e) => {
     e.preventDefault();
     
@@ -79,7 +88,9 @@ export default function CekPembayaranPage() {
       return;
     }
 
-    if (captchaValue.length !== 6) {
+    // Normalisasi captcha (trim + huruf besar) sebelum dikirim
+    const captchaAnswer = captchaValue.trim().toUpperCase();
+    if (captchaAnswer.length !== 6) {
       setError('Captcha wajib diisi 6 karakter');
       return;
     }
@@ -88,9 +99,10 @@ export default function CekPembayaranPage() {
     setError('');
     setSantri(null);
     setPembayaran([]);
+    setShowFullNik(false);
 
     try {
-      const res = await fetch(`/api/publik/santri/${nik}?tahun=${tahun}&captcha_token=${encodeURIComponent(captchaToken)}&captcha_value=${encodeURIComponent(captchaValue)}`);
+      const res = await fetch(`/api/publik/santri/${nik}?tahun=${tahun}&captcha_token=${encodeURIComponent(captchaToken)}&captcha_value=${encodeURIComponent(captchaAnswer)}`);
       const data = await res.json();
 
       if (data.success) {
@@ -246,13 +258,31 @@ export default function CekPembayaranPage() {
           {/* Hasil Pencarian */}
           {santri && (
             <div className="space-y-6">
+              {/* Pengaman: bila suatu saat data santri nonaktif ikut tampil, beri pesan status jelas */}
+              {santri.status_aktif === false && (
+                <div className="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-lg">
+                  <p className="text-sm text-yellow-800">
+                    Santri ini berstatus tidak aktif. Data hanya ditampilkan sebagai arsip.
+                  </p>
+                </div>
+              )}
+
               {/* Info Santri */}
               <div className="bg-white rounded-2xl shadow-lg p-6">
                 <h3 className="text-lg font-semibold text-gray-800 mb-4">Informasi Santri</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-gray-500">NIK</p>
-                    <p className="font-semibold text-gray-800">{santri.nik}</p>
+                    <p className="font-semibold text-gray-800">
+                      {showFullNik ? santri.nik : maskNik(santri.nik)}
+                      <button
+                        type="button"
+                        onClick={() => setShowFullNik((prev) => !prev)}
+                        className="ml-2 text-xs font-medium text-blue-600 hover:text-blue-700 underline"
+                      >
+                        {showFullNik ? 'Sembunyikan' : 'Lihat penuh'}
+                      </button>
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Nama Lengkap</p>
@@ -266,9 +296,11 @@ export default function CekPembayaranPage() {
                     <p className="font-semibold text-gray-800">{santri.jilid}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500">Status</p>
-                    <p className={`font-semibold ${santri.status_aktif ? 'text-green-600' : 'text-red-600'}`}>
-                      {santri.status_aktif ? '✓ Aktif' : '✗ Tidak Aktif'}
+                    <p className="text-sm text-gray-500">Tanggal Mendaftar</p>
+                    <p className="font-semibold text-gray-800">
+                      {santri.tgl_mendaftar
+                        ? new Date(santri.tgl_mendaftar).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                        : '-'}
                     </p>
                   </div>
                 </div>
@@ -409,7 +441,7 @@ export default function CekPembayaranPage() {
                             </td>
                             <td className="px-4 py-3 text-center">
                               <span className="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
-                                {p.metode_bayar}
+                                {p.metode_bayar || '—'}
                               </span>
                             </td>
                           </tr>

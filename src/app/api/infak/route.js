@@ -1,18 +1,19 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import { InfakSedekah, Admin, JurnalKas, Log } from '@/lib/models';
+import { InfakSedekah, Admin, Log } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
 import { createBackup, generateKodeInvoice, getClientTimeConfig } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readDateValue, readOptionalText, readPositiveAmount, readRequiredText } from '@/lib/request-validation';
+import { requirePermission } from '@/lib/policy-guard';
+import { postJournal, ENTRY_TYPES, SOURCE_TABLES } from '@/lib/ledger';
 
 // GET - Ambil semua infak/sedekah
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
-    
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -20,21 +21,21 @@ export async function GET(request) {
         { status: 401 }
       );
     }
-    
+
     const { searchParams } = new URL(request.url);
     const tahun = searchParams.get('tahun');
     const page = parseInt(searchParams.get('page')) || 1;
     const limit = parseInt(searchParams.get('limit')) || 50;
     const offset = (page - 1) * limit;
-    
+
     const where = {};
-    
+
     if (tahun) {
       const startDate = new Date(tahun, 0, 1);
       const endDate = new Date(tahun, 11, 31, 23, 59, 59);
       where.tgl_terima = { [Op.between]: [startDate, endDate] };
     }
-    
+
     const { count, rows } = await InfakSedekah.findAndCountAll({
       where,
       include: [
@@ -44,10 +45,10 @@ export async function GET(request) {
       limit,
       offset,
     });
-    
+
     // Hitung total
     const total = await InfakSedekah.sum('nominal', { where });
-    
+
     return NextResponse.json({
       success: true,
       data: rows,
@@ -72,10 +73,13 @@ export async function GET(request) {
 export async function POST(request) {
   let t;
   let guard;
-  
+
   try {
-    await sequelize.authenticate();
-    
+    // Gate izin modul infak (aksi write)
+    const denied = await requirePermission(request, 'infak', 'write');
+    if (denied) return denied;
+
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -83,11 +87,16 @@ export async function POST(request) {
         { status: 401 }
       );
     }
-    
+
     const body = await request.json();
     const { nama_donatur, nominal, catatan, tgl_terima, pin } = body;
     const namaDonatur = readRequiredText(nama_donatur, 'Nama donatur', { max: 100 });
     const nominalValue = readPositiveAmount(nominal, 'Nominal');
+    // Ledger kas hanya menerima rupiah bulat positif (readPositiveAmount lama
+    // masih memperbolehkan 0/desimal — postJournal akan menolak nilai itu)
+    if (!Number.isInteger(nominalValue) || nominalValue <= 0) {
+      throw new ValidationError('Nominal harus bilangan bulat positif (rupiah)');
+    }
     const catatanText = readOptionalText(catatan, { max: 500 });
     const tanggalTerima = readDateValue(tgl_terima, 'Tanggal terima', new Date());
 
@@ -108,14 +117,14 @@ export async function POST(request) {
       return guardResult.response;
     }
     guard = guardResult.guard;
-    
+
     // PIN verification
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
     if (!pin) return NextResponse.json({ success: false, pesan: 'PIN wajib diisi' }, { status: 400 });
     const pinValid = await admin.validPin(pin);
     if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
-    
+
     const recentDuplicate = await InfakSedekah.findOne({
       where: {
         nama_donatur: namaDonatur,
@@ -133,11 +142,11 @@ export async function POST(request) {
       });
       return respondWithGuard(guard, { success: false, pesan: 'Infak serupa baru saja dicatat. Periksa riwayat sebelum mencoba lagi.' }, 409);
     }
-    
+
     t = await sequelize.transaction();
 
     const kodeTransaksi = generateKodeInvoice('INF', getClientTimeConfig(request));
-    
+
     const infak = await InfakSedekah.create({
       kode_transaksi: kodeTransaksi,
       nama_donatur: namaDonatur,
@@ -146,31 +155,28 @@ export async function POST(request) {
       tgl_terima: tanggalTerima,
       admin_id: auth.user.id,
     }, { transaction: t });
-    
-    // Ambil saldo terakhir
-    const lastJurnal = await JurnalKas.findOne({
-      order: [['id', 'DESC']],
-      transaction: t,
-      lock: t.LOCK.UPDATE,
-    });
-    const saldoBerjalan = (lastJurnal ? parseFloat(lastJurnal.saldo_berjalan) : 0) + nominalValue;
-    
-    // Catat ke jurnal kas
-    await JurnalKas.create({
-      tgl_transaksi: tanggalTerima,
-      tanggal_aksi: tanggalTerima,
+
+    // Catat ke ledger kas (jenis 'Masuk') — penulisan jurnal dipusatkan di
+    // postJournal; tanggal ekonomi = tanggal terima infak.
+    await postJournal(t, {
+      sourceTable: SOURCE_TABLES.INFAK_SEDEKAH,
+      sourceId: infak.id,
+      entryType: ENTRY_TYPES.ORIGINAL,
       jenis: 'Masuk',
       nominal: nominalValue,
-      referensi_kode: kodeTransaksi,
+      tglEkonomi: tanggalTerima,
       keterangan: `Infak/Sedekah dari ${namaDonatur}`,
-      saldo_berjalan: saldoBerjalan,
-      admin_id: auth.user.id,
-    }, { transaction: t });
-    
+      adminId: auth.user.id,
+    });
+
     await t.commit();
-    
-    // Backup
-    await createBackup('Tambah Infak/Sedekah', 'infak_sedekah', null, infak.toJSON(), auth.user.id);
+
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Tambah Infak/Sedekah', 'infak_sedekah', null, infak.toJSON(), auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
 
     // Audit log
     try {
@@ -181,7 +187,7 @@ export async function POST(request) {
         detail: JSON.stringify({ nama_donatur: namaDonatur, nominal: nominalValue, catatan: catatanText }),
       });
     } catch (_) {}
-    
+
     // Kirim salinan email ke Pimpinan TPQ & Bendahara
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
@@ -200,7 +206,7 @@ export async function POST(request) {
     } catch (emailErr) {
       console.error('Gagal kirim email salinan:', emailErr);
     }
-    
+
     return respondWithGuard(guard, {
       success: true,
       pesan: 'Infak/sedekah berhasil dicatat',

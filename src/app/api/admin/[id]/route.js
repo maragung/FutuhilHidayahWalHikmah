@@ -4,12 +4,10 @@ import Admin from '@/lib/models/Admin';
 import sequelize from '@/lib/db';
 import { createBackup, isFullAccessRole, isSuperAdmin } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
 // DELETE - Hapus admin (hanya Pimpinan TPQ)
 export async function DELETE(request, { params }) {
   try {
-    await sequelize.authenticate();
-    
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -17,7 +15,7 @@ export async function DELETE(request, { params }) {
         { status: 401 }
       );
     }
-    
+
     // Hanya Developer / Pimpinan TPQ yang bisa hapus admin
     if (!isFullAccessRole(auth.user.jabatan)) {
       return NextResponse.json(
@@ -25,9 +23,9 @@ export async function DELETE(request, { params }) {
         { status: 403 }
       );
     }
-    
+
     const { id } = await params;
-    
+
     // Tidak bisa hapus diri sendiri
     if (parseInt(id) === auth.user.id) {
       return NextResponse.json(
@@ -44,7 +42,7 @@ export async function DELETE(request, { params }) {
     if (!body.pin) return NextResponse.json({ success: false, pesan: 'PIN wajib diisi' }, { status: 400 });
     const pinValid = await currentAdmin.validPin(body.pin);
     if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
-    
+
     const admin = await Admin.findByPk(id);
     if (!admin) {
       return NextResponse.json(
@@ -52,15 +50,23 @@ export async function DELETE(request, { params }) {
         { status: 404 }
       );
     }
-    
+
+    // Akun Developer hanya boleh dihapus (dinonaktifkan) oleh sesama Developer
+    if (admin.jabatan === 'Developer' && !isSuperAdmin(auth.user.jabatan)) {
+      return NextResponse.json(
+        { success: false, pesan: 'Hanya sesama Developer yang dapat menghapus akun Developer' },
+        { status: 403 }
+      );
+    }
+
     const dataSebelum = admin.toJSON();
-    
+
     // Soft delete
     await admin.update({ is_active: false });
-    
+
     // Backup
     await createBackup('Hapus Admin', 'admins', dataSebelum, null, auth.user.id);
-    
+
     // Kirim salinan ke semua admin
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
@@ -75,7 +81,7 @@ export async function DELETE(request, { params }) {
     } catch (emailErr) {
       console.error('Gagal kirim email salinan:', emailErr);
     }
-    
+
     return NextResponse.json({
       success: true,
       pesan: 'Admin berhasil dihapus',
@@ -92,8 +98,7 @@ export async function DELETE(request, { params }) {
 // PUT - Update admin
 export async function PUT(request, { params }) {
   try {
-    await sequelize.authenticate();
-    
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -101,10 +106,10 @@ export async function PUT(request, { params }) {
         { status: 401 }
       );
     }
-    
+
     const { id } = await params;
     const body = await request.json();
-    
+
     // Admin biasa hanya bisa update diri sendiri
     if (!isFullAccessRole(auth.user.jabatan) && parseInt(id) !== auth.user.id) {
       return NextResponse.json(
@@ -112,7 +117,7 @@ export async function PUT(request, { params }) {
         { status: 403 }
       );
     }
-    
+
     const admin = await Admin.findByPk(id);
     if (!admin) {
       return NextResponse.json(
@@ -120,14 +125,23 @@ export async function PUT(request, { params }) {
         { status: 404 }
       );
     }
-    
+
+    // Akun Developer hanya boleh diubah (termasuk dinonaktifkan is_active=false)
+    // oleh sesama Developer — Pimpinan TPQ TIDAK boleh
+    if (admin.jabatan === 'Developer' && !isSuperAdmin(auth.user.jabatan)) {
+      return NextResponse.json(
+        { success: false, pesan: 'Akun Developer hanya dapat dikelola oleh sesama Developer' },
+        { status: 403 }
+      );
+    }
+
     // Pimpinan TPQ tidak boleh mengubah izin / jabatan Pimpinan TPQ lain
     // Developer dapat mengubah akun siapapun termasuk Pimpinan TPQ
     if (
       auth.user.jabatan === 'Pimpinan TPQ' &&
       parseInt(id) !== auth.user.id &&
       (admin.jabatan === 'Pimpinan TPQ' || admin.jabatan === 'Developer') &&
-      (body.jabatan !== undefined || body.is_active !== undefined || body.akses !== undefined || body.pin !== undefined)
+      (body.jabatan !== undefined || body.is_active !== undefined || body.akses !== undefined)
     ) {
       return NextResponse.json(
         { success: false, pesan: 'Tidak dapat mengubah izin/jabatan sesama Pimpinan TPQ atau Developer' },
@@ -146,14 +160,38 @@ export async function PUT(request, { params }) {
       );
     }
 
+    // Perubahan akses / jabatan / is_active oleh role full-access WAJIB
+    // verifikasi PIN si PELAKU (bukan PIN target) — mengikuti pola verify_pin
+    // yang sudah dipakai untuk perubahan password di bawah
+    if (
+      isFullAccessRole(auth.user.jabatan) &&
+      (body.jabatan !== undefined || body.is_active !== undefined || body.akses !== undefined)
+    ) {
+      const actingAdmin = await Admin.findByPk(auth.user.id);
+      if (!actingAdmin) {
+        return NextResponse.json({ success: false, pesan: 'Admin pelaku tidak ditemukan' }, { status: 404 });
+      }
+      if (!body.verify_pin) {
+        return NextResponse.json(
+          { success: false, pesan: 'PIN wajib diisi untuk mengubah akses/jabatan/status admin' },
+          { status: 400 }
+        );
+      }
+      const pinValid = await actingAdmin.validPin(body.verify_pin);
+      if (!pinValid) {
+        return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
+      }
+    }
+
     const dataSebelum = admin.toJSON();
-    
+
     // Field yang bisa diupdate
+    // (PIN target TIDAK bisa diubah lewat sini — gunakan /api/admin/pin milik masing-masing akun)
     const allowedFields = ['nama_lengkap', 'email', 'username', 'terima_email_perubahan'];
     if (isFullAccessRole(auth.user.jabatan)) {
-      allowedFields.push('jabatan', 'is_active', 'akses', 'pin');
+      allowedFields.push('jabatan', 'is_active', 'akses');
     }
-    
+
     const updateData = {};
     for (const field of allowedFields) {
       if (body[field] !== undefined) {
@@ -174,7 +212,7 @@ export async function PUT(request, { params }) {
         }
       }
     }
-    
+
     // Update password jika ada — wajib verify PIN terlebih dahulu
     if (body.password) {
       const actingAdmin = await Admin.findByPk(auth.user.id) || (auth.user.email ? await Admin.findOne({ where: { email: auth.user.email } }) : null);
@@ -194,9 +232,9 @@ export async function PUT(request, { params }) {
       }
       updateData.password = body.password;
     }
-    
+
     await admin.update(updateData);
-    
+
     // Backup
     await createBackup('Update Admin', 'admins', dataSebelum, admin.toJSON(), auth.user.id);
 
@@ -213,7 +251,7 @@ export async function PUT(request, { params }) {
     } catch (emailErr) {
       console.error('Gagal kirim email salinan:', emailErr);
     }
-    
+
     return NextResponse.json({
       success: true,
       pesan: 'Admin berhasil diupdate',

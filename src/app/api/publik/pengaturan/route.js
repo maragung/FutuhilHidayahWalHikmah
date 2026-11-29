@@ -4,7 +4,6 @@ import sequelize from '@/lib/db';
 
 export async function GET() {
   try {
-    await sequelize.authenticate();
 
     const wantedKeys = [
       'nama_tpq',

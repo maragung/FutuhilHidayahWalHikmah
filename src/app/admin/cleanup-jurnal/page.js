@@ -168,10 +168,12 @@ export default function CleanupJurnalPage() {
             <input
               type="password"
               value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="Masukkan PIN untuk konfirmasi"
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Masukkan PIN untuk konfirmasi (6 digit)"
               className="input-field flex-1"
-              maxLength={8}
+              maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
             />
             <button
               onClick={handleCleanup}

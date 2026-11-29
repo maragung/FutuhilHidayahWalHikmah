@@ -26,8 +26,15 @@ if (fs.existsSync(envPath)) {
   console.log('.env.local not found, using environment variables');
 }
 
+// Nama database diambil dari konstanta tunggal di db.js (default
+// 'tpq_futuhil_hidayah' — sama dengan README.md dan .env.example).
+// PENTING: require SETELAH blok pembacaan .env.local di atas supaya
+// process.env.DB_NAME sudah termuat saat db.js dibaca.
+const { DB_NAME } = require('../db');
+
 // Database connection from environment variables
-const database = process.env.DB_NAME || 'tpq_db';
+// (pool max 1 tetap dipertahankan: skrip one-shot tidak butuh pool besar)
+const database = DB_NAME;
 const username = process.env.DB_USER || 'root';
 const password = process.env.DB_PASSWORD || '';
 const host = process.env.DB_HOST || 'localhost';

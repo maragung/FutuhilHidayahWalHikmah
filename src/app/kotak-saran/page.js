@@ -267,7 +267,7 @@ export default function KotakSaranPage() {
                 <div className="flex items-center justify-between gap-4 mb-3">
                   <div>
                     <p className="text-sm font-semibold text-gray-700">Verifikasi Captcha</p>
-                    <p className="text-xs text-gray-500">Masukkan 3 karakter pada gambar sebelum mengirim.</p>
+                    <p className="text-xs text-gray-500">Masukkan 6 karakter pada gambar sebelum mengirim.</p>
                   </div>
                   <button
                     type="button"
@@ -290,7 +290,7 @@ export default function KotakSaranPage() {
                     type="text"
                     value={captchaAnswer}
                     onChange={(e) => setCaptchaAnswer(e.target.value.toUpperCase())}
-                    placeholder="Masukkan captcha"
+                    placeholder="Masukkan 6 karakter captcha"
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors uppercase tracking-[0.3em]"
                     maxLength="6"
                     required

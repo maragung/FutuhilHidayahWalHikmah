@@ -7,11 +7,10 @@ import { Op } from 'sequelize';
 import { verifyCaptchaPayload } from '@/lib/captcha';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, isValidEmail, isValidPhone, readEnumValue, readOptionalText, readRequiredText } from '@/lib/request-validation';
-
+import { checkRateLimit } from '@/lib/rate-limit';
 // GET - Ambil semua saran (butuh auth admin)
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -69,7 +68,15 @@ export async function GET(request) {
 export async function POST(request) {
   let guard;
   try {
-    await sequelize.authenticate();
+
+    // Rate limit: maksimal 5 saran / 15 menit per IP
+    const rl = checkRateLimit(request, { max: 5 });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { success: false, pesan: 'Terlalu banyak pengiriman saran. Coba lagi nanti.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec || 60) } }
+      );
+    }
 
     const body = await request.json();
     const { nama_pengirim, email_pengirim, no_telp_pengirim, kategori, isi_saran, captcha_token, captcha_answer } = body;
@@ -145,9 +152,9 @@ export async function POST(request) {
         where: { is_active: true },
         attributes: ['email'],
       });
-      
+
       const emailAdmins = admins.map(a => a.email).filter(Boolean);
-      
+
       if (emailAdmins.length > 0) {
         await kirimEmailSaranBaru(saran, emailAdmins);
       }

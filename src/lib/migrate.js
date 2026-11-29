@@ -15,70 +15,147 @@ const ROLES_DEFAULT = [
   { id: 5, nama_role: 'Lainnya',      level: 5, is_system: true, deskripsi: 'Role lainnya – akses terbatas',       akses_default: JSON.stringify(['dashboard']) },
 ];
 
-async function ensureAuditColumnsForAllTables() {
-  const queryInterface = sequelize.getQueryInterface();
-  const rawTables = await queryInterface.showAllTables();
+// ── Util skema idempoten (cek information_schema sebelum ALTER) ────────────
+async function columnExists(tableName, columnName) {
+  const [rows] = await sequelize.query(
+    'SELECT COUNT(*) AS jumlah FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+    { replacements: [tableName, columnName] }
+  );
+  return Number(rows?.[0]?.jumlah || 0) > 0;
+}
 
-  const tableNames = rawTables
-    .map((table) => {
-      if (typeof table === 'string') return table;
-      if (table && typeof table === 'object') {
-        if (table.tableName) return table.tableName;
-        const values = Object.values(table);
-        return typeof values[0] === 'string' ? values[0] : null;
-      }
-      return null;
-    })
-    .filter(Boolean);
+async function indexExists(tableName, indexName) {
+  const [rows] = await sequelize.query(
+    'SELECT COUNT(*) AS jumlah FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
+    { replacements: [tableName, indexName] }
+  );
+  return Number(rows?.[0]?.jumlah || 0) > 0;
+}
 
-  let addedCount = 0;
+// Tambah kolom tautan sumber ledger ke jurnal_kas (idempoten)
+async function ensureJurnalKasLedgerColumns() {
+  if (!(await columnExists('jurnal_kas', 'source_table'))) {
+    await sequelize.query('ALTER TABLE `jurnal_kas` ADD COLUMN `source_table` VARCHAR(30) NULL');
+    console.log('✅ Kolom jurnal_kas.source_table ditambahkan');
+  }
+  if (!(await columnExists('jurnal_kas', 'source_id'))) {
+    await sequelize.query('ALTER TABLE `jurnal_kas` ADD COLUMN `source_id` INT NULL');
+    console.log('✅ Kolom jurnal_kas.source_id ditambahkan');
+  }
+  if (!(await columnExists('jurnal_kas', 'entry_type'))) {
+    await sequelize.query("ALTER TABLE `jurnal_kas` ADD COLUMN `entry_type` VARCHAR(12) NULL DEFAULT 'ORIGINAL'");
+    console.log('✅ Kolom jurnal_kas.entry_type ditambahkan');
+  }
+}
 
-  for (const tableName of tableNames) {
-    let columns;
+// Index pendukung pencarian & pelaporan (idempoten)
+async function ensurePerformanceIndexes() {
+  const daftarIndex = [
+    ['jurnal_kas', 'idx_jurnal_referensi_kode', '`referensi_kode`'],
+    ['jurnal_kas', 'idx_jurnal_tgl_jenis', '`tgl_transaksi`, `jenis`'],
+    ['infak_sedekah', 'idx_infak_tgl_terima', '`tgl_terima`'],
+    ['pengeluaran', 'idx_pengeluaran_tgl_keluar', '`tgl_keluar`'],
+    ['pengeluaran', 'idx_pengeluaran_kategori', '`kategori`'],
+    ['logs', 'idx_logs_created_at', '`created_at`'],
+    ['backup_log', 'idx_backup_log_created_at', '`created_at`'],
+    ['backup_log', 'idx_backup_log_tabel', '`tabel`'],
+    ['santri', 'idx_santri_status_aktif', '`status_aktif`'],
+    ['santri', 'idx_santri_nama_lengkap', '`nama_lengkap`'],
+  ];
+  for (const [tabel, index, kolom] of daftarIndex) {
     try {
-      columns = await queryInterface.describeTable(tableName);
+      if (!(await indexExists(tabel, index))) {
+        await sequelize.query(`CREATE INDEX \`${index}\` ON \`${tabel}\` (${kolom})`);
+        console.log(`✅ Index ${index} pada ${tabel} dibuat`);
+      }
     } catch (error) {
-      console.warn(`⚠️ Lewati ${tableName}: tidak dapat membaca struktur tabel (${error.message})`);
-      continue;
+      // Best-effort: kegagalan satu index tidak boleh menggagalkan migrasi
+      console.warn(`⚠️ Lewati index ${index} pada ${tabel}: ${error.message}`);
     }
+  }
+}
 
-    if (!columns.created_at) {
-      await queryInterface.addColumn(tableName, 'created_at', {
-        type: DataTypes.DATE,
-        allowNull: false,
-        defaultValue: sequelize.literal('CURRENT_TIMESTAMP'),
-      });
-      addedCount += 1;
-    }
-
-    if (!columns.updated_at) {
-      await queryInterface.addColumn(tableName, 'updated_at', {
-        type: DataTypes.DATE,
-        allowNull: false,
-        defaultValue: sequelize.literal('CURRENT_TIMESTAMP'),
-      });
-      addedCount += 1;
-    }
-
-    if (!columns.deleted_at) {
-      await queryInterface.addColumn(tableName, 'deleted_at', {
-        type: DataTypes.DATE,
-        allowNull: true,
-        defaultValue: null,
-      });
-      addedCount += 1;
-    }
-
-    // Pastikan perilaku auto di level database tetap konsisten di semua tabel.
-    await sequelize.query(`
-      ALTER TABLE \`${tableName}\`
-      MODIFY COLUMN created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      MODIFY COLUMN updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      MODIFY COLUMN deleted_at DATETIME NULL DEFAULT NULL
-    `);
+// Backfill best-effort: tautkan baris jurnal lama ke tabel sumber
+// berdasarkan referensi_kode (prefix ADJ-/REV- menentukan entry_type).
+async function backfillJurnalSourceRefs() {
+  let rows;
+  try {
+    rows = await sequelize.query(
+      'SELECT id, referensi_kode FROM jurnal_kas WHERE source_table IS NULL',
+      { type: sequelize.QueryTypes.SELECT }
+    );
+  } catch (error) {
+    console.warn(`⚠️ Backfill tautan sumber jurnal dilewati: ${error.message}`);
+    return;
   }
 
-  console.log(`✅ Audit kolom disinkronkan (total kolom ditambahkan: ${addedCount})`);
+  if (!rows || rows.length === 0) {
+    console.log('✅ Backfill tautan sumber jurnal: tidak ada baris perlu diproses');
+    return;
+  }
+
+  // Muat peta kode → (tabel, id) dari keempat tabel sumber sekali saja (hemat query)
+  const daftarSumber = [
+    { tabel: 'pengeluaran', kolom: 'kode_pengeluaran' },
+    { tabel: 'infak_sedekah', kolom: 'kode_transaksi' },
+    { tabel: 'pembayaran_spp', kolom: 'kode_invoice' },
+    { tabel: 'pembayaran_lain', kolom: 'kode_invoice' },
+  ];
+  const petaKode = new Map();
+  for (const sumber of daftarSumber) {
+    try {
+      const list = await sequelize.query(
+        `SELECT id, \`${sumber.kolom}\` AS kode FROM \`${sumber.tabel}\``,
+        { type: sequelize.QueryTypes.SELECT }
+      );
+      for (const item of list) {
+        const kode = String(item.kode || '').trim();
+        if (kode && !petaKode.has(kode)) {
+          petaKode.set(kode, { source_table: sumber.tabel, source_id: item.id });
+        }
+      }
+    } catch (error) {
+      console.warn(`⚠️ Backfill: gagal membaca ${sumber.tabel}: ${error.message}`);
+    }
+  }
+
+  let tertaut = 0;
+  let gagal = 0;
+  const t = await sequelize.transaction();
+  for (const row of rows) {
+    try {
+      const ref = String(row.referensi_kode || '');
+      // Tentukan jenis entri dari prefix referensi lama
+      let entryType = 'ORIGINAL';
+      let kode = ref;
+      if (ref.startsWith('ADJ-')) {
+        entryType = 'ADJUSTMENT';
+        kode = ref.slice(4);
+      } else if (ref.startsWith('REV-')) {
+        entryType = 'REVERSAL';
+        kode = ref.slice(4);
+      }
+      kode = kode.trim();
+
+      // Cari kode sumber di tabel-tabel transaksi; bila tidak ketemu,
+      // tetap set entry_type saja (source_table/source_id dibiarkan NULL)
+      const tautan = petaKode.get(kode) || null;
+      await sequelize.query(
+        'UPDATE jurnal_kas SET entry_type = ?, source_table = ?, source_id = ? WHERE id = ?',
+        {
+          replacements: [entryType, tautan ? tautan.source_table : null, tautan ? tautan.source_id : null, row.id],
+          transaction: t,
+        }
+      );
+      if (tautan) tertaut += 1;
+    } catch (error) {
+      // Best-effort: lanjut ke baris berikutnya saat satu baris gagal
+      gagal += 1;
+      console.warn(`⚠️ Backfill jurnal id ${row.id} dilewati: ${error.message}`);
+    }
+  }
+  await t.commit();
+  console.log(`✅ Backfill tautan sumber jurnal selesai (${tertaut}/${rows.length} baris tertaut${gagal > 0 ? `, ${gagal} baris gagal dilewati` : ''})`);
 }
 
 async function migrate() {
@@ -94,7 +171,10 @@ async function migrate() {
     console.log('✅ Semua tabel berhasil dibuat/diupdate!');
     console.log('   • Kolom no_absen tersedia di tabel santri (nullable, integer)');
 
-    await ensureAuditColumnsForAllTables();
+    // Kolom ledger jurnal_kas (source_table/source_id/entry_type) + backfill
+    // tautan sumber untuk baris lama — semuanya idempoten.
+    await ensureJurnalKasLedgerColumns();
+    await backfillJurnalSourceRefs();
 
     await sequelize.query(`
       UPDATE jurnal_kas
@@ -106,6 +186,9 @@ async function migrate() {
       MODIFY COLUMN tanggal_aksi DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     `);
     console.log('✅ Kolom tanggal_aksi jurnal_kas berhasil disinkronkan dari tgl_transaksi');
+
+    // Index pendukung pencarian & pelaporan (idempoten)
+    await ensurePerformanceIndexes();
 
     // Sinkronkan role default sistem untuk instalasi baru maupun lama
     for (const role of ROLES_DEFAULT) {
@@ -127,21 +210,47 @@ async function migrate() {
     // Cek apakah admin sudah ada
     const adminCount = await Admin.count();
     if (adminCount === 0) {
-      // Buat admin default dengan role Developer
+      // Buat admin default dengan role Developer.
+      // Kredensial TIDAK hardcode: baca dari env BOOTSTRAP_ADMIN_*.
+      // Di production tanpa env -> tolak (jangan pernah memakai kredensial default di produksi).
+      const bootstrapUsername = process.env.BOOTSTRAP_ADMIN_USERNAME || 'developer';
+      const bootstrapEmail = process.env.BOOTSTRAP_ADMIN_EMAIL || '';
+      const bootstrapPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+      const bootstrapPin = process.env.BOOTSTRAP_ADMIN_PIN;
+
+      if (!bootstrapPassword || !bootstrapPin) {
+        if (process.env.NODE_ENV === 'production') {
+          throw new Error(
+            'Admin pertama belum ada. Set BOOTSTRAP_ADMIN_PASSWORD dan BOOTSTRAP_ADMIN_PIN ' +
+            'di environment sebelum menjalankan migrasi di production.'
+          );
+        }
+        console.warn(
+          '⚠  BOOTSTRAP_ADMIN_PASSWORD / BOOTSTRAP_ADMIN_PIN tidak diset — admin default DIBUATKAN ' +
+          'tanpa kredensial tebakan. Set env lalu jalankan ulang, atau setel password/PIN setelah ' +
+          'login via akun lain. (Production menolak menjalankan migrasi tanpa env ini.)'
+        );
+      }
+
       const devRole = await Role.findOne({ where: { nama_role: 'Developer' } });
       await Admin.create({
         nama_lengkap: 'Developer',
         jabatan: 'Developer',
         role_id: devRole ? devRole.id : 6,
-        username: 'developer',
-        email: 'maragung@outlook.com',
-        password: 'admin123456789',
-        pin: '123456',
+        username: bootstrapUsername,
+        email: bootstrapEmail,
+        // Bila env tidak diset di dev: pakai password acak per-jalankan agar
+        // tidak ada kredensial tebakan yang bisa dipakai untuk login.
+        password: bootstrapPassword || require('crypto').randomBytes(16).toString('hex'),
+        pin: bootstrapPin || require('crypto').randomInt(100000, 1000000).toString(),
       });
       console.log('✅ Admin default berhasil dibuat (jabatan: Developer)!');
-      console.log('   Email: maragung@outlook.com');
-      console.log('   Password: admin123456789');
-      console.log('   PIN: 123456  (per-akun — ubah via halaman Akun setelah login)');
+      console.log(`   Username: ${bootstrapUsername}`);
+      if (bootstrapPassword && bootstrapPin) {
+        console.log('   Password/PIN: sesuai env BOOTSTRAP_ADMIN_PASSWORD / BOOTSTRAP_ADMIN_PIN');
+      } else {
+        console.log('   Password/PIN: dibuat acak — jalankan ulang dengan env BOOTSTRAP_ADMIN_* bila perlu login.');
+      }
     } else {
       // Migrasi: ubah jabatan akun developer dari Pimpinan TPQ menjadi Developer
       const devAdmin = await Admin.findOne({ where: { username: 'developer' } });
@@ -199,17 +308,6 @@ async function migrate() {
       console.log(`✅ ${affectedRows} admin di-set terima_email_perubahan = true (default)`);
     }
 
-    // Pastikan setiap admin punya PIN (PIN per-akun, default 123456)
-    const adminsMissingPin = await Admin.findAll({ where: { pin: null } });
-    if (adminsMissingPin.length > 0) {
-      for (const admin of adminsMissingPin) {
-        admin.pin = '123456';
-        await admin.save();
-        console.log(`✅ PIN default (123456) diset untuk akun: ${admin.username || admin.email}`);
-      }
-      console.log(`   ⚠️  ${adminsMissingPin.length} akun mendapat PIN default 123456 — harap ubah via halaman Akun`);
-    }
-
     if (settingsCount === 0) {
       await Pengaturan.bulkCreate([
         { kunci: 'nama_tpq', nilai: 'TPQ Futuhil Hidayah Wal Hikmah', keterangan: 'Nama TPQ' },
@@ -235,7 +333,7 @@ async function migrate() {
       }
       console.log('✅ Setting SMTP dipastikan tersedia');
     }
-    
+
     console.log('');
     console.log('🎉 Migrasi database selesai!');
     process.exit(0);

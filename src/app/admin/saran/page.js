@@ -9,6 +9,7 @@ export default function SaranPage() {
   const [loading, setLoading] = useState(true);
   const [saranList, setSaranList] = useState([]);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterKategori, setFilterKategori] = useState('');
   const [selectedSaran, setSelectedSaran] = useState(null);
@@ -100,12 +101,13 @@ export default function SaranPage() {
       if (data.success) {
         setSelectedSaran(null);
         setTanggapan('');
+        setSuccess('Tanggapan berhasil disimpan');
         fetchSaran();
       } else {
-        alert(data.pesan || 'Gagal menyimpan tanggapan');
+        setError(data.pesan || 'Gagal menyimpan tanggapan');
       }
     } catch (err) {
-      alert('Gagal menyimpan tanggapan');
+      setError('Gagal menyimpan tanggapan');
     } finally {
       setSubmitLoading(false);
     }
@@ -126,15 +128,16 @@ export default function SaranPage() {
 
       const data = await res.json();
       if (data.success) {
+        setSuccess('Saran berhasil dihapus');
         fetchSaran();
         if (selectedSaran?.id === id) {
           setSelectedSaran(null);
         }
       } else {
-        alert(data.pesan);
+        setError(data.pesan || 'Gagal menghapus saran');
       }
     } catch (err) {
-      alert('Gagal menghapus saran');
+      setError('Gagal menghapus saran');
     }
   };
 
@@ -191,9 +194,17 @@ export default function SaranPage() {
         )}
       </div>
 
+      {success && (
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
+          {success}
+          <button onClick={() => setSuccess('')} className="ml-2 text-green-500">✕</button>
+        </div>
+      )}
+
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
           {error}
+          <button onClick={() => setError('')} className="ml-2 text-red-500">✕</button>
         </div>
       )}
 
@@ -424,7 +435,7 @@ export default function SaranPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6">
             <h3 className="text-lg font-bold text-gray-800 mb-2">
-              {pinModal.action === 'delete' ? '🗑️ Konfirmasi Hapus' : '🔐 Konfirmasi PIN'}
+              {pinModal.action === 'delete' ? 'Konfirmasi Hapus' : 'Konfirmasi PIN'}
             </h3>
             <p className="text-sm text-gray-600 mb-4">
               {pinModal.action === 'delete'
@@ -434,10 +445,13 @@ export default function SaranPage() {
             <input
               type="password"
               value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
+              onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
               onKeyDown={(e) => e.key === 'Enter' && handlePinConfirm()}
-              placeholder="Masukkan PIN"
+              placeholder="Masukkan PIN Anda (6 digit)"
               className="input-field mb-4"
+              maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoFocus
             />
             <div className="flex gap-2">

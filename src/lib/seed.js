@@ -64,6 +64,43 @@ const ROLES_DEFAULT = [
   { id: 5, nama_role: 'Lainnya',      level: 5, is_system: true, deskripsi: 'Role lainnya – akses terbatas', akses_default: ['dashboard'] },
 ];
 
+// ─── Kredensial bootstrap admin (dari env, TIDAK hardcode) ───────────────────
+const {
+  BOOTSTRAP_ADMIN_USERNAME: envUsername,
+  BOOTSTRAP_ADMIN_PASSWORD: envPassword,
+  BOOTSTRAP_ADMIN_PIN: envPin,
+  BOOTSTRAP_ADMIN_EMAIL: envEmail,
+} = process.env;
+
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Di production, seed MENOLAK berjalan tanpa kredensial bootstrap eksplisit.
+// Validasi dilakukan SEBELUM menyentuh database (belum ada backup/truncate).
+if (isProduction && (!envPassword || !envPin)) {
+  console.error('❌ [seed] Production menolak menjalankan seed tanpa kredensial bootstrap:');
+  if (!envPassword) console.error('   - BOOTSTRAP_ADMIN_PASSWORD wajib diisi di environment');
+  if (!envPin) console.error('   - BOOTSTRAP_ADMIN_PIN wajib diisi di environment (6 digit)');
+  process.exit(1);
+}
+
+const adminUsername = String(envUsername || 'developer').trim().toLowerCase();
+const adminEmail = envEmail || 'gmaragung@gmail.com';
+let adminPassword = envPassword;
+let adminPin = envPin;
+
+if (!adminPassword || !adminPin) {
+  console.warn('');
+  console.warn('⚠️  [seed] PERINGATAN TEGAS: BOOTSTRAP_ADMIN_PASSWORD / BOOTSTRAP_ADMIN_PIN tidak diset.');
+  console.warn('⚠️  [seed] Memakai kredensial ACAK KHUSUS DEVELOPMENT — TIDAK boleh dipakai di production.');
+  console.warn('⚠️  [seed] Atur BOOTSTRAP_ADMIN_PASSWORD & BOOTSTRAP_ADMIN_PIN di environment.');
+  console.warn('⚠️  [seed] Seed di production akan menolak berjalan tanpa env tersebut.');
+  console.warn('');
+  // Tidak ada kredensial tebakan: nilai acak per-jalankan agar tidak bisa ditebak.
+  const crypto = require('crypto');
+  if (!adminPassword) adminPassword = crypto.randomBytes(16).toString('hex');
+  if (!adminPin) adminPin = crypto.randomInt(100000, 1000000).toString();
+}
+
 async function seed() {
   const t = await sequelize.transaction();
   try {
@@ -115,10 +152,10 @@ async function seed() {
       nama_lengkap: 'Developer',
       jabatan: 'Developer',
       role_id: 6,
-      username: 'developer',
-      email: 'gmaragung@gmail.com',
-      password: 'admin123456789',
-      pin: '123456',
+      username: adminUsername,
+      email: adminEmail,
+      password: adminPassword,
+      pin: adminPin,
       is_active: true,
     }, { transaction: t });
 
@@ -127,11 +164,11 @@ async function seed() {
     console.log('✅ Seed selesai: Developer, Pimpinan TPQ, Sekretaris, Bendahara, Pengajar, Lainnya');
     console.log('✅ Admin dibuat:');
     console.log(`   ID       : ${admin.id}`);
-    console.log('   Username : developer');
+    console.log(`   Username : ${adminUsername}`);
     console.log('   Jabatan  : Developer (Super Admin)');
-    console.log('   Email    : gmaragung@gmail.com');
-    console.log('   Password : admin123456789');
-    console.log('   PIN      : 123456  (per-akun — ubah via halaman Akun setelah login)');
+    console.log(`   Email    : ${adminEmail}`);
+    console.log(`   Password : ${envPassword ? '(dari BOOTSTRAP_ADMIN_PASSWORD — tidak ditampilkan)' : `${adminPassword} (default DEV — SEGERA UBAH!)`}`);
+    console.log(`   PIN      : ${envPin ? '(dari BOOTSTRAP_ADMIN_PIN — tidak ditampilkan)' : `${adminPin} (default DEV — SEGERA UBAH!)`}`);
 
     process.exit(0);
   } catch (error) {

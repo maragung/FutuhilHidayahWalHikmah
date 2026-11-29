@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+// Daftar modul & label dari policy RBAC terpusat (@/lib/policy)
+import { MODULES, MODULE_LABELS } from '@/lib/policy';
 
 function ExportDatabaseSection() {
   const [exportPassword, setExportPassword] = useState('');
@@ -111,6 +113,7 @@ export default function ManageAdminPage() {
     email: '',
     username: '',
     password: '',
+    pin: '',
   });
   const [pinForm, setPinForm] = useState('');
   const [showPinModal, setShowPinModal] = useState(false);
@@ -123,23 +126,9 @@ export default function ManageAdminPage() {
   const jabatanList = ['Pengajar', 'Sekretaris', 'Bendahara', 'Pimpinan TPQ', 'Lainnya'];
   // Developer role is not assignable via UI — it's a system-level super-admin
   
-  const menuAkses = [
-    { key: 'dashboard', label: 'Dashboard' },
-    { key: 'prestasi_santri', label: 'Buku Prestasi Santri' },
-    { key: 'santri', label: 'Data Santri' },
-    { key: 'tambah_santri', label: 'Pendaftaran Santri' },
-    { key: 'bayar', label: 'Bayar SPP' },
-    { key: 'pembayaran_lain', label: 'Pembayaran Lain' },
-    { key: 'infak', label: 'Infak/Sedekah' },
-    { key: 'pengeluaran', label: 'Pengeluaran' },
-    { key: 'dana', label: 'Keuangan' },
-    { key: 'jurnal', label: 'Jurnal Kas' },
-    { key: 'saran', label: 'Kotak Saran' },
-    { key: 'notifikasi', label: 'Notifikasi' },
-    { key: 'akun', label: 'Akun' },
-    { key: 'laporan', label: 'Laporan/Export' },
-    { key: 'pengaturan', label: 'Pengaturan' },
-  ];
+  // Daftar modul akses dibangun dinamis dari policy agar modul baru
+  // (alumni, notifikasi_email, kelola_admin, cleanup_jurnal, absensi, dll) otomatis ikut.
+  const menuAkses = MODULES.map((key) => ({ key, label: MODULE_LABELS?.[key] || key }));
 
   useEffect(() => {
     fetchCurrentUser();
@@ -196,6 +185,10 @@ export default function ManageAdminPage() {
       setError('Username hanya boleh huruf, angka, titik, strip, atau underscore');
       return;
     }
+    if (!/^\d{6}$/.test(formData.pin)) {
+      setError('PIN admin baru wajib 6 digit angka');
+      return;
+    }
 
     setShowPinModal(true);
     setPinForm('');
@@ -228,11 +221,11 @@ export default function ManageAdminPage() {
       const data = await res.json();
 
       if (data.success) {
-        setSuccess(data.pesan || 'Admin baru berhasil ditambahkan! PIN default: 123456 — minta admin untuk mengubahnya via halaman Akun.');
+        setSuccess(data.pesan || 'Admin baru berhasil ditambahkan!');
         setShowForm(false);
         setShowPinModal(false);
         setPinForm('');
-        setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '' });
+        setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '', pin: '' });
         fetchAdmins();
       } else {
         setError(data.pesan);
@@ -295,7 +288,7 @@ export default function ManageAdminPage() {
         },
         body: JSON.stringify({
           akses: editAccess.akses,
-          pin: editAccess.pin || '',
+          verify_pin: editAccess.pin || '',
         })
       });
 
@@ -371,7 +364,7 @@ export default function ManageAdminPage() {
           <p className="text-gray-500 text-sm">Manajemen akun administrator sistem</p>
         </div>
         <button
-          onClick={() => { setShowForm(!showForm); if (showForm) setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '' }); }}
+          onClick={() => { setShowForm(!showForm); if (showForm) setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '', pin: '' }); }}
           className={`btn ${showForm ? 'btn-secondary' : 'btn-primary'} flex items-center gap-2`}
         >
           {showForm ? (
@@ -411,7 +404,7 @@ export default function ManageAdminPage() {
             </svg>
             Tambah Admin Baru
           </h3>
-          <p className="text-xs text-gray-500 mb-4">PIN default <strong>123456</strong> akan diberikan — admin perlu mengubahnya via halaman Akun.</p>
+          <p className="text-xs text-gray-500 mb-4">Tentukan PIN 6 digit untuk admin baru — dipakai untuk verifikasi setiap transaksi.</p>
           <form onSubmit={handleFormSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -493,6 +486,24 @@ export default function ManageAdminPage() {
                 />
                 <p className="text-xs text-gray-400 mt-1">Digunakan untuk login ke dashboard</p>
               </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  PIN Admin Baru <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  value={formData.pin}
+                  onChange={(e) => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                  placeholder="6 digit angka"
+                  className="input-field tracking-widest text-center text-lg"
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  required
+                />
+                <p className="text-xs text-gray-400 mt-1">PIN 6 digit untuk verifikasi transaksi admin baru</p>
+              </div>
             </div>
 
             <div className="flex gap-2 pt-2">
@@ -505,7 +516,7 @@ export default function ManageAdminPage() {
               </button>
               <button
                 type="button"
-                onClick={() => { setShowForm(false); setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '' }); }}
+                onClick={() => { setShowForm(false); setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '', pin: '' }); }}
                 className="btn btn-secondary"
               >
                 Batal
@@ -646,10 +657,12 @@ export default function ManageAdminPage() {
             <input
               type="password"
               value={pinForm}
-              onChange={(e) => setPinForm(e.target.value)}
-              placeholder="Masukkan PIN"
+              onChange={(e) => setPinForm(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Masukkan PIN Anda (6 digit)"
               className="input-field mb-4"
-              maxLength={8}
+              maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoFocus
             />
             <div className="flex gap-2">
@@ -682,10 +695,12 @@ export default function ManageAdminPage() {
             <input
               type="password"
               value={deleteConfirm.pin}
-              onChange={(e) => setDeleteConfirm({ ...deleteConfirm, pin: e.target.value })}
-              placeholder="Masukkan PIN"
+              onChange={(e) => setDeleteConfirm({ ...deleteConfirm, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+              placeholder="Masukkan PIN Anda (6 digit)"
               className="input-field mb-4"
-              maxLength={8}
+              maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoFocus
             />
             <div className="flex gap-2">
@@ -738,14 +753,16 @@ export default function ManageAdminPage() {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">PIN Verifikasi</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">PIN Anda (verifikasi)</label>
               <input
                 type="password"
                 value={editAccess.pin || ''}
-                onChange={(e) => setEditAccess(prev => ({ ...prev, pin: e.target.value }))}
-                placeholder="Masukkan PIN Anda"
+                onChange={(e) => setEditAccess(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
+                placeholder="Masukkan PIN Anda (6 digit)"
                 className="input-field"
-                maxLength={8}
+                maxLength={6}
+                inputMode="numeric"
+                pattern="[0-9]*"
               />
             </div>
 
@@ -802,10 +819,12 @@ export default function ManageAdminPage() {
                 <input
                   type="password"
                   value={resetPassword.pin}
-                  onChange={(e) => setResetPassword(prev => ({ ...prev, pin: e.target.value }))}
-                  placeholder="Masukkan PIN Anda"
+                  onChange={(e) => setResetPassword(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
+                  placeholder="Masukkan PIN Anda (6 digit)"
                   className="input-field"
-                  maxLength={8}
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   autoFocus
                 />
               </div>

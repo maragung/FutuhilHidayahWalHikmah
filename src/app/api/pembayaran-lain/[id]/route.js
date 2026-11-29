@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import { PembayaranLain, Santri, Kegiatan, Admin, JurnalKas } from '@/lib/models';
+import { PembayaranLain, Santri, Kegiatan, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
+import { requirePermission } from '@/lib/policy-guard';
+import {
+  adjustSource,
+  reverseAllForSource,
+  updateSourceDate,
+  getEntriesForSource,
+  ENTRY_TYPES,
+  SOURCE_TABLES,
+} from '@/lib/ledger';
 
 // GET - Detail pembayaran lain
 export async function GET(request, { params }) {
@@ -12,7 +21,6 @@ export async function GET(request, { params }) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const { id } = await params;
     const pembayaran = await PembayaranLain.findByPk(id, {
@@ -38,11 +46,14 @@ export async function GET(request, { params }) {
 export async function DELETE(request, { params }) {
   let t;
   try {
+    // Gate izin modul pembayaran_lain (aksi delete)
+    const denied = await requirePermission(request, 'pembayaran_lain', 'delete');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
@@ -58,6 +69,7 @@ export async function DELETE(request, { params }) {
     const pembayaran = await PembayaranLain.findByPk(id, {
       include: [{ model: Kegiatan, as: 'kegiatan', attributes: ['gabung_saldo_utama', 'nama_kegiatan'] }],
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
     if (!pembayaran) {
       await t.rollback();
@@ -65,26 +77,28 @@ export async function DELETE(request, { params }) {
     }
 
     const dataSebelum = pembayaran.toJSON();
-    if (pembayaran.kegiatan?.gabung_saldo_utama) {
-      const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']], transaction: t, lock: t.LOCK.UPDATE });
-      const saldoBerjalan = (lastJurnal ? Number(lastJurnal.saldo_berjalan) : 0) - Number(pembayaran.nominal);
-      await JurnalKas.create({
-        tgl_transaksi: new Date(),
-        tanggal_aksi: new Date(),
-        jenis: 'Keluar',
-        nominal: Number(pembayaran.nominal),
-        referensi_kode: `REV-${pembayaran.kode_invoice}`,
-        keterangan: `Pembatalan pembayaran kegiatan ${pembayaran.kegiatan?.nama_kegiatan || ''}`.trim(),
-        saldo_berjalan: saldoBerjalan,
-        admin_id: auth.user.id,
-      }, { transaction: t });
-    }
+
+    // Balikkan semua entri kas milik sumber ini. Flag gabung_saldo_utama
+    // TIDAK dibaca ulang di sini — keputusan sudah dibekukan saat pembuatan;
+    // pembayaran untuk kegiatan non-gabung tidak punya entri kas, jadi
+    // reverseAllForSource otomatis tidak membuat apa pun.
+    await reverseAllForSource(t, {
+      sourceTable: SOURCE_TABLES.PEMBAYARAN_LAIN,
+      sourceId: pembayaran.id,
+      keterangan: `Pembatalan pembayaran kegiatan ${pembayaran.kegiatan?.nama_kegiatan || ''}`.trim(),
+      adminId: auth.user.id,
+    });
 
     await pembayaran.destroy({ transaction: t });
 
     await t.commit();
 
-    await createBackup('Hapus Pembayaran Lain', 'pembayaran_lain', dataSebelum, null, auth.user.id);
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Hapus Pembayaran Lain', 'pembayaran_lain', dataSebelum, null, auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
       await kirimEmailAksiAdmin({
@@ -111,11 +125,14 @@ export async function DELETE(request, { params }) {
 export async function PUT(request, { params }) {
   let t;
   try {
+    // Gate izin modul pembayaran_lain (aksi write)
+    const denied = await requirePermission(request, 'pembayaran_lain', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) {
@@ -137,6 +154,7 @@ export async function PUT(request, { params }) {
     const pembayaran = await PembayaranLain.findByPk(pembayaranId, {
       include: [{ model: Kegiatan, as: 'kegiatan', attributes: ['gabung_saldo_utama', 'nama_kegiatan'] }],
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
     if (!pembayaran) {
       await t.rollback();
@@ -145,33 +163,73 @@ export async function PUT(request, { params }) {
 
     const dataSebelum = pembayaran.toJSON();
     const nominalLama = Number(pembayaran.nominal);
-    const nominalBaru = body.nominal !== undefined ? Number(body.nominal) : nominalLama;
+    const nominalBaru = body.nominal !== undefined && body.nominal !== null ? Number(body.nominal) : nominalLama;
+
+    // Validasi nominal: rupiah bulat positif (tolak NaN/negatif/nol/desimal)
+    if (!Number.isFinite(nominalBaru) || !Number.isInteger(nominalBaru) || nominalBaru <= 0) {
+      await t.rollback();
+      return NextResponse.json({ success: false, pesan: 'Nominal tidak valid (harus bilangan bulat positif)' }, { status: 400 });
+    }
+
+    // Validasi tanggal bayar bila dikirim
+    let tglBayarBaru = pembayaran.tgl_bayar;
+    if (body.tgl_bayar !== undefined && body.tgl_bayar !== null && String(body.tgl_bayar).trim() !== '') {
+      const parsed = new Date(body.tgl_bayar);
+      if (Number.isNaN(parsed.getTime())) {
+        await t.rollback();
+        return NextResponse.json({ success: false, pesan: 'Tanggal bayar tidak valid' }, { status: 400 });
+      }
+      tglBayarBaru = parsed;
+    }
 
     await pembayaran.update({
       nominal: nominalBaru,
       metode_bayar: body.metode_bayar || pembayaran.metode_bayar,
       keterangan: body.keterangan !== undefined ? body.keterangan : pembayaran.keterangan,
-      tgl_bayar: body.tgl_bayar || pembayaran.tgl_bayar,
+      tgl_bayar: tglBayarBaru,
     }, { transaction: t });
 
-    if (pembayaran.kegiatan?.gabung_saldo_utama && nominalBaru !== nominalLama) {
-      const diff = nominalBaru - nominalLama;
-      const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']], transaction: t, lock: t.LOCK.UPDATE });
-      const saldoBerjalan = (lastJurnal ? Number(lastJurnal.saldo_berjalan) : 0) + diff;
-      await JurnalKas.create({
-        tgl_transaksi: new Date(),
-        tanggal_aksi: new Date(),
-        jenis: diff >= 0 ? 'Masuk' : 'Keluar',
-        nominal: Math.abs(diff),
-        referensi_kode: `ADJ-${pembayaran.kode_invoice}`,
-        keterangan: `Penyesuaian pembayaran kegiatan ${pembayaran.kegiatan?.nama_kegiatan || ''}`.trim(),
-        saldo_berjalan: saldoBerjalan,
-        admin_id: auth.user.id,
-      }, { transaction: t });
+    // Penyesuaian ledger HANYA bila entri ORIGINAL sumber ini memang ada
+    // (pembayaran untuk kegiatan non-gabung tidak pernah masuk kas).
+    const entri = await getEntriesForSource(t, {
+      sourceTable: SOURCE_TABLES.PEMBAYARAN_LAIN,
+      sourceId: pembayaran.id,
+    });
+    const adaOriginal = entri.some((e) => e.entry_type === ENTRY_TYPES.ORIGINAL);
+    if (adaOriginal) {
+      // Geser tanggal ekonomi entri ledger bila tanggal bayar berubah
+      const waktuLama = dataSebelum.tgl_bayar ? new Date(dataSebelum.tgl_bayar).getTime() : null;
+      const waktuBaru = new Date(tglBayarBaru).getTime();
+      if (waktuLama !== waktuBaru) {
+        await updateSourceDate(t, {
+          sourceTable: SOURCE_TABLES.PEMBAYARAN_LAIN,
+          sourceId: pembayaran.id,
+          tglBaru: tglBayarBaru,
+        });
+      }
+
+      // Penyesuaian delta kas (pembayaran kegiatan = pemasukan)
+      const delta = nominalBaru - nominalLama;
+      if (delta !== 0) {
+        await adjustSource(t, {
+          sourceTable: SOURCE_TABLES.PEMBAYARAN_LAIN,
+          sourceId: pembayaran.id,
+          delta,
+          tglEkonomi: tglBayarBaru,
+          keterangan: `Penyesuaian pembayaran kegiatan ${pembayaran.kegiatan?.nama_kegiatan || ''}`.trim(),
+          adminId: auth.user.id,
+        });
+      }
     }
 
     await t.commit();
-    await createBackup('Update Pembayaran Lain', 'pembayaran_lain', dataSebelum, pembayaran.toJSON(), auth.user.id);
+
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Update Pembayaran Lain', 'pembayaran_lain', dataSebelum, pembayaran.toJSON(), auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
       await kirimEmailAksiAdmin({

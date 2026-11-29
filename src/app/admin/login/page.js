@@ -48,8 +48,16 @@ export default function LoginPage() {
       if (data.success) {
         // Simpan token di localStorage
         localStorage.setItem('auth_token', data.data.token);
+        // Simpan data user (termasuk akses terbaru untuk filtering menu)
         localStorage.setItem('admin_data', JSON.stringify(data.data.user));
-        router.push('/admin/dashboard');
+        // Hormati ?redirect=... dari middleware (hanya path admin internal)
+        const params = new URLSearchParams(window.location.search);
+        const redirect = params.get('redirect');
+        if (redirect && redirect.startsWith('/admin')) {
+          router.push(redirect);
+        } else {
+          router.push('/admin/dashboard');
+        }
       } else {
         setError(data.pesan || 'Login gagal');
         setCaptchaValue('');

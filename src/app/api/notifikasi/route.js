@@ -6,7 +6,6 @@ import sequelize from '@/lib/db';
 // GET - Ambil riwayat aktivitas (backup log) untuk admin yang login
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

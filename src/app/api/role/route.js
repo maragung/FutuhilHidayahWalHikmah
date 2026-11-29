@@ -4,7 +4,6 @@ import { Role, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup, isFullAccessRole } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
 // Roles default sistem (tidak bisa dihapus)
 export const ROLES_DEFAULT = [
   { id: 6, nama_role: 'Developer',    level: 0, is_system: true, deskripsi: 'Developer / Super Admin – akses penuh termasuk kelola Pimpinan', akses_default: null },
@@ -18,7 +17,6 @@ export const ROLES_DEFAULT = [
 // GET - Ambil semua role
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -37,7 +35,6 @@ export async function GET(request) {
 // POST - Tambah role baru (hanya admin id=1 / Pimpinan TPQ)
 export async function POST(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

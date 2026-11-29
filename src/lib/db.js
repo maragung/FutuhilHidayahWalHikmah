@@ -16,8 +16,13 @@ if (sslEnabled && process.env.DB_SSL_CA) {
   }
 }
 
+// Nama database — SATU sumber kebenaran untuk aplikasi maupun skrip CLI
+// (backup.js, restore.js, migrasi). Default harus sama dengan README.md
+// dan .env.example: 'tpq_futuhil_hidayah'.
+const DB_NAME = process.env.DB_NAME || 'tpq_futuhil_hidayah';
+
 const sequelize = new Sequelize(
-  process.env.DB_NAME || 'tpq_futuhil_hidayah',
+  DB_NAME,
   process.env.DB_USER || 'root',
   process.env.DB_PASSWORD || '',
   {
@@ -32,7 +37,11 @@ const sequelize = new Sequelize(
       underscored: true,
     },
     pool: {
-      max: 10,
+      // CATATAN SERVERLESS: di Vercel setiap lambda/serverless function punya
+      // pool-nya sendiri-sendiri, jadi pool.max harus kecil agar koneksi MySQL
+      // (yang punya batas max_connections) tidak cepat habis bila banyak
+      // instance function berjalan bersamaan. Default 5, atur via DB_POOL_MAX.
+      max: Number(process.env.DB_POOL_MAX || 5),
       min: 0,
       acquire: 30000,
       idle: 10000,
@@ -50,3 +59,7 @@ const sequelize = new Sequelize(
 );
 
 module.exports = sequelize;
+// Ekspor tambahan konstanta nama DB agar skrip CLI CommonJS tinggal:
+//   const sequelize = require('./db');
+//   const { DB_NAME } = require('./db');
+module.exports.DB_NAME = DB_NAME;

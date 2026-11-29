@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import Admin from '@/lib/models/Admin';
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
@@ -71,34 +72,81 @@ export function getTokenFromRequest(request) {
   return null;
 }
 
+// Parse nilai akses (string JSON dari DB) menjadi object — null bila kosong/rusak
+function parseAkses(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function verifyAuth(request) {
   const token = getTokenFromRequest(request);
   if (!token) {
     return { success: false, error: 'Token tidak ditemukan' };
   }
-  
+
   const decoded = verifyToken(token);
   if (!decoded) {
     return { success: false, error: 'Token tidak valid atau kadaluarsa' };
   }
-  
-  return { success: true, user: decoded };
+
+  // Hanya token sesi (typ: 'auth') yang boleh dipakai — menutup celah
+  // pemakaian token jenis lain (mis. token captcha) sebagai token sesi
+  if (decoded.typ !== 'auth') {
+    return { success: false, error: 'Sesi tidak valid' };
+  }
+
+  // Re-fetch Admin dari DB agar jabatan/akses/is_active selalu terkini.
+  // Ini menutup masalah token basi (jabatan/akses diubah) dan
+  // admin yang sudah dinonaktifkan tetap bisa masuk.
+  try {
+    const admin = await Admin.findByPk(decoded.id);
+    if (!admin || !admin.is_active) {
+      return { success: false, error: 'Sesi tidak valid' };
+    }
+
+    return {
+      success: true,
+      user: {
+        id: admin.id,
+        username: admin.username,
+        email: admin.email,
+        nama_lengkap: admin.nama_lengkap,
+        jabatan: admin.jabatan,
+        akses: parseAkses(admin.akses),
+        is_active: admin.is_active,
+      },
+    };
+  } catch (error) {
+    console.error('verifyAuth DB error:', error);
+    // Fail-closed: bila gagal mengecek DB, sesi ditolak
+    return { success: false, error: 'Sesi tidak valid' };
+  }
 }
 
 export function createAuthResponse(user, tokenExpiresIn = JWT_EXPIRES_IN) {
   const token = generateToken({
+    typ: 'auth', // penanda khusus token sesi (bukan token captcha, dsb.)
     id: user.id,
     username: user.username,
     email: user.email,
     nama_lengkap: user.nama_lengkap,
     jabatan: user.jabatan,
   }, tokenExpiresIn);
-  
+
   return { token, user: {
     id: user.id,
     username: user.username,
     email: user.email,
     nama_lengkap: user.nama_lengkap,
     jabatan: user.jabatan,
+    // akses (sudah diparse) untuk filtering menu di sisi client
+    akses: parseAkses(user.akses),
+    is_active: user.is_active === undefined ? undefined : Boolean(user.is_active),
   }};
 }

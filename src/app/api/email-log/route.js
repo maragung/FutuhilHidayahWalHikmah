@@ -11,7 +11,6 @@ export async function GET(request) {
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
-    await sequelize.authenticate();
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin || admin.jabatan !== 'Developer') {
       return NextResponse.json({ success: false, pesan: 'Hanya Developer yang dapat mengakses log email' }, { status: 403 });

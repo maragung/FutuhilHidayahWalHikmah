@@ -437,7 +437,7 @@ export default function NotifikasiEmailPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Verifikasi PIN</label>
-                <input type="password" value={pin} onChange={e => setPin(e.target.value)} placeholder="Masukkan PIN Anda" className="input-field" maxLength={8} />
+                <input type="password" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Masukkan PIN Anda (6 digit)" className="input-field" maxLength={6} inputMode="numeric" pattern="[0-9]*" />
               </div>
             </div>
 
@@ -463,10 +463,12 @@ export default function NotifikasiEmailPage() {
             <input
               type="password"
               value={deletePin}
-              onChange={e => setDeletePin(e.target.value)}
-              placeholder="Masukkan PIN"
+              onChange={e => setDeletePin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Masukkan PIN Anda (6 digit)"
               className="input-field mb-4"
-              maxLength={8}
+              maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoFocus
             />
             <div className="flex gap-2">

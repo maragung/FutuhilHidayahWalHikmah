@@ -38,6 +38,7 @@ function BayarPageInner() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [canAbaikanNominal, setCanAbaikanNominal] = useState(false);
   const [sortSantri, setSortSantri] = useState('no_absen');
+  const [kuitansiLoadingId, setKuitansiLoadingId] = useState(null); // id pembayaran yang kuitansinya sedang diunduh
   const [settings, setSettings] = useState({
     nominal_spp_non_subsidi: '40000',
     nominal_spp_subsidi: '30000',
@@ -422,6 +423,41 @@ function BayarPageInner() {
       setError('Gagal mengupdate pembayaran');
     } finally {
       setSubmitLoading(false);
+    }
+  };
+
+  // ── Unduh kuitansi PDF pembayaran (hanya untuk pembayaran lunas) ─────────
+  const handleDownloadKuitansi = async (payment) => {
+    if (!payment?.id || kuitansiLoadingId) return;
+    setKuitansiLoadingId(payment.id);
+    setError('');
+    try {
+      const token = localStorage.getItem('auth_token');
+      const res  = await fetch(`/api/pembayaran/${payment.id}/kuitansi`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        let pesan = 'Gagal mengunduh kuitansi';
+        try {
+          const data = await res.json();
+          if (data?.pesan) pesan = data.pesan;
+        } catch {}
+        setError(pesan);
+        return;
+      }
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `Kuitansi-${payment.kode_invoice || payment.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError('Gagal mengunduh kuitansi');
+    } finally {
+      setKuitansiLoadingId(null);
     }
   };
 
@@ -899,16 +935,29 @@ function BayarPageInner() {
                             <p className="text-xs font-medium text-green-800">{namaBulan[parseInt(bulan)-1]}</p>
                             <p className="text-xs text-green-600">{formatCurrency(payment.nominal)}</p>
                           </div>
-                          <input
-                            type="checkbox"
-                            checked={selectedCancelBulan.includes(parseInt(bulan, 10))}
-                            disabled={
-                              !selectedCancelBulan.includes(parseInt(bulan, 10)) &&
-                              !isCancelSelectionAllowed(parseInt(bulan, 10))
-                            }
-                            onChange={(e) => toggleCancelBulan(parseInt(bulan, 10), e.target.checked)}
-                            className="w-4 h-4"
-                          />
+                          <div className="flex items-center gap-1.5">
+                            {payment.status_bayar === 'lunas' && (
+                              <button
+                                type="button"
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownloadKuitansi(payment); }}
+                                disabled={kuitansiLoadingId === payment.id}
+                                title="Unduh kuitansi PDF"
+                                className="text-xs px-2 py-1 rounded border border-green-300 bg-white text-green-700 font-medium hover:bg-green-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {kuitansiLoadingId === payment.id ? 'Memuat...' : 'Kuitansi'}
+                              </button>
+                            )}
+                            <input
+                              type="checkbox"
+                              checked={selectedCancelBulan.includes(parseInt(bulan, 10))}
+                              disabled={
+                                !selectedCancelBulan.includes(parseInt(bulan, 10)) &&
+                                !isCancelSelectionAllowed(parseInt(bulan, 10))
+                              }
+                              onChange={(e) => toggleCancelBulan(parseInt(bulan, 10), e.target.checked)}
+                              className="w-4 h-4"
+                            />
+                          </div>
                         </label>
                       ))}
                   </div>
@@ -964,7 +1013,7 @@ function BayarPageInner() {
               </label>
               <input type="password" value={pin} onChange={(e) => setPin(e.target.value)}
                 onKeyDown={(e) => { if (e.key==='Enter' && pin && !submitLoading) handleSubmit(); }}
-                placeholder="Masukkan PIN Anda" className="input-field" maxLength={8} autoFocus />
+                placeholder="Masukkan PIN Anda (6 digit)" className="input-field" maxLength={6} inputMode="numeric" pattern="[0-9]*" autoFocus />
             </div>
             <div className="flex gap-3">
               <button onClick={() => { setShowConfirm(false); setPin(''); }} className="btn-secondary flex-1">Batal</button>
@@ -1009,7 +1058,7 @@ function BayarPageInner() {
             <input type="password" value={cancelModal.cancelPin}
               onChange={(e) => setCancelModal(prev => ({ ...prev, cancelPin: e.target.value }))}
               onKeyDown={(e) => { if (e.key==='Enter' && cancelModal.cancelPin && !cancelLoading) handleCancelPayment(); }}
-              placeholder="Masukkan PIN Anda" className="input-field mb-4" maxLength={8} autoFocus />
+              placeholder="Masukkan PIN Anda (6 digit)" className="input-field mb-4" maxLength={6} inputMode="numeric" pattern="[0-9]*" autoFocus />
             <div className="flex gap-3">
               <button onClick={() => { setCancelModal({ show: false, payment: null, bulan: null, cancelPin: '' }); setSelectedCancelBulan([]); }} className="btn-secondary flex-1">Tidak</button>
               <button onClick={handleCancelPayment} disabled={cancelLoading||!cancelModal.cancelPin||selectedCancelBulan.length===0} className="btn-danger flex-1">
@@ -1084,9 +1133,11 @@ function BayarPageInner() {
                 value={editModal.editPin}
                 onChange={(e) => setEditModal(prev => ({ ...prev, editPin: e.target.value }))}
                 onKeyDown={(e) => { if (e.key==='Enter' && editModal.editPin && !submitLoading) handleEditPayment(); }}
-                placeholder="Masukkan PIN Anda" 
+                placeholder="Masukkan PIN Anda (6 digit)" 
                 className="input-field" 
-                maxLength={8} 
+                maxLength={6} 
+                inputMode="numeric"
+                pattern="[0-9]*"
               />
             </div>
             <div className="flex gap-3">

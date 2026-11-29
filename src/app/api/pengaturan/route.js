@@ -5,7 +5,6 @@ import sequelize from '@/lib/db';
 import { safeHexColor } from '@/lib/color';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
 // GET - Ambil semua pengaturan
 export async function GET(request) {
   try {
@@ -14,7 +13,6 @@ export async function GET(request) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
 
-    await sequelize.authenticate();
     const pengaturan = await Pengaturan.findAll({ order: [['kunci', 'ASC']] });
 
     // Convert ke object key-value
@@ -38,7 +36,6 @@ export async function PUT(request) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
 
-    await sequelize.authenticate();
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin || !['Developer', 'Pimpinan TPQ', 'Bendahara'].includes(admin.jabatan)) {
       return NextResponse.json({ success: false, pesan: 'Anda tidak memiliki akses untuk mengubah pengaturan' }, { status: 403 });

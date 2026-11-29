@@ -1,30 +1,20 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import {
-  Admin,
-  Santri,
-  PembayaranSPP,
-  InfakSedekah,
-  Pengeluaran,
-  JurnalKas,
-  Backup,
-  Saran,
-  Pengaturan,
-  Kegiatan,
-  PembayaranLain,
-} from '@/lib/models';
+import { Admin, Santri, PembayaranSPP, InfakSedekah, Pengeluaran, JurnalKas, Backup, Saran, Pengaturan, Kegiatan, PembayaranLain } from '@/lib/models';
 import sequelize from '@/lib/db';
 import crypto from 'crypto';
 
 const ALLOWED = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara'];
 
 async function fetchAllData() {
+  // raw: true melewati toJSON model — password & pin WAJIB di-exclude
+  // agar hash tidak ikut terekspor (JSON polos maupun terenkripsi).
   const [
     admins, santri, pembayaran_spp, infak_sedekah,
     pengeluaran, jurnal_kas, backup_log, saran,
     pengaturan, kegiatan, pembayaran_lain,
   ] = await Promise.all([
-    Admin.findAll({ raw: true }),
+    Admin.findAll({ attributes: { exclude: ['password', 'pin'] }, raw: true }),
     Santri.findAll({ raw: true }),
     PembayaranSPP.findAll({ raw: true }),
     InfakSedekah.findAll({ raw: true }),
@@ -47,7 +37,6 @@ async function fetchAllData() {
 // GET - Export database plain JSON (backward compatibility)
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -75,7 +64,6 @@ export async function GET(request) {
 // POST - Export database terenkripsi dengan password
 export async function POST(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -89,8 +77,8 @@ export async function POST(request) {
     const body = await request.json();
     const { password } = body;
 
-    if (!password || password.length < 4) {
-      return NextResponse.json({ success: false, pesan: 'Password enkripsi minimal 4 karakter' }, { status: 400 });
+    if (!password || password.length < 8) {
+      return NextResponse.json({ success: false, pesan: 'Password enkripsi minimal 8 karakter' }, { status: 400 });
     }
 
     const data = await fetchAllData();
@@ -101,15 +89,18 @@ export async function POST(request) {
       data,
     }, null, 2);
 
-    // Enkripsi dengan AES-256-CBC
-    const key = crypto.createHash('sha256').update(password).digest(); // 32 bytes
+    // Enkripsi dengan AES-256-CBC — key diturunkan via scrypt dengan salt
+    // acak per-file (bukan sha256(password) langsung)
+    const salt = crypto.randomBytes(16);
     const iv = crypto.randomBytes(16);
+    const key = crypto.scryptSync(String(password), salt, 32);
     const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
     const encrypted = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()]);
 
-    // Format: 4-byte magic + 16-byte IV + encrypted data
+    // Format: 4-byte magic + 1-byte versi (2 = scrypt+salt) + 16-byte salt + 16-byte IV + encrypted data
     const magic = Buffer.from('TPQD'); // TPQ Database marker
-    const result = Buffer.concat([magic, iv, encrypted]);
+    const version = Buffer.from([2]);
+    const result = Buffer.concat([magic, version, salt, iv, encrypted]);
 
     return new Response(result, {
       status: 200,
@@ -124,4 +115,3 @@ export async function POST(request) {
     return NextResponse.json({ success: false, pesan: 'Terjadi kesalahan server' }, { status: 500 });
   }
 }
-

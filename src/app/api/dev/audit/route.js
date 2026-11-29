@@ -1,17 +1,6 @@
 import { NextResponse } from 'next/server';
-import {
-  Admin,
-  Santri,
-  PembayaranSPP,
-  InfakSedekah,
-  Pengeluaran,
-  JurnalKas,
-  Backup,
-  Saran,
-  Pengaturan,
-  Kegiatan,
-  PembayaranLain,
-} from '@/lib/models';
+import crypto from 'crypto';
+import { Admin, Santri, PembayaranSPP, InfakSedekah, Pengeluaran, JurnalKas, Backup, Saran, Pengaturan, Kegiatan, PembayaranLain } from '@/lib/models';
 import sequelize from '@/lib/db';
 
 // ─── Tables that can be audited ───────────────────────────────────────────────
@@ -30,29 +19,48 @@ const TABLE_MAP = {
 };
 
 // ─── Dev secret guard ─────────────────────────────────────────────────────────
+// DEV_SECRET kini WAJIB di SEMUA mode (development tanpa DEV_SECRET → 403,
+// endpoint tidak pernah terbuka).
 function checkDevSecret(request) {
   const devSecret = process.env.DEV_SECRET;
   if (!devSecret) {
-    // If DEV_SECRET is not set, block access entirely in production
-    if (process.env.NODE_ENV === 'production') {
-      return { ok: false, status: 503, error: 'DEV_SECRET tidak dikonfigurasi di server.' };
-    }
-    // In dev mode without DEV_SECRET, warn but allow (optional strictness)
-    console.warn('[dev/audit] DEV_SECRET tidak diset — endpoint terbuka di mode development');
-  } else {
-    const provided = request.headers.get('x-dev-secret');
-    if (!provided || provided !== devSecret) {
-      return { ok: false, status: 401, error: 'Dev secret salah atau tidak diberikan.' };
-    }
+    return { ok: false, status: 403, error: 'DEV_SECRET tidak dikonfigurasi di server.' };
+  }
+  const provided = request.headers.get('x-dev-secret');
+  if (!provided || !timingSafeEqualStr(provided, devSecret)) {
+    return { ok: false, status: 401, error: 'Dev secret salah atau tidak diberikan.' };
   }
   return { ok: true };
+}
+
+// Perbandingan string secara timing-safe
+function timingSafeEqualStr(a, b) {
+  const bufA = Buffer.from(String(a), 'utf8');
+  const bufB = Buffer.from(String(b), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+// ─── Sanitasi field sensitif dari baris raw ──────────────────────────────────
+// findAll({ raw: true }) melewati toJSON model — hash password/pin harus
+// dihapus manual sebelum baris dikembalikan/dibandingkan.
+const SENSITIVE_KEYS = ['password', 'pin', 'smtp_pass'];
+
+function sanitizeRows(rows) {
+  if (!Array.isArray(rows)) return rows ?? [];
+  return rows.map((row) => {
+    if (!row || typeof row !== 'object') return row;
+    const clean = { ...row };
+    for (const key of SENSITIVE_KEYS) delete clean[key];
+    return clean;
+  });
 }
 
 // ─── Fetch all live data ──────────────────────────────────────────────────────
 async function fetchLiveData() {
   const entries = await Promise.all(
     Object.entries(TABLE_MAP).map(async ([key, Model]) => {
-      const rows = await Model.findAll({ raw: true });
+      const rows = sanitizeRows(await Model.findAll({ raw: true }));
       return [key, rows];
     }),
   );
@@ -124,7 +132,6 @@ export async function GET(request) {
       return NextResponse.json({ success: false, error: guard.error }, { status: guard.status });
     }
 
-    await sequelize.authenticate();
 
     // Count rows per table
     const counts = await Promise.all(
@@ -159,7 +166,6 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: guard.error }, { status: guard.status });
     }
 
-    await sequelize.authenticate();
 
     let body;
     try {
@@ -193,24 +199,25 @@ export async function POST(request) {
       );
     }
 
-    // Fetch live data for affected tables only
+    // Fetch live data for affected tables only (sanitasi field sensitif)
     const liveEntries = await Promise.all(
       tablesToAudit.map(async (key) => {
-        const rows = await TABLE_MAP[key].findAll({ raw: true });
+        const rows = sanitizeRows(await TABLE_MAP[key].findAll({ raw: true }));
         return [key, rows];
       }),
     );
     const liveData = Object.fromEntries(liveEntries);
 
-    // Build per-table diff report
+    // Build per-table diff report (backup rows juga disanitasi agar hash
+    // password/pin tidak ikut terbanding/terkirim kembali ke client)
     const report = {};
     let totalAdded    = 0;
     let totalDeleted  = 0;
     let totalModified = 0;
 
     for (const key of tablesToAudit) {
-      const liveRows   = liveData[key]   ?? [];
-      const backupRows = backupData[key] ?? [];
+      const liveRows   = liveData[key] ?? [];
+      const backupRows = sanitizeRows(backupData[key] ?? []);
       const diff       = compareTable(liveRows, backupRows);
       report[key]      = diff;
       totalAdded    += diff.added_count;

@@ -4,12 +4,10 @@ import Admin from '@/lib/models/Admin';
 import sequelize from '@/lib/db';
 import { createBackup, isFullAccessRole } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
 // GET - Ambil semua admin
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
-    
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -17,7 +15,7 @@ export async function GET(request) {
         { status: 401 }
       );
     }
-    
+
     // Hanya Developer / Pimpinan TPQ yang bisa lihat daftar admin
     if (!isFullAccessRole(auth.user.jabatan)) {
       return NextResponse.json(
@@ -25,12 +23,12 @@ export async function GET(request) {
         { status: 403 }
       );
     }
-    
+
     const admins = await Admin.findAll({
       attributes: ['id', 'username', 'nama_lengkap', 'jabatan', 'email', 'is_active', 'akses', 'created_at'],
       order: [['nama_lengkap', 'ASC']],
     });
-    
+
     return NextResponse.json({
       success: true,
       data: admins,
@@ -47,8 +45,7 @@ export async function GET(request) {
 // POST - Tambah admin baru (hanya Pimpinan TPQ)
 export async function POST(request) {
   try {
-    await sequelize.authenticate();
-    
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json(
@@ -56,7 +53,7 @@ export async function POST(request) {
         { status: 401 }
       );
     }
-    
+
     // Hanya Developer / Pimpinan TPQ yang bisa tambah admin
     if (!isFullAccessRole(auth.user.jabatan)) {
       return NextResponse.json(
@@ -64,20 +61,28 @@ export async function POST(request) {
         { status: 403 }
       );
     }
-    
+
     const body = await request.json();
     const { nama_lengkap, jabatan, email, username, password, pin: adminPin, akses } = body;
-    
+
     // PIN verification for the action
     const currentAdmin = await Admin.findByPk(auth.user.id);
     if (!currentAdmin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
     if (!body.verify_pin) return NextResponse.json({ success: false, pesan: 'PIN wajib diisi' }, { status: 400 });
     const pinValid = await currentAdmin.validPin(body.verify_pin);
     if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
-    
+
     if (!nama_lengkap || !jabatan || !email || !password || !username) {
       return NextResponse.json(
         { success: false, pesan: 'Nama lengkap, jabatan, username, email, dan password wajib diisi' },
+        { status: 400 }
+      );
+    }
+
+    // PIN admin baru wajib diisi (6 digit) — tidak ada lagi PIN default
+    if (!adminPin || !/^\d{6}$/.test(String(adminPin))) {
+      return NextResponse.json(
+        { success: false, pesan: 'PIN wajib diisi (6 digit)' },
         { status: 400 }
       );
     }
@@ -89,7 +94,7 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-    
+
     // Cek email sudah ada
     const existing = await Admin.findOne({ where: { email } });
     if (existing) {
@@ -106,18 +111,18 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-    
+
     const admin = await Admin.create({
       nama_lengkap,
       jabatan,
       username: normalizedUsername,
       email,
       password,
-      pin: adminPin || '123456', // PIN default 123456, admin perlu ubah sendiri via halaman Akun
+      pin: adminPin,
       akses: akses || null,
       is_active: true,
     });
-    
+
     // Backup
     await createBackup('Tambah Admin', 'admins', null, {
       id: admin.id,
@@ -125,7 +130,7 @@ export async function POST(request) {
       jabatan: admin.jabatan,
       email: admin.email,
     }, auth.user.id);
-    
+
     // Kirim salinan ke semua admin
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
@@ -140,7 +145,7 @@ export async function POST(request) {
     } catch (emailErr) {
       console.error('Gagal kirim email salinan:', emailErr);
     }
-    
+
     return NextResponse.json({
       success: true,
       pesan: 'Admin berhasil ditambahkan. Minta admin mengatur PIN via halaman Akun.',

@@ -19,7 +19,6 @@ import sequelize from '@/lib/db';
 import { createAuthResponse } from '@/lib/auth';
 import { consumeNonce } from '@/lib/qr-nonce';
 import { checkRateLimit } from '@/lib/rate-limit';
-
 export async function POST(request) {
   // Light rate limiting — 10 attempts per 15 min per IP (prevents nonce brute-force)
   const rl = checkRateLimit(request, `qr-exchange:${
@@ -33,7 +32,6 @@ export async function POST(request) {
   }
 
   try {
-    await sequelize.authenticate();
 
     let body;
     try {

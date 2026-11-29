@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
 import sequelize from '@/lib/db';
 import { kirimEmailTest, getEmailConfigStatus } from '@/lib/email';
-
 // GET - Cek status konfigurasi email
 export async function GET(request) {
   try {
@@ -11,7 +10,6 @@ export async function GET(request) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
 
-    await sequelize.authenticate();
     const status = await getEmailConfigStatus();
 
     return NextResponse.json({ success: true, data: status });
@@ -33,7 +31,6 @@ export async function POST(request) {
       return NextResponse.json({ success: false, pesan: 'Akses ditolak' }, { status: 403 });
     }
 
-    await sequelize.authenticate();
 
     const body = await request.json().catch(() => ({}));
     const toEmail = body.email || auth.user.email;

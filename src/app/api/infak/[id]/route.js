@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import { InfakSedekah, Admin, JurnalKas } from '@/lib/models';
+import { InfakSedekah, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
+import { requirePermission } from '@/lib/policy-guard';
+import { adjustSource, reverseAllForSource, updateSourceDate, SOURCE_TABLES } from '@/lib/ledger';
 
 async function verifyPin(adminId, pin) {
   const admin = await Admin.findByPk(adminId);
@@ -17,7 +19,10 @@ async function verifyPin(adminId, pin) {
 export async function PUT(request, { params }) {
   let t;
   try {
-    await sequelize.authenticate();
+    // Gate izin modul infak (aksi write)
+    const denied = await requirePermission(request, 'infak', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
@@ -28,7 +33,8 @@ export async function PUT(request, { params }) {
     t = await sequelize.transaction();
 
     const { id } = await params;
-    const infak = await InfakSedekah.findByPk(id, { transaction: t });
+    // Kunci baris infak di dalam transaksi
+    const infak = await InfakSedekah.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!infak) {
       await t.rollback();
       return NextResponse.json({ success: false, pesan: 'Data infak tidak ditemukan' }, { status: 404 });
@@ -36,33 +42,66 @@ export async function PUT(request, { params }) {
 
     const dataSebelum = infak.toJSON();
     const nominalLama = Number(infak.nominal);
-    const nominalBaru = body.nominal !== undefined ? Number(body.nominal) : nominalLama;
+    const nominalBaru = body.nominal !== undefined && body.nominal !== null ? Number(body.nominal) : nominalLama;
+
+    // Validasi nominal: rupiah bulat positif — tolak NaN/negatif/nol.
+    // (Catatan: readPositiveAmount lama memperbolehkan 0, tapi ledger kas
+    // menolak nominal 0 supaya saldo & rekonsiliasi tetap konsisten.)
+    if (!Number.isFinite(nominalBaru) || !Number.isInteger(nominalBaru) || nominalBaru <= 0) {
+      await t.rollback();
+      return NextResponse.json({ success: false, pesan: 'Nominal tidak valid (harus bilangan bulat positif)' }, { status: 400 });
+    }
+
+    // Validasi tanggal terima bila dikirim
+    let tglTerimaBaru = infak.tgl_terima;
+    if (body.tgl_terima !== undefined && body.tgl_terima !== null && String(body.tgl_terima).trim() !== '') {
+      const parsed = new Date(body.tgl_terima);
+      if (Number.isNaN(parsed.getTime())) {
+        await t.rollback();
+        return NextResponse.json({ success: false, pesan: 'Tanggal terima tidak valid' }, { status: 400 });
+      }
+      tglTerimaBaru = parsed;
+    }
 
     await infak.update({
       nama_donatur: body.nama_donatur || infak.nama_donatur,
       nominal: nominalBaru,
       catatan: body.catatan !== undefined ? body.catatan : infak.catatan,
-      tgl_terima: body.tgl_terima || infak.tgl_terima,
+      tgl_terima: tglTerimaBaru,
     }, { transaction: t });
 
-    const diff = nominalBaru - nominalLama;
-    if (diff !== 0) {
-      const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']], transaction: t, lock: t.LOCK.UPDATE });
-      const saldo = (lastJurnal ? Number(lastJurnal.saldo_berjalan) : 0) + diff;
-      await JurnalKas.create({
-        tgl_transaksi: new Date(),
-        tanggal_aksi: new Date(),
-        jenis: diff >= 0 ? 'Masuk' : 'Keluar',
-        nominal: Math.abs(diff),
-        referensi_kode: `ADJ-${infak.kode_transaksi}`,
+    // Geser tanggal ekonomi entri ledger milik sumber ini bila tanggal berubah
+    const waktuLama = dataSebelum.tgl_terima ? new Date(dataSebelum.tgl_terima).getTime() : null;
+    const waktuBaru = new Date(tglTerimaBaru).getTime();
+    if (waktuLama !== waktuBaru) {
+      await updateSourceDate(t, {
+        sourceTable: SOURCE_TABLES.INFAK_SEDEKAH,
+        sourceId: infak.id,
+        tglBaru: tglTerimaBaru,
+      });
+    }
+
+    // Penyesuaian delta kas (infak = pemasukan, delta = nominal baru − lama)
+    const delta = nominalBaru - nominalLama;
+    if (delta !== 0) {
+      await adjustSource(t, {
+        sourceTable: SOURCE_TABLES.INFAK_SEDEKAH,
+        sourceId: infak.id,
+        delta,
+        tglEkonomi: tglTerimaBaru,
         keterangan: `Penyesuaian infak ${infak.kode_transaksi}`,
-        saldo_berjalan: saldo,
-        admin_id: auth.user.id,
-      }, { transaction: t });
+        adminId: auth.user.id,
+      });
     }
 
     await t.commit();
-    await createBackup('Update Infak/Sedekah', 'infak_sedekah', dataSebelum, infak.toJSON(), auth.user.id);
+
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Update Infak/Sedekah', 'infak_sedekah', dataSebelum, infak.toJSON(), auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
       await kirimEmailAksiAdmin({
@@ -88,7 +127,10 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   let t;
   try {
-    await sequelize.authenticate();
+    // Gate izin modul infak (aksi delete)
+    const denied = await requirePermission(request, 'infak', 'delete');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
@@ -99,7 +141,8 @@ export async function DELETE(request, { params }) {
     t = await sequelize.transaction();
 
     const { id } = await params;
-    const infak = await InfakSedekah.findByPk(id, { transaction: t });
+    // Kunci baris infak di dalam transaksi
+    const infak = await InfakSedekah.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!infak) {
       await t.rollback();
       return NextResponse.json({ success: false, pesan: 'Data infak tidak ditemukan' }, { status: 404 });
@@ -107,24 +150,24 @@ export async function DELETE(request, { params }) {
 
     const dataSebelum = infak.toJSON();
 
-    const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']], transaction: t, lock: t.LOCK.UPDATE });
-    const saldo = (lastJurnal ? Number(lastJurnal.saldo_berjalan) : 0) - Number(infak.nominal);
-
-    await JurnalKas.create({
-      tgl_transaksi: new Date(),
-      tanggal_aksi: new Date(),
-      jenis: 'Keluar',
-      nominal: Number(infak.nominal),
-      referensi_kode: `REV-${infak.kode_transaksi}`,
+    // Balikkan semua entri kas milik sumber ini (ORIGINAL + ADJUSTMENT);
+    // nominal reversal akurat karena dihitung dari entri jurnal.
+    await reverseAllForSource(t, {
+      sourceTable: SOURCE_TABLES.INFAK_SEDEKAH,
+      sourceId: infak.id,
       keterangan: `Pembatalan infak ${infak.kode_transaksi}`,
-      saldo_berjalan: saldo,
-      admin_id: auth.user.id,
-    }, { transaction: t });
+      adminId: auth.user.id,
+    });
 
     await infak.destroy({ transaction: t });
     await t.commit();
 
-    await createBackup('Hapus Infak/Sedekah', 'infak_sedekah', dataSebelum, null, auth.user.id);
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Hapus Infak/Sedekah', 'infak_sedekah', dataSebelum, null, auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
     try {
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
       await kirimEmailAksiAdmin({

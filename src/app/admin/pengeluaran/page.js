@@ -117,8 +117,6 @@ export default function PengeluaranPage() {
 
     try {
       const idempotencyKey = createIdempotencyKey('pengeluaran');
-      console.log('Submitting pengeluaran with key:', idempotencyKey);
-      
       const res = await fetch('/api/pengeluaran', {
         method: 'POST',
         headers: {
@@ -139,7 +137,6 @@ export default function PengeluaranPage() {
       });
 
       const data = await res.json();
-      console.log('Response:', data);
 
       if (data.success) {
         setSuccess('Pengeluaran berhasil dicatat!');
@@ -197,17 +194,13 @@ export default function PengeluaranPage() {
         })
       });
       
-      console.log('Response status:', res.status);
-      
       if (!res.ok) {
         const errorData = await res.json();
-        console.error('API Error:', errorData);
         setError(errorData.pesan || `HTTP error: ${res.status}`);
         return;
       }
       
       const data = await res.json();
-      console.log('Response data:', data);
       if (data.success) {
         setSuccess('Data pengeluaran berhasil diperbarui');
         setShowEditModal(false);
@@ -576,10 +569,12 @@ export default function PengeluaranPage() {
             <input
               type="password"
               value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="Masukkan PIN"
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Masukkan PIN (6 digit)"
               className="input-field mb-4"
-              maxLength={8}
+              maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoFocus
             />
             <div className="flex gap-2">

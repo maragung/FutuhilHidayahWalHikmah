@@ -4,7 +4,6 @@ import { Kegiatan, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
-
 // DELETE - Hapus kegiatan
 export async function DELETE(request, { params }) {
   try {
@@ -12,7 +11,6 @@ export async function DELETE(request, { params }) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
@@ -57,7 +55,6 @@ export async function PUT(request, { params }) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });

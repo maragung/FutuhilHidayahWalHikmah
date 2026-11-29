@@ -1,13 +1,19 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import { Pengeluaran, Admin, JurnalKas } from '@/lib/models';
+import { Pengeluaran, Admin, JurnalKas, Log } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
+import { requirePermission } from '@/lib/policy-guard';
+import { createBackup } from '@/lib/utils';
 
 export async function POST(request) {
   let t;
   try {
-    await sequelize.authenticate();
+    // Gate izin modul cleanup_jurnal (aksi write) — digabung dengan
+    // gate Developer + PIN yang sudah ada di bawah
+    const denied = await requirePermission(request, 'cleanup_jurnal', 'write');
+    if (denied) return denied;
+
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -47,16 +53,46 @@ export async function POST(request) {
         }
       },
       transaction: t,
+      lock: t.LOCK.UPDATE,
       order: [['id', 'ASC']]
     });
 
     if (adjJurnals.length === 0) {
       await t.commit();
-      return NextResponse.json({ 
-        success: true, 
+      return NextResponse.json({
+        success: true,
         pesan: 'Tidak ada jurnal penyesuaian yang perlu dibersihkan',
         deleted_count: 0
       });
+    }
+
+    // Snapshot backup SEKALI untuk seluruh batch yang akan dihapus —
+    // dibuat SEBELUM destroy supaya data yang dihapus selalu punya cadangan
+    try {
+      await createBackup(
+        'Cleanup Jurnal Pengeluaran',
+        'jurnal_kas',
+        null,
+        adjJurnals.map((j) => j.toJSON()),
+        auth.user.id
+      );
+    } catch (backupErr) {
+      console.error('[CLEANUP] Gagal membuat snapshot backup:', backupErr);
+    }
+
+    // Audit log pembersihan
+    try {
+      await Log.create({
+        level: 'INFO',
+        context: 'CLEANUP_JURNAL',
+        message: `[${auth.user.username}] Cleanup ${adjJurnals.length} jurnal penyesuaian pengeluaran`,
+        detail: JSON.stringify({
+          jumlah: adjJurnals.length,
+          ids: adjJurnals.map((j) => j.id),
+        }),
+      });
+    } catch (logErr) {
+      console.error('[CLEANUP] Gagal mencatat log CLEANUP_JURNAL:', logErr);
     }
 
     // Delete the ADJ journals
@@ -70,8 +106,8 @@ export async function POST(request) {
 
     console.log(`[CLEANUP] Deleted ${deletedCount} jurnal penyesuaian`);
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       pesan: `Berhasil menghapus ${deletedCount} jurnal penyesuaian`,
       deleted_count: deletedCount,
       deleted_ids: adjJurnals.map(j => j.id)
@@ -80,8 +116,8 @@ export async function POST(request) {
   } catch (error) {
     console.error('[CLEANUP] Error:', error);
     if (t) await t.rollback();
-    return NextResponse.json({ 
-      success: false, 
+    return NextResponse.json({
+      success: false,
       pesan: 'Terjadi kesalahan server: ' + (error.message || 'Unknown error')
     }, { status: 500 });
   }
@@ -89,7 +125,10 @@ export async function POST(request) {
 
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
+    // Gate izin modul cleanup_jurnal (aksi view) — tetap dibatasi Developer
+    const denied = await requirePermission(request, 'cleanup_jurnal', 'view');
+    if (denied) return denied;
+
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -117,16 +156,16 @@ export async function GET(request) {
       raw: true
     });
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       preview: adjJurnals,
       count: adjJurnals.length
     });
 
   } catch (error) {
     console.error('[CLEANUP PREVIEW] Error:', error);
-    return NextResponse.json({ 
-      success: false, 
+    return NextResponse.json({
+      success: false,
       pesan: 'Terjadi kesalahan server: ' + (error.message || 'Unknown error')
     }, { status: 500 });
   }

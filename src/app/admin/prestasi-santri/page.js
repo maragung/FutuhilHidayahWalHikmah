@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import ConfirmDialog from '@/components/ConfirmDialog';
 
 const createInitialForm = () => ({
   santri_id: '',
@@ -26,6 +27,8 @@ export default function PrestasiSantriPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [form, setForm] = useState(createInitialForm());
+  // Dialog konfirmasi dengan PIN: { mode: 'simpan' | 'hapus', item? }
+  const [confirmDialog, setConfirmDialog] = useState(null);
 
   useEffect(() => {
     try {
@@ -155,10 +158,12 @@ export default function PrestasiSantriPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = async (item) => {
-    const confirmed = window.confirm(`Hapus catatan prestasi untuk ${item.santri?.nama_lengkap || 'santri ini'}?`);
-    if (!confirmed) return;
+  // Hapus kini lewat modal konfirmasi ber-PIN (komponen ConfirmDialog)
+  const handleDelete = (item) => {
+    setConfirmDialog({ mode: 'hapus', item });
+  };
 
+  const hapusPrestasi = async (item, pin) => {
     setSaving(true);
     setError('');
     setSuccess('');
@@ -166,7 +171,11 @@ export default function PrestasiSantriPage() {
     try {
       const res = await fetch(`/api/prestasi-santri/${item.id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ pin }),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.pesan || 'Gagal menghapus prestasi');
@@ -183,26 +192,42 @@ export default function PrestasiSantriPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    try {
+      if (!form.santri_id || !form.tanggal) {
+        throw new Error('Nama santri dan tanggal wajib diisi');
+      }
+      if (!form.judul_prestasi.trim() && !form.halaman.trim()) {
+        throw new Error('Isi minimal Surat Pendek & Doa Harian atau Halaman Buku Prestasi Jilid');
+      }
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
+
+    // Perubahan (PUT) wajib verifikasi PIN pelaku via modal konfirmasi
+    if (editingId) {
+      setConfirmDialog({ mode: 'simpan' });
+      return;
+    }
+
+    await simpanPrestasi();
+  };
+
+  const simpanPrestasi = async (pin) => {
     setSaving(true);
     setError('');
     setSuccess('');
 
     try {
-      const judulPrestasi = form.judul_prestasi.trim();
-      const halaman = form.halaman.trim();
-
-      if (!form.santri_id || !form.tanggal) {
-        throw new Error('Nama santri dan tanggal wajib diisi');
-      }
-      if (!judulPrestasi && !halaman) {
-        throw new Error('Isi minimal Surat Pendek & Doa Harian atau Halaman Buku Prestasi Jilid');
-      }
-
       const payload = {
         ...form,
-        judul_prestasi: judulPrestasi,
-        halaman,
+        judul_prestasi: form.judul_prestasi.trim(),
+        halaman: form.halaman.trim(),
       };
+      if (pin) payload.pin = pin;
 
       const isEditing = Boolean(editingId);
       const res = await fetch(isEditing ? `/api/prestasi-santri/${editingId}` : '/api/prestasi-santri', {
@@ -225,6 +250,16 @@ export default function PrestasiSantriPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  // Konfirmasi dialog (hapus / simpan perubahan) dengan PIN pelaku
+  const handleDialogConfirm = async (pin) => {
+    if (confirmDialog?.mode === 'hapus') {
+      await hapusPrestasi(confirmDialog.item, pin);
+    } else {
+      await simpanPrestasi(pin);
+    }
+    setConfirmDialog(null);
   };
 
   return (
@@ -397,6 +432,24 @@ export default function PrestasiSantriPage() {
           </div>
         </div>
       </div>
+
+      {/* Dialog konfirmasi hapus / simpan perubahan dengan verifikasi PIN */}
+      <ConfirmDialog
+        open={Boolean(confirmDialog)}
+        onClose={() => setConfirmDialog(null)}
+        onConfirm={handleDialogConfirm}
+        title={confirmDialog?.mode === 'hapus' ? 'Hapus Catatan Prestasi' : 'Simpan Perubahan Prestasi'}
+        message={
+          confirmDialog?.mode === 'hapus'
+            ? `Hapus catatan prestasi untuk ${confirmDialog.item?.santri?.nama_lengkap || 'santri ini'}? Tindakan ini tidak dapat dibatalkan.`
+            : `Simpan perubahan catatan prestasi untuk ${getSantriById(form.santri_id)?.nama_lengkap || 'santri ini'}?`
+        }
+        confirmText={confirmDialog?.mode === 'hapus' ? 'Ya, Hapus' : 'Ya, Simpan'}
+        cancelText="Batal"
+        variant={confirmDialog?.mode === 'hapus' ? 'danger' : 'info'}
+        requirePin
+        loading={saving}
+      />
     </div>
   );
 }

@@ -6,5 +6,12 @@
   },
   "env": {
     "NODE_ENV": "production"
-  }
+  },
+  "regions": ["sin1"],
+  "crons": [
+    {
+      "path": "/api/cron/db-check",
+      "schedule": "0 21 * * *"
+    }
+  ]
 }

@@ -4,10 +4,8 @@ import Admin from '@/lib/models/Admin';
 import sequelize from '@/lib/db';
 import QRCode from 'qrcode';
 import { createNonce } from '@/lib/qr-nonce';
-
 export async function POST(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

@@ -6,7 +6,6 @@ import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { createBackup } from '@/lib/utils';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readOptionalText, readPositiveAmount, readRequiredText } from '@/lib/request-validation';
-
 // GET - Ambil semua kegiatan
 export async function GET(request) {
   try {
@@ -14,7 +13,6 @@ export async function GET(request) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const kegiatan = await Kegiatan.findAll({
       include: [{ model: Admin, as: 'admin', attributes: ['nama_lengkap'] }],
@@ -36,7 +34,6 @@ export async function POST(request) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });

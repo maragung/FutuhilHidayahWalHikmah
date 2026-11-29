@@ -4,7 +4,6 @@ import { BukuPrestasiSantri, Santri, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
 import { createBackup } from '@/lib/utils';
-
 const ROLE_BISA_KELOLA_PRESTASI = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara', 'Pengajar'];
 const JENIS_PRESTASI_OPTIONS = ['surat_doa', 'halaman'];
 
@@ -15,7 +14,6 @@ export async function GET(request) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
 
-    await sequelize.authenticate();
 
     const { searchParams } = new URL(request.url);
     const jenisPrestasi = searchParams.get('jenis_prestasi') || '';
@@ -57,7 +55,6 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

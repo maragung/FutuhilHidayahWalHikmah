@@ -3,7 +3,6 @@ import { verifyAuth } from '@/lib/auth';
 import { PembayaranSPP, Santri, Pengaturan } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
-
 function getMonthIndex(year, month) {
   return (year * 12) + month;
 }
@@ -15,7 +14,6 @@ function getElapsedMonthsInclusive(startYear, startMonth, endYear, endMonth) {
 // GET - Status pembayaran santri per tahun
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
     
     const auth = await verifyAuth(request);
     if (!auth.success) {

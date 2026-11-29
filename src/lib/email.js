@@ -1,4 +1,55 @@
 import nodemailer from 'nodemailer';
+import crypto from 'node:crypto';
+
+/* ── Enkripsi password SMTP (AES-256-GCM) ──────────────────────────────────
+ * Password SMTP pada tabel email_servers disimpan TERENKRIPSI dengan format:
+ *   enc:v1:<iv_b64>:<tag_b64>:<cipher_b64>
+ * Kunci diturunkan dari EMAIL_ENC_KEY (disarankan khusus) atau fallback ke
+ * JWT_SECRET, melalui scryptSync dengan salt tetap 'tpq-email-enc'.
+ */
+const ENC_PREFIX = 'enc:v1:';
+let cachedEncKey = null;      // kunci di-cache (env tidak berubah mid-proses)
+let sudahWarnEncKey = false;  // cukup tampilkan warning sekali per proses
+
+function getEmailEncKey() {
+  if (cachedEncKey) return cachedEncKey;
+  const bahan = process.env.EMAIL_ENC_KEY || process.env.JWT_SECRET || '';
+  if (!bahan) {
+    throw new Error('EMAIL_ENC_KEY (atau JWT_SECRET) wajib di-set untuk enkripsi password SMTP');
+  }
+  if (!process.env.EMAIL_ENC_KEY && !sudahWarnEncKey) {
+    sudahWarnEncKey = true;
+    console.warn('[EMAIL] EMAIL_ENC_KEY belum diset — kunci enkripsi diturunkan dari JWT_SECRET. Disarankan set EMAIL_ENC_KEY khusus.');
+  }
+  cachedEncKey = crypto.scryptSync(bahan, 'tpq-email-enc', 32);
+  return cachedEncKey;
+}
+
+/** Enkripsi plaintext password SMTP → 'enc:v1:iv:tag:cipher' (base64). */
+function encryptSecret(plain) {
+  if (plain === null || plain === undefined || plain === '') return '';
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getEmailEncKey(), iv);
+  const enc = Buffer.concat([cipher.update(String(plain), 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${ENC_PREFIX}${iv.toString('base64')}:${tag.toString('base64')}:${enc.toString('base64')}`;
+}
+
+/** Dekripsi 'enc:v1:iv:tag:cipher' → plaintext.
+ *  Backward kompat: nilai lama yang masih plaintext (tanpa prefix) dikembalikan apa adanya. */
+function decryptSecret(stored) {
+  if (typeof stored !== 'string' || !stored.startsWith(ENC_PREFIX)) return stored;
+  try {
+    const [, , ivB64, tagB64, cipherB64] = stored.split(':');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getEmailEncKey(), Buffer.from(ivB64, 'base64'));
+    decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+    const plain = Buffer.concat([decipher.update(Buffer.from(cipherB64, 'base64')), decipher.final()]);
+    return plain.toString('utf8');
+  } catch (err) {
+    console.error('[EMAIL] Gagal dekripsi smtp_pass (data korup / kunci berubah?):', err.message);
+    return '';
+  }
+}
 
 /** Escape HTML entities to prevent XSS in email templates */
 function escHtml(str) {
@@ -77,10 +128,16 @@ async function getActiveServers() {
     });
 
     if (servers.length > 0) {
-      // Urutkan: primary (urutan 0,1,...) lalu backup (urutan 0,1,...)
+      // Urutkan: primary (urutan 0,1,...) lalu backup (urutan 0,1,...).
+      // smtp_pass di tabel disimpan terenkripsi (enc:v1:...) — DIDEKRIPSI dulu
+      // di sini sebelum dipakai membuat transporter nodemailer.
       const primary = servers.filter(s => s.tipe === 'primary').sort((a, b) => a.urutan - b.urutan);
       const backup  = servers.filter(s => s.tipe === 'backup').sort((a, b) => a.urutan - b.urutan);
-      return [...primary, ...backup];
+      return [...primary, ...backup].map((s) => {
+        const plain = s.toJSON ? s.toJSON() : { ...s };
+        plain.smtp_pass = decryptSecret(plain.smtp_pass);
+        return plain;
+      });
     }
   } catch { /* tabel belum ada / error → fallback env */ }
 
@@ -396,4 +453,6 @@ export {
   getEmailConfigStatus,
   kirimEmailTest,
   formatWibDdMmYyHm,
+  encryptSecret,
+  decryptSecret,
 };

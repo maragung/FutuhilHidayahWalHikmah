@@ -151,7 +151,6 @@ export default function AkunPage() {
       if (!data.success) { setError(data.pesan || 'Password tidak valid'); return; }
 
       setQrDataUrl(data.data.qr_data_url);
-      setDeepLink(data.data.deep_link);
       setSuccess(`QR login berhasil dibuat. Server: ${data.data.server_url}`);
     } catch { setError('Gagal membuat QR login'); }
     finally { setQrLoading(false); }
@@ -463,10 +462,12 @@ export default function AkunPage() {
                   <input
                     type="password"
                     value={pwdPin}
-                    onChange={(e) => setPwdPin(e.target.value)}
-                    placeholder="Masukkan PIN Anda"
+                    onChange={(e) => setPwdPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Masukkan PIN Anda (6 digit)"
                     className="input-field"
-                    maxLength={8}
+                    maxLength={6}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                   />
                 </div>
                 <button onClick={handleChangePassword} disabled={pwdLoading} className="btn btn-primary w-full">

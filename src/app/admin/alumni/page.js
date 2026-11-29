@@ -277,11 +277,13 @@ export default function AlumniPage() {
             <input
               type="password"
               value={pin}
-              onChange={(e) => setPin(e.target.value)}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
               onKeyDown={(e) => { if (e.key === 'Enter' && pin && !actionLoading) handleBatalLulus(); }}
-              placeholder="Masukkan PIN"
+              placeholder="Masukkan PIN Anda (6 digit)"
               className="input-field mb-4"
               maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoFocus
             />
             <div className="flex gap-3">

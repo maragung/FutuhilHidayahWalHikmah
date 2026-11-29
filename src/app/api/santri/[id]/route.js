@@ -10,6 +10,27 @@ const ROLE_BISA_EDIT_SANTRI   = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Ben
 const ROLE_BISA_HAPUS_SANTRI  = ['Developer', 'Pimpinan TPQ', 'Sekretaris', 'Bendahara'];
 const JENIS_KELAMIN_OPTIONS = ['Laki-laki', 'Perempuan'];
 
+// ALLOWLIST field PUT: hanya field yang BENAR-BENAR ADA di model Santri.js
+// yang boleh diupdate. Field di luar daftar (id, created_at, updated_at,
+// admin_id, dsb.) DITOLAK sehingga tidak bisa ditimpa dari luar.
+const SANTRI_ALLOWED_FIELDS = [
+  'no_absen',
+  'nik',
+  'nama_lengkap',
+  'jenis_kelamin',
+  'jilid',
+  'alamat',
+  'nama_wali',
+  'no_telp_wali',
+  'email_wali',
+  'tgl_mendaftar',
+  'status_aktif',
+  'is_subsidi',
+  'tgl_nonaktif',
+  'status_lulus',
+  'tgl_lulus',
+];
+
 // GET - Ambil santri berdasarkan ID (auth required)
 export async function GET(request, { params }) {
   try {
@@ -18,7 +39,6 @@ export async function GET(request, { params }) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
 
-    await sequelize.authenticate();
     
     const { id } = await params;
     
@@ -58,7 +78,6 @@ export async function GET(request, { params }) {
 // PUT - Update santri
 export async function PUT(request, { params }) {
   try {
-    await sequelize.authenticate();
     
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -88,6 +107,15 @@ export async function PUT(request, { params }) {
     
     const dataSebelum = santri.toJSON();
     const { pin, ...updateData } = body;
+
+    // Tolak field di luar allowlist (mass-assignment protection)
+    const fieldDitolak = Object.keys(updateData).filter((k) => !SANTRI_ALLOWED_FIELDS.includes(k));
+    if (fieldDitolak.length > 0) {
+      return NextResponse.json(
+        { success: false, pesan: `Field tidak diizinkan untuk diupdate: ${fieldDitolak.join(', ')}` },
+        { status: 400 }
+      );
+    }
 
     // Cek role untuk edit data umum
     if (!ROLE_BISA_EDIT_SANTRI.includes(auth.user.jabatan)) {
@@ -207,7 +235,6 @@ export async function PUT(request, { params }) {
 // DELETE - Hapus santri permanen dengan PIN
 export async function DELETE(request, { params }) {
   try {
-    await sequelize.authenticate();
     
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -249,11 +276,40 @@ export async function DELETE(request, { params }) {
 
     const dataSebelum = santri.toJSON();
 
-    await BukuPrestasiSantri.destroy({ where: { santri_id: santri.id } });
-    await Absensi.destroy({ where: { santri_id: santri.id } });
-    await PembayaranLain.destroy({ where: { santri_id: santri.id } });
-    await PembayaranSPP.destroy({ where: { santri_id: santri.id } });
-    await santri.destroy();
+    // Transaksi tunggal: blokir penghapusan bila masih ada riwayat pembayaran,
+    // lalu hapus data anak (prestasi, absensi) + santri secara atomik.
+    let diblokirKarenaPembayaran = false;
+
+    await sequelize.transaction(async (t) => {
+      // Cegah penghapusan santri yang masih punya riwayat pembayaran
+      // (pembayaran_spp & pembayaran_lain) agar riwayat keuangan tetap utuh.
+      // Catatan: infak_sedekah tidak terkait santri (tidak punya santri_id).
+      const [jumlahSpp, jumlahLain] = await Promise.all([
+        PembayaranSPP.count({ where: { santri_id: santri.id }, transaction: t }),
+        PembayaranLain.count({ where: { santri_id: santri.id }, transaction: t }),
+      ]);
+
+      if (jumlahSpp > 0 || jumlahLain > 0) {
+        diblokirKarenaPembayaran = true;
+        return; // transaksi kosong (tidak ada yang dihapus)
+      }
+
+      // Hapus data anak dalam transaksi yang sama.
+      // Pembayaran sengaja TIDAK ikut dihapus — dicegah lewat blok di atas.
+      await BukuPrestasiSantri.destroy({ where: { santri_id: santri.id }, transaction: t });
+      await Absensi.destroy({ where: { santri_id: santri.id }, transaction: t });
+      await santri.destroy({ transaction: t });
+    });
+
+    if (diblokirKarenaPembayaran) {
+      return NextResponse.json(
+        {
+          success: false,
+          pesan: 'Santri masih memiliki riwayat pembayaran. Gunakan fitur "Luluskan" (status lulus) agar riwayat keuangan tetap utuh.',
+        },
+        { status: 400 }
+      );
+    }
     
     // Backup
     await createBackup('Hapus Santri', 'santri', dataSebelum, null, auth.user.id);

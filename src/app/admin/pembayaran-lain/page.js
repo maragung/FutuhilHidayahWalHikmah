@@ -22,6 +22,7 @@ export default function PembayaranLainPage() {
   // Pembayaran state
   const [pembayaranList, setPembayaranList] = useState([]);
   const [santriList, setSantriList] = useState([]);
+  const [santriSearch, setSantriSearch] = useState('');
   const [payForm, setPayForm] = useState({
     santri_id: '', kegiatan_id: '', nominal: '', metode_bayar: 'Tunai', keterangan: ''
   });
@@ -70,9 +71,10 @@ export default function PembayaranLainPage() {
     }
   }, [token]);
 
+  // Ambil santri aktif sampai 500 baris agar tidak ada santri yang hilang dari dropdown
   const fetchSantri = useCallback(async () => {
     try {
-      const res = await fetch('/api/santri', {
+      const res = await fetch('/api/santri?status=aktif&limit=500', {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
@@ -345,6 +347,22 @@ export default function PembayaranLainPage() {
   const formatCurrency = (v) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(v || 0);
   const formatDate = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
 
+  // Filter santri sisi client (mencari nama/NIK/no. absen pada dropdown berisi banyak santri)
+  const filteredSantriList = (() => {
+    const q = santriSearch.trim().toLowerCase();
+    if (!q) return santriList;
+    return santriList.filter((s) =>
+      String(s.nama_lengkap || '').toLowerCase().includes(q) ||
+      String(s.nik || '').includes(q) ||
+      String(s.no_absen || '').includes(q)
+    );
+  })();
+  // Santri yang sudah dipilih tetap tampil walau tidak lolos filter pencarian
+  const pilihanSantri =
+    payForm.santri_id && !filteredSantriList.some((s) => String(s.id) === String(payForm.santri_id))
+      ? [...filteredSantriList, santriList.find((s) => String(s.id) === String(payForm.santri_id))].filter(Boolean)
+      : filteredSantriList;
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -547,6 +565,13 @@ export default function PembayaranLainPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Santri</label>
+                  <input
+                    type="text"
+                    value={santriSearch}
+                    onChange={(e) => setSantriSearch(e.target.value)}
+                    placeholder="Cari nama / NIK / no. absen santri..."
+                    className="input-field mb-2"
+                  />
                   <select
                     value={payForm.santri_id}
                     onChange={(e) => setPayForm({ ...payForm, santri_id: e.target.value })}
@@ -554,7 +579,7 @@ export default function PembayaranLainPage() {
                     required
                   >
                     <option value="">-- Pilih Santri --</option>
-                    {santriList.map(s => (
+                    {pilihanSantri.map(s => (
                       <option key={s.id} value={s.id}>{s.is_subsidi ? '[Subsidi]' : '[Non Subsidi]'} {s.nama_lengkap} ({s.nik})</option>
                     ))}
                   </select>
@@ -766,10 +791,12 @@ export default function PembayaranLainPage() {
             <input
               type="password"
               value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="Masukkan PIN"
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="Masukkan PIN Anda (6 digit)"
               className="input-field mb-4"
               maxLength={6}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoFocus
             />
             <div className="flex gap-2">

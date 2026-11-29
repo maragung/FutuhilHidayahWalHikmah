@@ -1,29 +1,17 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
 import { JurnalKas, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
-
+import { requirePermission } from '@/lib/policy-guard';
 // GET - Ambil jurnal kas
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
-    
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json(
-        { success: false, pesan: auth.error },
-        { status: 401 }
-      );
-    }
 
-    if (auth.user?.jabatan !== 'Developer') {
-      return NextResponse.json(
-        { success: false, pesan: 'Akses jurnal kas dibatasi untuk Developer' },
-        { status: 403 }
-      );
-    }
-    
+    // Gate izin modul jurnal (aksi view).
+    // ROLE_DEFAULTS: Developer & Pimpinan TPQ is_super, Bendahara jurnal view.
+    const denied = await requirePermission(request, 'jurnal', 'view');
+    if (denied) return denied;
+
     const { searchParams } = new URL(request.url);
     const tahun = searchParams.get('tahun');
     const bulan = searchParams.get('bulan');
@@ -31,29 +19,31 @@ export async function GET(request) {
     const page = parseInt(searchParams.get('page')) || 1;
     const limit = parseInt(searchParams.get('limit')) || 100;
     const offset = (page - 1) * limit;
-    
+
     const where = {};
-    
+
+    // Filter periode memakai tanggal ekonomi transaksi (tgl_transaksi),
+    // konsisten dengan sort di bawah & dengan laporan export
     if (tahun && bulan) {
       const startDate = new Date(tahun, bulan - 1, 1);
       const endDate = new Date(tahun, bulan, 0, 23, 59, 59);
-      where.tanggal_aksi = { [Op.between]: [startDate, endDate] };
+      where.tgl_transaksi = { [Op.between]: [startDate, endDate] };
     } else if (tahun) {
       const startDate = new Date(tahun, 0, 1);
       const endDate = new Date(tahun, 11, 31, 23, 59, 59);
-      where.tanggal_aksi = { [Op.between]: [startDate, endDate] };
+      where.tgl_transaksi = { [Op.between]: [startDate, endDate] };
     }
-    
+
     if (jenis) {
       where.jenis = jenis;
     }
-    
+
     const { count, rows } = await JurnalKas.findAndCountAll({
       where,
       include: [
         { model: Admin, as: 'admin', attributes: ['nama_lengkap'] },
       ],
-      order: [['tanggal_aksi', 'DESC'], ['id', 'DESC']],
+      order: [['tgl_transaksi', 'DESC'], ['id', 'DESC']],
       limit,
       offset,
     });
@@ -74,7 +64,7 @@ export async function GET(request) {
         is_koreksi_spp: isKoreksiSPP,
       };
     });
-    
+
     return NextResponse.json({
       success: true,
       data: normalizedRows,

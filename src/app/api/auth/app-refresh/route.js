@@ -5,7 +5,6 @@ import sequelize from '@/lib/db';
 
 export async function POST(request) {
   try {
-    await sequelize.authenticate();
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { verifyAuth } from '@/lib/auth';
-import { PembayaranLain, Santri, Kegiatan, Admin, JurnalKas } from '@/lib/models';
+import { PembayaranLain, Santri, Kegiatan, Admin } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
 import { createBackup, generateKodeInvoice, getClientTimeConfig } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
 import { ValidationError, readEnumValue, readOptionalText, readPositiveAmount, readPositiveInteger } from '@/lib/request-validation';
+import { requirePermission } from '@/lib/policy-guard';
+import { postJournal, ENTRY_TYPES, SOURCE_TABLES } from '@/lib/ledger';
 
 // GET - Ambil semua pembayaran lain
 export async function GET(request) {
@@ -15,7 +17,6 @@ export async function GET(request) {
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const { searchParams } = new URL(request.url);
     const kegiatan_id = searchParams.get('kegiatan_id');
@@ -64,11 +65,14 @@ export async function POST(request) {
   let t;
   let guard;
   try {
+    // Gate izin modul pembayaran_lain (aksi write)
+    const denied = await requirePermission(request, 'pembayaran_lain', 'write');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    await sequelize.authenticate();
 
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
@@ -89,6 +93,13 @@ export async function POST(request) {
     if (!kegiatan) return NextResponse.json({ success: false, pesan: 'Kegiatan tidak ditemukan' }, { status: 404 });
 
     const nominalFinal = nominal ? readPositiveAmount(nominal, 'Nominal') : parseFloat(kegiatan.nominal);
+
+    // Bila pembayaran ini akan masuk ledger kas (kegiatan digabung ke saldo
+    // utama), nominal harus rupiah bulat positif — postJournal menolak lainnya.
+    if (kegiatan.gabung_saldo_utama === true &&
+        (!Number.isFinite(nominalFinal) || !Number.isInteger(nominalFinal) || nominalFinal <= 0)) {
+      return NextResponse.json({ success: false, pesan: 'Nominal tidak valid (harus bilangan bulat positif)' }, { status: 400 });
+    }
 
     const guardResult = await claimIdempotency({
       request,
@@ -146,26 +157,30 @@ export async function POST(request) {
       keterangan: keteranganText,
     }, { transaction: t });
 
-    // Jurnal kas hanya jika kegiatan digabung ke saldo utama
-    if (kegiatan.gabung_saldo_utama) {
-      const lastJurnal = await JurnalKas.findOne({ order: [['id', 'DESC']], transaction: t, lock: t.LOCK.UPDATE });
-      const saldoBerjalan = (lastJurnal ? parseFloat(lastJurnal.saldo_berjalan) : 0) + nominalFinal;
-
-      await JurnalKas.create({
-        tgl_transaksi: new Date(),
-        tanggal_aksi: new Date(),
+    // Jurnal kas HANYA bila kegiatan digabung ke saldo utama — keputusan
+    // dibekukan saat pembuatan (flag tidak dibaca ulang saat PUT/DELETE).
+    // Tanggal ekonomi = tgl_bayar pembayaran.
+    if (kegiatan.gabung_saldo_utama === true) {
+      await postJournal(t, {
+        sourceTable: SOURCE_TABLES.PEMBAYARAN_LAIN,
+        sourceId: pembayaran.id,
+        entryType: ENTRY_TYPES.ORIGINAL,
         jenis: 'Masuk',
         nominal: nominalFinal,
-        referensi_kode: kodeInvoice,
+        tglEkonomi: pembayaran.tgl_bayar,
         keterangan: `Pembayaran ${kegiatan.nama_kegiatan} - ${santri.nama_lengkap}`,
-        saldo_berjalan: saldoBerjalan,
-        admin_id: auth.user.id,
-      }, { transaction: t });
+        adminId: auth.user.id,
+      });
     }
 
     await t.commit();
 
-    await createBackup('Tambah Pembayaran Lain', 'pembayaran_lain', null, pembayaran.toJSON(), auth.user.id);
+    // Backup (try/catch sendiri — transaksi sudah commit)
+    try {
+      await createBackup('Tambah Pembayaran Lain', 'pembayaran_lain', null, pembayaran.toJSON(), auth.user.id);
+    } catch (backupErr) {
+      console.error('Gagal membuat backup:', backupErr);
+    }
 
     // Email notifikasi
     try {

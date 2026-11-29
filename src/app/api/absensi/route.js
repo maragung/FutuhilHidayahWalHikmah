@@ -11,7 +11,6 @@ export async function GET(request) {
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
-    await sequelize.authenticate();
 
     const { searchParams } = new URL(request.url);
     const tanggal   = searchParams.get('tanggal');
@@ -77,7 +76,6 @@ export async function POST(request) {
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
-    await sequelize.authenticate();
     const admin = await Admin.findByPk(auth.user.id);
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
 

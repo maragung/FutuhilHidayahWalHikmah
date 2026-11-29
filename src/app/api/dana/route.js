@@ -1,21 +1,17 @@
 import { NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/auth';
 import { JurnalKas, PembayaranSPP, InfakSedekah, Pengeluaran } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
+import { requirePermission } from '@/lib/policy-guard';
+import { reconcile } from '@/lib/reconcile';
 
 // GET - Ringkasan dana
 export async function GET(request) {
   try {
-    await sequelize.authenticate();
+    // Gate izin modul ringkasan keuangan (aksi view)
+    const denied = await requirePermission(request, 'keuangan_ringkasan', 'view');
+    if (denied) return denied;
 
-    const auth = await verifyAuth(request);
-    if (!auth.success) {
-      return NextResponse.json(
-        { success: false, pesan: auth.error },
-        { status: 401 }
-      );
-    }
 
     const { searchParams } = new URL(request.url);
     const tahun = parseInt(searchParams.get('tahun')) || new Date().getFullYear();
@@ -23,9 +19,22 @@ export async function GET(request) {
     const startDate = new Date(tahun, 0, 1);
     const endDate = new Date(tahun, 11, 31, 23, 59, 59);
 
-    // Total SPP tahun ini
+    // Total SPP tahun ini — hanya yang benar-benar masuk kas
+    // (status lunas & metode bukan 'Belum Lunas')
     const totalSPP = await PembayaranSPP.sum('nominal', {
-      where: { tahun_spp: tahun },
+      where: {
+        tahun_spp: tahun,
+        status_bayar: 'lunas',
+        metode_bayar: { [Op.ne]: 'Belum Lunas' },
+      },
+    }) || 0;
+
+    // Piutang SPP tahun ini — nominal yang belum masuk kas
+    const piutangSpp = await PembayaranSPP.sum('nominal', {
+      where: {
+        tahun_spp: tahun,
+        [Op.or]: [{ status_bayar: 'belum_lunas' }, { metode_bayar: 'Belum Lunas' }],
+      },
     }) || 0;
 
     // Total Infak tahun ini
@@ -52,8 +61,11 @@ export async function GET(request) {
       order: [['id', 'DESC']],
     });
     const saldoAkhir = lastJurnal ? parseFloat(lastJurnal.saldo_berjalan) : 0;
-    const isConsistent = true; // Always true since we're using direct data now
-    
+
+    // Cek integritas ledger lewat reconcile() — BUKAN hardcode true.
+    // is_consistent = invarian internal ledger (saldo terakhir = total masuk − keluar)
+    const hasilReconcile = await reconcile();
+
     // Pengeluaran per kategori tahun ini
     const pengeluaranPerKategori = await Pengeluaran.findAll({
       where: { tgl_keluar: { [Op.between]: [startDate, endDate] } },
@@ -95,19 +107,20 @@ export async function GET(request) {
         pengeluaran: pengeluaranBulan,
       });
     }
-    
+
     return NextResponse.json({
       success: true,
       data: {
         tahun,
         saldo_akhir: saldoAkhir,
-        is_consistent: isConsistent,
+        is_consistent: hasilReconcile.konsisten,
         total_pemasukan_tahun: totalPemasukanTahun,
         total_spp_tahun: totalSPP,
         total_infak_tahun: totalInfak,
         total_pengeluaran_tahun: totalPengeluaran,
         jumlah_pengeluaran: jumlahPengeluaran,
         netto_tahun: totalPemasukanTahun - totalPengeluaran,
+        piutang_spp: piutangSpp,
         pengeluaran_per_kategori: pengeluaranPerKategori,
         ringkasan_bulanan: ringkasanBulanan,
       },
