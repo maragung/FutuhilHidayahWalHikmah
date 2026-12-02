@@ -77,17 +77,17 @@ export default function AlumniPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 inline-flex items-center gap-2">
-            <svg className="w-6 h-6 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <h1 className="page-title inline-flex items-center gap-2">
+            <svg className="w-6 h-6 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
             </svg>
             Alumni / Santri Lulus
           </h1>
-          <p className="text-gray-500">Daftar santri yang telah lulus / khatam</p>
+          <p className="page-subtitle">Daftar santri yang telah lulus / khatam</p>
         </div>
-        <Link href="/admin/santri" className="btn-secondary inline-flex items-center gap-2">
+        <Link href="/admin/santri" className="btn-secondary">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
@@ -96,9 +96,9 @@ export default function AlumniPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-start justify-between gap-2">
           <span className="text-sm">{error}</span>
-          <button onClick={() => setError('')} className="text-red-500 shrink-0" aria-label="Tutup">
+          <button onClick={() => setError('')} className="text-rose-500 shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -107,9 +107,9 @@ export default function AlumniPage() {
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 flex items-start justify-between gap-2">
           <span className="text-sm">{success}</span>
-          <button onClick={() => setSuccess('')} className="text-green-500 shrink-0" aria-label="Tutup">
+          <button onClick={() => setSuccess('')} className="text-primary-500 shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -118,18 +118,16 @@ export default function AlumniPage() {
       )}
 
       {/* Search & count */}
-      <div className="card">
-        <div className="flex flex-col sm:flex-row gap-4 items-center">
-          <div className="flex-1">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama atau NIK alumni..."
-              className="input-field"
-            />
-          </div>
-          <span className="text-sm text-gray-500">{filteredData.length} alumni</span>
+      <div className="card p-4">
+        <div className="flex flex-col sm:flex-row gap-3 items-center">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama atau NIK alumni..."
+            className="input-field sm:max-w-xs"
+          />
+          <span className="text-sm text-slate-500">{filteredData.length} alumni</span>
         </div>
       </div>
 
@@ -141,13 +139,13 @@ export default function AlumniPage() {
           <div className="table-container">
             <table className="w-full">
               <thead>
-                <tr className="bg-yellow-50 text-xs text-yellow-800 font-semibold">
-                  <th className="px-3 py-3 text-center w-10">#</th>
-                  <th className="px-3 py-3 text-left min-w-[160px]">Nama Santri</th>
-                  <th className="px-3 py-3 text-center">NIK</th>
-                  <th className="px-3 py-3 text-center">Jilid Terakhir</th>
-                  <th className="px-3 py-3 text-center">No. Absen</th>
-                  <th className="px-3 py-3 text-center">Tgl Lulus</th>
+                <tr className="table-header">
+                  <th className="table-cell px-2 text-center w-10">#</th>
+                  <th className="table-cell text-left min-w-[160px]">Nama Santri</th>
+                  <th className="table-cell text-center">NIK</th>
+                  <th className="table-cell text-center">Jilid Terakhir</th>
+                  <th className="table-cell text-center">No. Absen</th>
+                  <th className="table-cell text-center">Tgl Lulus</th>
                 </tr>
               </thead>
               <tbody>
@@ -155,11 +153,13 @@ export default function AlumniPage() {
                   <tr>
                     <td colSpan={6}>
                       <div className="empty-state">
-                        <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                        </svg>
-                        <p className="mt-3 text-sm font-medium text-gray-600">{alumniList.length === 0 ? 'Belum ada santri yang lulus' : 'Tidak ditemukan'}</p>
-                        <p className="mt-1 text-xs text-gray-400">{alumniList.length === 0 ? 'Santri yang ditandai lulus akan tampil di sini' : 'Coba ubah kata pencarian'}</p>
+                        <div className="empty-state-icon">
+                          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+                          </svg>
+                        </div>
+                        <p className="text-sm font-medium text-slate-600">{alumniList.length === 0 ? 'Belum ada santri yang lulus' : 'Tidak ditemukan'}</p>
+                        <p className="mt-1 text-xs text-slate-400">{alumniList.length === 0 ? 'Santri yang ditandai lulus akan tampil di sini' : 'Coba ubah kata pencarian'}</p>
                       </div>
                     </td>
                   </tr>
@@ -167,14 +167,14 @@ export default function AlumniPage() {
                   filteredData.map((santri, index) => (
                     <tr
                       key={santri.id}
-                      className="table-row cursor-pointer hover:bg-yellow-50"
+                      className="table-row cursor-pointer"
                       onClick={() => { setDetailSantri(santri); setShowDetailModal(true); }}
                     >
-                      <td className="px-3 py-3 text-center text-sm text-gray-600">{index + 1}</td>
-                      <td className="px-3 py-3">
+                      <td className="table-cell text-center">{index + 1}</td>
+                      <td className="table-cell whitespace-nowrap">
                         <div>
-                          <p className="font-medium text-gray-800">{santri.nama_lengkap}</p>
-                          <p className="text-xs text-yellow-600 inline-flex items-center gap-1">
+                          <p className="font-medium text-slate-900">{santri.nama_lengkap}</p>
+                          <p className="text-xs text-amber-600 inline-flex items-center gap-1">
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
                             </svg>
@@ -182,14 +182,14 @@ export default function AlumniPage() {
                           </p>
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-center text-sm text-gray-600">{santri.nik}</td>
-                      <td className="px-3 py-3 text-center">
+                      <td className="table-cell text-center whitespace-nowrap">{santri.nik}</td>
+                      <td className="table-cell text-center">
                         <span className="badge badge-info">{santri.jilid}</span>
                       </td>
-                      <td className="px-3 py-3 text-center text-sm text-gray-600">
+                      <td className="table-cell text-center">
                         {santri.no_absen ? `#${santri.no_absen}` : '-'}
                       </td>
-                      <td className="px-3 py-3 text-center text-sm text-gray-600">
+                      <td className="table-cell text-center">
                         {santri.tgl_lulus
                           ? new Date(santri.tgl_lulus).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
                           : '-'}
@@ -208,8 +208,8 @@ export default function AlumniPage() {
         <div className="modal-backdrop">
           <div className="modal-panel max-w-lg max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex justify-between items-start">
-              <h3 className="text-lg font-bold text-gray-800">Detail Alumni</h3>
-              <button onClick={() => setShowDetailModal(false)} className="text-gray-400 hover:text-gray-600" aria-label="Tutup">
+              <h3 className="text-lg font-bold text-slate-900">Detail Alumni</h3>
+              <button onClick={() => setShowDetailModal(false)} className="text-slate-400 hover:text-slate-600" aria-label="Tutup">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -217,12 +217,12 @@ export default function AlumniPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold text-white bg-yellow-500">
+              <div className="w-14 h-14 rounded-full flex items-center justify-center text-2xl font-bold text-white bg-amber-500">
                 {detailSantri.nama_lengkap.charAt(0)}
               </div>
               <div>
-                <p className="font-bold text-gray-800 text-lg">{detailSantri.nama_lengkap}</p>
-                <p className="text-sm text-yellow-600 inline-flex items-center gap-1">
+                <p className="font-bold text-slate-900 text-lg">{detailSantri.nama_lengkap}</p>
+                <p className="text-sm text-amber-600 inline-flex items-center gap-1">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
                   </svg>
@@ -233,32 +233,32 @@ export default function AlumniPage() {
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               {detailSantri.no_absen && (
-                <div className="bg-yellow-50 rounded p-3 col-span-2 flex items-center gap-2">
-                  <span className="text-xs text-yellow-600 font-medium">No. Absen</span>
-                  <span className="font-bold text-yellow-800 text-lg">#{detailSantri.no_absen}</span>
+                <div className="bg-amber-50 rounded p-3 col-span-2 flex items-center gap-2">
+                  <span className="text-xs text-amber-600 font-medium">No. Absen</span>
+                  <span className="font-bold text-amber-800 text-lg">#{detailSantri.no_absen}</span>
                 </div>
               )}
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">NIK</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">NIK</p>
                 <p className="font-medium">{detailSantri.nik}</p>
               </div>
-              <div className="bg-yellow-50 rounded p-3">
-                <p className="text-xs text-gray-500">Status</p>
-                <p className="font-medium text-yellow-700 inline-flex items-center gap-1">
+              <div className="bg-amber-50 rounded p-3">
+                <p className="text-xs text-slate-500">Status</p>
+                <p className="font-medium text-amber-700 inline-flex items-center gap-1">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
                   </svg>
                   Lulus
                 </p>
               </div>
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">Tgl Mendaftar</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">Tgl Mendaftar</p>
                 <p className="font-medium">
                   {new Date(detailSantri.tgl_mendaftar).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
                 </p>
               </div>
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">Tgl Lulus</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">Tgl Lulus</p>
                 <p className="font-medium">
                   {detailSantri.tgl_lulus
                     ? new Date(detailSantri.tgl_lulus).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
@@ -266,28 +266,28 @@ export default function AlumniPage() {
                 </p>
               </div>
               {detailSantri.alamat && (
-                <div className="bg-gray-50 rounded p-3 col-span-2">
-                  <p className="text-xs text-gray-500">Alamat</p>
+                <div className="bg-slate-50 rounded p-3 col-span-2">
+                  <p className="text-xs text-slate-500">Alamat</p>
                   <p className="font-medium">{detailSantri.alamat}</p>
                 </div>
               )}
               {detailSantri.nama_wali && (
-                <div className="bg-gray-50 rounded p-3 col-span-2">
-                  <p className="text-xs text-gray-500">Wali</p>
+                <div className="bg-slate-50 rounded p-3 col-span-2">
+                  <p className="text-xs text-slate-500">Wali</p>
                   <p className="font-medium">{detailSantri.nama_wali}</p>
-                  {detailSantri.no_telp_wali && <p className="text-xs text-gray-500">{detailSantri.no_telp_wali}</p>}
+                  {detailSantri.no_telp_wali && <p className="text-xs text-slate-500">{detailSantri.no_telp_wali}</p>}
                 </div>
               )}
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
               <button
                 onClick={() => {
                   setSelectedSantri(detailSantri);
                   setShowBatalLulusModal(true);
                 }}
-                className="btn-secondary flex-1 border-orange-400 text-orange-700 hover:bg-orange-50 inline-flex items-center justify-center gap-2"
+                className="btn-secondary flex-1 border-orange-400 text-orange-700 hover:bg-orange-50"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a5 5 0 015 5v1M3 10l4-4M3 10l4 4" />
@@ -296,7 +296,7 @@ export default function AlumniPage() {
               </button>
               <Link
                 href={`/admin/santri/tambah?edit=${detailSantri.id}`}
-                className="btn-secondary flex-1 inline-flex items-center justify-center gap-2"
+                className="btn-secondary flex-1"
                 onClick={() => setShowDetailModal(false)}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -313,8 +313,8 @@ export default function AlumniPage() {
       {showBatalLulusModal && selectedSantri && (
         <div className="modal-backdrop">
           <div className="modal-panel max-w-md">
-            <h3 className="text-lg font-bold text-gray-800 mb-2">Batalkan Status Lulus</h3>
-            <p className="text-gray-600 mb-4">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">Batalkan Status Lulus</h3>
+            <p className="text-slate-600 mb-4">
               Batalkan status lulus santri <strong>{selectedSantri.nama_lengkap}</strong>?
               Santri akan kembali aktif dan muncul di halaman Data Santri.
             </p>
@@ -345,7 +345,7 @@ export default function AlumniPage() {
               <button
                 onClick={handleBatalLulus}
                 disabled={actionLoading}
-                className="btn-primary flex-1 inline-flex items-center justify-center gap-2"
+                className="btn-primary flex-1"
               >
                 {actionLoading ? (
                   <>

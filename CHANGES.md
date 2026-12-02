@@ -460,3 +460,53 @@ Semua gate paralel diganti `requirePermission()` — 33 route handler:
 - Catatan perilaku: default role non-super kehilangan beberapa aksi tulis/hapus
   (sesuai matriks `ROLE_DEFAULTS` policy.js) — berikan eksplisit lewat
   Kelola Admin bila TPQ menghendaki sebaliknya.
+
+# Pembaruan UI/UX Modern (Desember 2026)
+
+## A. Fondasi sistem desain
+- Font: Plus Jakarta Sans via `next/font/google` (self-host saat build,
+  variabel `--font-sans`), hirarki tipografi tracking-tight modern.
+- Palet: primary emerald (50-950, ganti hijau generik), netral slate
+  (ganti gray), semantik rose/amber/sky; aksen teal hanya untuk gradasi
+  hero publik.
+- `globals.css`: seluruh kelas komponen terpusat dirombak (nama kelas
+  dipertahankan agar 25+ halaman otomatis ikut): tombol dengan shadow
+  berwarna + fokus ring, badge pill dengan ring inset, tabel header slate
+  uppercase, modal rounded-2xl + scale-in, sidebar gelap, skeleton shimmer
+  slate, scrollbar halus, seleksi emerald. Kelas baru: `btn-ghost`,
+  `card-hover`, `page-header`, `page-title`, `page-subtitle`, `stat-label`,
+  `stat-value`, `icon-tile`, `empty-state-icon`, `sidebar-group-label`,
+  `badge-neutral`.
+- `tailwind.config.js`: palet primary emerald, fontFamily sans, shadow
+  card/card-hover, animasi fade-in-up/scale-in.
+
+## B. Shell admin
+- Sidebar baru: gelap (slate-900/950), logo ubin gradasi emerald, menu
+  dikelompokkan (Utama / Kesiswaan / Keuangan / Komunikasi / Sistem),
+  item aktif pill emerald dengan ring, kartu user + logout di bawah.
+- Topbar sticky baru: backdrop-blur, judul halaman aktif (dari menu),
+  chip user di kanan; mobile: hamburger + brand. Konten max-w-7xl.
+- RBAC, guard auth, redirect, Escape-close: TIDAK berubah (hanya tampilan).
+
+## C. Seluruh halaman diselaraskan (25 halaman + 2 komponen bersama)
+- Pola konsisten: page-header (judul/subjudul/aksi), kartu statistik
+  (icon-tile + stat-label/value + card-hover), tabel di table-container,
+  form grid-cols-1 sm:grid-cols-2, modal modern, empty-state berikon.
+- Login admin: latar gradasi emerald penuh + lingkaran blur dekoratif,
+  kartu putih rounded-2xl shadow-2xl, logo menimpa tepi kartu (z-index
+  benar), placeholder captcha dipersingkat agar rapi di mobile.
+- Halaman pubik (landing, kotak saran, cek pembayaran, 404, error):
+  hero gradasi emerald/teal, kartu fitur card-hover, header sticky blur.
+- Impor data historis: wizard 3 langkah bernomor + dropzone dashed.
+- Migrasi palet menyeluruh: gray->slate, green/emerald->primary,
+  red->rose, yellow->amber, blue->sky; logika/teks/aria tidak disentuh.
+
+## Verifikasi
+- `next build` produksi sukses (semua route, tanpa error/warning baru).
+- `@babel/parser` lolos untuk seluruh file JS yang diubah (34 file).
+- Verifikasi visual via headless browser + analisis citra: login (desktop
+  + mobile), landing (desktop + mobile), kotak saran, shell dashboard
+  (sidebar bergrup, topbar, kartu statistik) - semua render benar;
+  satu bug z-index logo login ditemukan dan diperbaiki.
+- Perubahan murni presentasi: tidak ada perubahan state, handler,
+  fetch, props, id/name/value/onChange, teks Indonesia, atau aria-.

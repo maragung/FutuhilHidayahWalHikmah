@@ -203,37 +203,39 @@ export default function InfakPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Infak & Sedekah</h1>
-          <p className="text-gray-500">Catat pemasukan infak dan sedekah</p>
+          <h1 className="page-title">Infak & Sedekah</h1>
+          <p className="page-subtitle">Catat pemasukan infak dan sedekah</p>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="btn btn-primary inline-flex items-center gap-1.5"
-        >
-          {showForm ? (
-            <>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-              Tutup
-            </>
-          ) : (
-            <>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Tambah Infak
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="btn-primary"
+          >
+            {showForm ? (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Tutup
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Tambah Infak
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700">
           {error}
-          <button onClick={() => setError('')} aria-label="Tutup" className="ml-2 text-red-700 hover:text-red-900">
+          <button onClick={() => setError('')} aria-label="Tutup" className="ml-2 text-rose-700 hover:text-rose-900">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -242,9 +244,9 @@ export default function InfakPage() {
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700">
           {success}
-          <button onClick={() => setSuccess('')} aria-label="Tutup" className="ml-2 text-green-700 hover:text-green-900">
+          <button onClick={() => setSuccess('')} aria-label="Tutup" className="ml-2 text-primary-700 hover:text-primary-900">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -255,11 +257,11 @@ export default function InfakPage() {
       {/* Form Tambah Infak */}
       {showForm && (
         <div className="card">
-          <h3 className="font-semibold text-gray-800 mb-4">Tambah Infak/Sedekah Baru</h3>
-          <form onSubmit={handleFormSubmit} className="space-y-4">
+          <h3 className="text-sm font-semibold text-slate-900 mb-4">Tambah Infak/Sedekah Baru</h3>
+          <form onSubmit={handleFormSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nama Donatur <span className="text-red-500">*</span>
+              <label className="input-label">
+                Nama Donatur <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -272,8 +274,8 @@ export default function InfakPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nominal <span className="text-red-500">*</span>
+              <label className="input-label">
+                Nominal <span className="text-rose-500">*</span>
               </label>
               <input
                 type="number"
@@ -293,15 +295,15 @@ export default function InfakPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Tanggal Terima <span className="text-red-500">*</span>
+              <label className="input-label">
+                Tanggal Terima <span className="text-rose-500">*</span>
               </label>
               <input type="date" value={formData.tgl_terima} onChange={(e) => setFormData({ ...formData, tgl_terima: e.target.value })} className="input-field" required />
-              <p className="text-xs text-gray-500 mt-1">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
+              <p className="help-text">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="input-label">
                 Catatan
               </label>
               <textarea
@@ -313,18 +315,18 @@ export default function InfakPage() {
               />
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 sm:col-span-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="btn btn-primary"
+                className="btn-primary"
               >
                 {loading ? 'Menyimpan...' : 'Simpan'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="btn btn-secondary"
+                className="btn-secondary"
               >
                 Batal
               </button>
@@ -335,22 +337,22 @@ export default function InfakPage() {
 
       {/* Daftar Infak */}
       <div className="card animate-fade-in">
-        <h3 className="font-semibold text-gray-800 mb-4">Riwayat Infak & Sedekah</h3>
+        <h3 className="text-sm font-semibold text-slate-900 mb-4">Riwayat Infak & Sedekah</h3>
         
         {loading && !showForm ? (
           <SkeletonTable rows={5} cols={6} />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="table-container">
               <table className="w-full">
                 <thead>
-                  <tr className="table-header">
-                    <th className="px-4 py-3 text-left">Kode</th>
-                    <th className="px-4 py-3 text-left">Tanggal</th>
-                    <th className="px-4 py-3 text-left">Nama Donatur</th>
-                    <th className="px-4 py-3 text-right">Nominal</th>
-                    <th className="px-4 py-3 text-left">Catatan</th>
-                    <th className="px-4 py-3 text-left">Penerima</th>
+                  <tr>
+                    <th className="table-header table-cell text-left">Kode</th>
+                    <th className="table-header table-cell text-left">Tanggal</th>
+                    <th className="table-header table-cell text-left">Nama Donatur</th>
+                    <th className="table-header table-cell text-right">Nominal</th>
+                    <th className="table-header table-cell text-left">Catatan</th>
+                    <th className="table-header table-cell text-left">Penerima</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -358,11 +360,13 @@ export default function InfakPage() {
                     <tr>
                       <td colSpan="6" className="py-10">
                         <div className="empty-state">
-                          <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
-                          </svg>
-                          <p className="mt-3 text-sm font-medium text-gray-600">Belum ada data infak/sedekah</p>
-                          <p className="mt-1 text-xs text-gray-400">Gunakan tombol Tambah Infak untuk mencatat infak pertama</p>
+                          <div className="empty-state-icon">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                            </svg>
+                          </div>
+                          <p className="text-sm font-medium text-slate-600">Belum ada data infak/sedekah</p>
+                          <p className="mt-1 text-xs text-slate-400">Gunakan tombol Tambah Infak untuk mencatat infak pertama</p>
                         </div>
                       </td>
                     </tr>
@@ -370,19 +374,19 @@ export default function InfakPage() {
                     infakList.map((infak) => (
                       <tr
                         key={infak.id}
-                        className="table-row cursor-pointer hover:bg-green-50"
+                        className="table-row cursor-pointer"
                         onClick={() => { setDetailInfak(infak); setShowDetailModal(true); }}
                       >
-                        <td className="px-4 py-3 font-mono text-sm">{infak.kode_transaksi}</td>
-                        <td className="px-4 py-3 text-sm">{formatDate(infak.tgl_terima)}</td>
-                        <td className="px-4 py-3">{infak.nama_donatur}</td>
-                        <td className="px-4 py-3 text-right font-semibold text-green-600">
+                        <td className="table-cell font-mono text-xs whitespace-nowrap">{infak.kode_transaksi}</td>
+                        <td className="table-cell whitespace-nowrap">{formatDate(infak.tgl_terima)}</td>
+                        <td className="table-cell">{infak.nama_donatur}</td>
+                        <td className="table-cell text-right whitespace-nowrap font-semibold text-primary-600">
                           {formatCurrency(infak.nominal)}
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600">
+                        <td className="table-cell">
                           {infak.catatan || '-'}
                         </td>
-                        <td className="px-4 py-3 text-sm">{infak.admin?.nama_lengkap || '-'}</td>
+                        <td className="table-cell">{infak.admin?.nama_lengkap || '-'}</td>
                       </tr>
                     ))
                   )}
@@ -392,21 +396,21 @@ export default function InfakPage() {
 
             {/* Pagination */}
             {pagination.totalHalaman > 1 && (
-              <div className="flex justify-center gap-2 mt-4">
+              <div className="flex justify-center items-center gap-2 mt-4">
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman - 1 })}
                   disabled={pagination.halaman === 1}
-                  className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                  className="btn-secondary"
                 >
                   ← Sebelumnya
                 </button>
-                <span className="px-4 py-2">
+                <span className="px-2 text-sm text-slate-500">
                   Halaman {pagination.halaman} dari {pagination.totalHalaman}
                 </span>
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman + 1 })}
                   disabled={pagination.halaman === pagination.totalHalaman}
-                  className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                  className="btn-secondary"
                 >
                   Selanjutnya →
                 </button>
@@ -418,49 +422,49 @@ export default function InfakPage() {
 
       {/* Detail Modal */}
       {showDetailModal && detailInfak && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full overflow-hidden">
-            <div className="bg-green-600 p-4 flex items-center justify-between">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <div className="flex items-start justify-between gap-3 mb-5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
-                  <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                <div className="icon-tile bg-primary-50 text-primary-600">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
                   </svg>
                 </div>
                 <div>
-                  <p className="text-white font-semibold">{detailInfak.nama_donatur}</p>
-                  <p className="text-green-100 text-sm font-mono">{detailInfak.kode_transaksi}</p>
+                  <p className="font-semibold text-slate-900">{detailInfak.nama_donatur}</p>
+                  <p className="text-xs text-slate-500 font-mono">{detailInfak.kode_transaksi}</p>
                 </div>
               </div>
-              <button onClick={() => setShowDetailModal(false)} aria-label="Tutup" className="text-white hover:text-green-200">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <button onClick={() => setShowDetailModal(false)} aria-label="Tutup" className="text-slate-400 hover:text-slate-600 transition-colors">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="p-5 space-y-3">
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <p className="text-gray-500">Tanggal</p>
-                  <p className="font-medium">{formatDate(detailInfak.tgl_terima)}</p>
+                  <p className="text-slate-500">Tanggal</p>
+                  <p className="font-medium text-slate-900">{formatDate(detailInfak.tgl_terima)}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Nominal</p>
-                  <p className="font-semibold text-green-600 text-base">{formatCurrency(detailInfak.nominal)}</p>
+                  <p className="text-slate-500">Nominal</p>
+                  <p className="font-semibold text-primary-600 text-base">{formatCurrency(detailInfak.nominal)}</p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-gray-500">Catatan</p>
-                  <p className="font-medium">{detailInfak.catatan || '-'}</p>
+                  <p className="text-slate-500">Catatan</p>
+                  <p className="font-medium text-slate-900">{detailInfak.catatan || '-'}</p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-gray-500">Dicatat oleh</p>
-                  <p className="font-medium">{detailInfak.admin?.nama_lengkap || '-'}</p>
+                  <p className="text-slate-500">Dicatat oleh</p>
+                  <p className="font-medium text-slate-900">{detailInfak.admin?.nama_lengkap || '-'}</p>
                 </div>
               </div>
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-1">
                 <button
                   onClick={() => { setSelectedInfak({ ...detailInfak, pin_edit: '' }); setShowEditModal(true); setShowDetailModal(false); }}
-                  className="btn btn-secondary flex-1 inline-flex items-center justify-center gap-1.5"
+                  className="btn-secondary flex-1"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
@@ -469,7 +473,7 @@ export default function InfakPage() {
                 </button>
                 <button
                   onClick={() => { setSelectedInfak({ ...detailInfak, pin_delete: '' }); setShowDeleteModal(true); setShowDetailModal(false); }}
-                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors inline-flex items-center justify-center gap-1.5"
+                  className="btn-danger flex-1"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -484,10 +488,10 @@ export default function InfakPage() {
 
       {/* PIN Modal */}
       {showPinModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">Verifikasi PIN</h3>
-            <p className="text-gray-600 mb-4">Masukkan PIN untuk mencatat infak/sedekah.</p>
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <h3 className="text-lg font-semibold text-slate-900 mb-1">Verifikasi PIN</h3>
+            <p className="text-sm text-slate-500 mb-4">Masukkan PIN untuk mencatat infak/sedekah.</p>
             <input
               type="password"
               value={pin}
@@ -502,14 +506,14 @@ export default function InfakPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => { setShowPinModal(false); setPin(''); }}
-                className="btn btn-secondary flex-1"
+                className="btn-secondary flex-1"
               >
                 Batal
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={loading || !pin}
-                className="btn btn-primary flex-1"
+                className="btn-primary flex-1"
               >
                 {loading ? 'Menyimpan...' : 'Konfirmasi'}
               </button>
@@ -519,9 +523,9 @@ export default function InfakPage() {
       )}
 
       {showEditModal && selectedInfak && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-lg w-full space-y-3">
-            <h3 className="text-lg font-semibold text-gray-800">Edit Infak/Sedekah</h3>
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-lg space-y-3">
+            <h3 className="text-lg font-semibold text-slate-900">Edit Infak/Sedekah</h3>
             <div>
               <label className="input-label" htmlFor="edit-nama">Nama Donatur</label>
               <input id="edit-nama" className="input-field" value={selectedInfak.nama_donatur || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, nama_donatur: e.target.value })} />
@@ -543,27 +547,27 @@ export default function InfakPage() {
               <input id="edit-pin" type="password" className="input-field" placeholder="PIN" value={selectedInfak.pin_edit || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, pin_edit: e.target.value })} />
             </div>
             <div className="flex gap-2 pt-1">
-              <button className="btn btn-secondary flex-1" onClick={() => { setShowEditModal(false); setSelectedInfak(null); }}>Batal</button>
-              <button className="btn btn-primary flex-1" onClick={handleUpdateInfak} disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan'}</button>
+              <button className="btn-secondary flex-1" onClick={() => { setShowEditModal(false); setSelectedInfak(null); }}>Batal</button>
+              <button className="btn-primary flex-1" onClick={handleUpdateInfak} disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan'}</button>
             </div>
           </div>
         </div>
       )}
 
       {showDeleteModal && selectedInfak && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full space-y-3">
-            <h3 className="text-lg font-semibold text-gray-800">Hapus Infak/Sedekah</h3>
-            <div className="flex items-start gap-2.5 rounded-lg bg-red-50 border border-red-100 p-3">
-              <svg className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md space-y-3">
+            <h3 className="text-lg font-semibold text-slate-900">Hapus Infak/Sedekah</h3>
+            <div className="flex items-start gap-2.5 rounded-lg bg-rose-50 border border-rose-100 p-3">
+              <svg className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
               </svg>
-              <p className="text-sm text-red-700 font-medium">Hapus transaksi <strong>{selectedInfak.kode_transaksi}</strong>?</p>
+              <p className="text-sm text-rose-700 font-medium">Hapus transaksi <strong>{selectedInfak.kode_transaksi}</strong>?</p>
             </div>
             <input type="password" className="input-field" placeholder="PIN" value={selectedInfak.pin_delete || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, pin_delete: e.target.value })} />
             <div className="flex gap-2">
-              <button className="btn btn-secondary flex-1" onClick={() => { setShowDeleteModal(false); setSelectedInfak(null); }}>Batal</button>
-              <button className="btn btn-danger flex-1" onClick={handleDeleteInfak} disabled={loading}>{loading ? 'Menghapus...' : 'Hapus'}</button>
+              <button className="btn-secondary flex-1" onClick={() => { setShowDeleteModal(false); setSelectedInfak(null); }}>Batal</button>
+              <button className="btn-danger flex-1" onClick={handleDeleteInfak} disabled={loading}>{loading ? 'Menghapus...' : 'Hapus'}</button>
             </div>
           </div>
         </div>

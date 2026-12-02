@@ -20,7 +20,7 @@ const TABLE_LABELS = {
 // ─── Utilities ────────────────────────────────────────────────────────────────
 function formatValue(v) {
   if (v === null || v === undefined)
-    return <span className="text-zinc-500 italic text-xs">null</span>;
+    return <span className="text-slate-500 italic text-xs">null</span>;
   if (typeof v === 'boolean')
     return <span className="text-purple-400">{String(v)}</span>;
   const s = String(v);
@@ -31,11 +31,11 @@ function formatValue(v) {
 
 function Badge({ count, variant }) {
   const classes = {
-    green:  'bg-emerald-900/60 text-emerald-300 border border-emerald-700',
-    red:    'bg-red-900/60 text-red-300 border border-red-700',
-    blue:   'bg-blue-900/60 text-blue-300 border border-blue-700',
-    yellow: 'bg-yellow-900/60 text-yellow-300 border border-yellow-700',
-    zinc:   'bg-zinc-800 text-zinc-400 border border-zinc-600',
+    green:  'bg-primary-900/60 text-primary-300 border border-primary-700',
+    red:    'bg-rose-900/60 text-rose-300 border border-rose-700',
+    blue:   'bg-sky-900/60 text-sky-300 border border-sky-700',
+    yellow: 'bg-amber-900/60 text-amber-300 border border-amber-700',
+    zinc:   'bg-slate-800 text-slate-400 border border-slate-600',
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-semibold ${classes[variant] || classes.zinc}`}>
@@ -49,33 +49,33 @@ function DiffRow({ item }) {
   const [open, setOpen] = useState(false);
   const diffKeys = Object.keys(item.diffs);
   return (
-    <div className="border border-zinc-700 rounded mb-1 overflow-hidden">
+    <div className="border border-slate-700 rounded mb-1 overflow-hidden">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center gap-3 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 transition-colors text-left"
+        className="w-full flex items-center gap-3 px-3 py-2 bg-slate-800 hover:bg-slate-700 transition-colors text-left"
       >
-        <span className="text-yellow-400 font-mono text-xs">ID {item.id}</span>
-        <span className="text-zinc-400 text-xs">
+        <span className="text-amber-400 font-mono text-xs">ID {item.id}</span>
+        <span className="text-slate-400 text-xs">
           {diffKeys.length} field changed: {diffKeys.slice(0, 5).join(', ')}
           {diffKeys.length > 5 ? ` +${diffKeys.length - 5} more` : ''}
         </span>
-        <span className="ml-auto text-zinc-500 text-xs">{open ? '▲' : '▼'}</span>
+        <span className="ml-auto text-slate-500 text-xs">{open ? '▲' : '▼'}</span>
       </button>
       {open && (
         <div className="overflow-x-auto">
           <table className="w-full text-xs font-mono">
             <thead>
-              <tr className="bg-zinc-900">
-                <th className="px-3 py-1.5 text-left text-zinc-400 font-semibold w-1/4">Field</th>
-                <th className="px-3 py-1.5 text-left text-blue-400 font-semibold w-[37.5%]">Live DB (current)</th>
+              <tr className="bg-slate-900">
+                <th className="px-3 py-1.5 text-left text-slate-400 font-semibold w-1/4">Field</th>
+                <th className="px-3 py-1.5 text-left text-sky-400 font-semibold w-[37.5%]">Live DB (current)</th>
                 <th className="px-3 py-1.5 text-left text-orange-400 font-semibold w-[37.5%]">Backup (snapshot)</th>
               </tr>
             </thead>
             <tbody>
               {diffKeys.map((key) => (
-                <tr key={key} className="border-t border-zinc-800">
-                  <td className="px-3 py-1.5 text-zinc-300">{key}</td>
-                  <td className="px-3 py-1.5 text-blue-300 break-all">{formatValue(item.diffs[key].live)}</td>
+                <tr key={key} className="border-t border-slate-800">
+                  <td className="px-3 py-1.5 text-slate-300">{key}</td>
+                  <td className="px-3 py-1.5 text-sky-300 break-all">{formatValue(item.diffs[key].live)}</td>
                   <td className="px-3 py-1.5 text-orange-300 break-all">{formatValue(item.diffs[key].backup)}</td>
                 </tr>
               ))}
@@ -95,17 +95,17 @@ function RecordTable({ rows }) {
     <div className="overflow-x-auto">
       <table className="w-full text-xs font-mono">
         <thead>
-          <tr className="bg-zinc-900">
+          <tr className="bg-slate-900">
             {keys.map((k) => (
-              <th key={k} className="px-3 py-1.5 text-left text-zinc-400 font-semibold whitespace-nowrap">{k}</th>
+              <th key={k} className="px-3 py-1.5 text-left text-slate-400 font-semibold whitespace-nowrap">{k}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i} className="border-t border-zinc-800 hover:bg-zinc-800/50 transition-colors">
+            <tr key={i} className="border-t border-slate-800 hover:bg-slate-800/50 transition-colors">
               {keys.map((k) => (
-                <td key={k} className="px-3 py-1.5 text-zinc-300 break-all max-w-[200px]">{formatValue(row[k])}</td>
+                <td key={k} className="px-3 py-1.5 text-slate-300 break-all max-w-[200px]">{formatValue(row[k])}</td>
               ))}
             </tr>
           ))}
@@ -124,18 +124,18 @@ function TableReport({ tableKey, data }) {
   const label = TABLE_LABELS[tableKey] || tableKey;
 
   const borderClass = data.is_identical
-    ? 'border-emerald-700 bg-emerald-950/30'
-    : 'border-yellow-700 bg-yellow-950/30';
+    ? 'border-primary-700 bg-primary-950/30'
+    : 'border-amber-700 bg-amber-950/30';
 
   return (
     <div className={`border rounded-lg overflow-hidden mb-3 ${borderClass}`}>
       {/* Header */}
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center gap-3 px-4 py-3 bg-zinc-900/60 hover:bg-zinc-800/60 transition-colors text-left"
+        className="w-full flex items-center gap-3 px-4 py-3 bg-slate-900/60 hover:bg-slate-800/60 transition-colors text-left"
       >
-        <span className="text-zinc-200 font-semibold text-sm w-48 shrink-0">{label}</span>
-        <span className="text-zinc-500 text-xs font-mono">
+        <span className="text-slate-200 font-semibold text-sm w-48 shrink-0">{label}</span>
+        <span className="text-slate-500 text-xs font-mono">
           Live: {data.live_count} | Backup: {data.backup_count}
         </span>
         <div className="flex gap-1.5 ml-2">
@@ -149,18 +149,18 @@ function TableReport({ tableKey, data }) {
             </>
           )}
         </div>
-        <span className="ml-auto text-zinc-500">{open ? '▲' : '▼'}</span>
+        <span className="ml-auto text-slate-500">{open ? '▲' : '▼'}</span>
       </button>
 
       {/* Detail */}
       {open && !data.is_identical && (
-        <div className="bg-zinc-950/40">
+        <div className="bg-slate-950/40">
           {/* Tab bar */}
-          <div className="flex border-b border-zinc-700">
+          <div className="flex border-b border-slate-700">
             {data.added_count > 0 && (
               <button
                 onClick={() => setTab('added')}
-                className={`px-4 py-2 text-xs font-semibold transition-colors ${tab === 'added' ? 'text-blue-400 border-b-2 border-blue-400 bg-blue-950/20' : 'text-zinc-500 hover:text-zinc-300'}`}
+                className={`px-4 py-2 text-xs font-semibold transition-colors ${tab === 'added' ? 'text-sky-400 border-b-2 border-sky-400 bg-sky-950/20' : 'text-slate-500 hover:text-slate-300'}`}
               >
                 ＋ Added to DB ({data.added_count})
               </button>
@@ -168,7 +168,7 @@ function TableReport({ tableKey, data }) {
             {data.deleted_count > 0 && (
               <button
                 onClick={() => setTab('deleted')}
-                className={`px-4 py-2 text-xs font-semibold transition-colors ${tab === 'deleted' ? 'text-red-400 border-b-2 border-red-400 bg-red-950/20' : 'text-zinc-500 hover:text-zinc-300'}`}
+                className={`px-4 py-2 text-xs font-semibold transition-colors ${tab === 'deleted' ? 'text-rose-400 border-b-2 border-rose-400 bg-rose-950/20' : 'text-slate-500 hover:text-slate-300'}`}
               >
                 − Deleted from DB ({data.deleted_count})
               </button>
@@ -176,7 +176,7 @@ function TableReport({ tableKey, data }) {
             {data.modified_count > 0 && (
               <button
                 onClick={() => setTab('modified')}
-                className={`px-4 py-2 text-xs font-semibold transition-colors ${tab === 'modified' ? 'text-yellow-400 border-b-2 border-yellow-400 bg-yellow-950/20' : 'text-zinc-500 hover:text-zinc-300'}`}
+                className={`px-4 py-2 text-xs font-semibold transition-colors ${tab === 'modified' ? 'text-amber-400 border-b-2 border-amber-400 bg-amber-950/20' : 'text-slate-500 hover:text-slate-300'}`}
               >
                 ∿ Modified ({data.modified_count})
               </button>
@@ -315,16 +315,16 @@ export default function DevAuditPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
 
       {/* Top bar */}
-      <div className="border-b border-zinc-800 bg-zinc-900/80 sticky top-0 z-20 backdrop-blur">
+      <div className="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-20 backdrop-blur">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
-          <span className="font-bold text-zinc-100 tracking-wide text-sm">DEV AUDIT TOOL</span>
-          <span className="text-zinc-500 text-xs hidden sm:block">— TPQ Database Audit &amp; Comparison</span>
+          <div className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+          <span className="font-bold text-slate-100 tracking-wide text-sm">DEV AUDIT TOOL</span>
+          <span className="text-slate-500 text-xs hidden sm:block">— TPQ Database Audit &amp; Comparison</span>
           {verified && liveStats && (
-            <span className="ml-auto text-xs text-zinc-500 font-mono">
+            <span className="ml-auto text-xs text-slate-500 font-mono">
               {new Date(liveStats.fetched_at).toLocaleString('id-ID')}
             </span>
           )}
@@ -334,30 +334,30 @@ export default function DevAuditPage() {
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
         {/* Warning banner */}
-        <div className="rounded-xl border border-red-800 bg-red-950/40 px-4 py-3 flex items-start gap-3">
+        <div className="rounded-xl border border-rose-800 bg-rose-950/40 px-4 py-3 flex items-start gap-3">
           <span className="text-2xl mt-0.5">⚠️</span>
           <div>
-            <p className="font-bold text-red-300 text-sm">DEVELOPER-ONLY PAGE</p>
-            <p className="text-red-400/80 text-xs mt-0.5">
+            <p className="font-bold text-rose-300 text-sm">DEVELOPER-ONLY PAGE</p>
+            <p className="text-rose-400/80 text-xs mt-0.5">
               This page does <strong>not</strong> appear in the admin menu. Access requires a{' '}
-              <code className="bg-red-900/60 px-1 rounded">DEV_SECRET</code> configured on the server.
+              <code className="bg-rose-900/60 px-1 rounded">DEV_SECRET</code> configured on the server.
               Do not share this URL with regular users.
             </p>
           </div>
         </div>
 
         {/* Auth panel */}
-        <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-5">
-          <h2 className="font-bold text-zinc-200 mb-4 text-base flex items-center gap-2">
+        <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+          <h2 className="font-bold text-slate-200 mb-4 text-base flex items-center gap-2">
             <span>🔐</span> Developer Authentication
           </h2>
           {verified ? (
             <div className="flex items-center gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <p className="text-emerald-300 text-sm font-medium">Authenticated — DB connected</p>
+              <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />
+              <p className="text-primary-300 text-sm font-medium">Authenticated — DB connected</p>
               <button
                 onClick={handleLogout}
-                className="ml-auto text-xs text-zinc-500 hover:text-red-400 transition-colors"
+                className="ml-auto text-xs text-slate-500 hover:text-rose-400 transition-colors"
               >
                 Sign out
               </button>
@@ -365,7 +365,7 @@ export default function DevAuditPage() {
           ) : (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Dev Secret</label>
+                <label className="block text-xs text-slate-400 mb-1">Dev Secret</label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <input
@@ -374,11 +374,11 @@ export default function DevAuditPage() {
                       onChange={(e) => setDevSecret(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
                       placeholder="Enter DEV_SECRET from server .env…"
-                      className="w-full bg-zinc-800 border border-zinc-600 rounded-lg px-3 py-2 text-sm font-mono text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
                     />
                     <button
                       onClick={() => setShowSecret((s) => !s)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 text-xs"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs"
                       tabIndex={-1}
                     >
                       {showSecret ? '🙈' : '👁'}
@@ -387,18 +387,18 @@ export default function DevAuditPage() {
                   <button
                     onClick={handleVerify}
                     disabled={verifying || !devSecret}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors"
+                    className="px-4 py-2 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-700 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors"
                   >
                     {verifying ? 'Verifying…' : 'Verify'}
                   </button>
                 </div>
               </div>
               {authError && (
-                <p className="text-red-400 text-xs bg-red-950/40 border border-red-800 px-3 py-2 rounded-lg">{authError}</p>
+                <p className="text-rose-400 text-xs bg-rose-950/40 border border-rose-800 px-3 py-2 rounded-lg">{authError}</p>
               )}
-              <p className="text-zinc-600 text-xs">
-                Set <code className="bg-zinc-800 px-1 rounded">DEV_SECRET=your_secret_value</code> in the server{' '}
-                <code className="bg-zinc-800 px-1 rounded">.env</code> file.
+              <p className="text-slate-600 text-xs">
+                Set <code className="bg-slate-800 px-1 rounded">DEV_SECRET=your_secret_value</code> in the server{' '}
+                <code className="bg-slate-800 px-1 rounded">.env</code> file.
               </p>
             </div>
           )}
@@ -408,24 +408,24 @@ export default function DevAuditPage() {
           <>
             {/* Live DB stats */}
             {liveStats && (
-              <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-5">
+              <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="font-bold text-zinc-200 text-base flex items-center gap-2">
+                  <h2 className="font-bold text-slate-200 text-base flex items-center gap-2">
                     <span>🗄️</span> Live Database (MySQL)
                   </h2>
                   <button
                     onClick={handleRefreshLive}
                     disabled={verifying}
-                    className="text-xs text-zinc-500 hover:text-blue-400 transition-colors"
+                    className="text-xs text-slate-500 hover:text-sky-400 transition-colors"
                   >
                     {verifying ? '⟳ Loading…' : '⟳ Refresh'}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                   {liveStats.tables.map((key) => (
-                    <div key={key} className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 flex items-center justify-between">
-                      <span className="text-zinc-400 text-xs truncate mr-2">{TABLE_LABELS[key] || key}</span>
-                      <span className="text-blue-300 font-mono text-sm font-bold shrink-0">
+                    <div key={key} className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 flex items-center justify-between">
+                      <span className="text-slate-400 text-xs truncate mr-2">{TABLE_LABELS[key] || key}</span>
+                      <span className="text-sky-300 font-mono text-sm font-bold shrink-0">
                         {liveStats.summary[key] ?? '?'}
                       </span>
                     </div>
@@ -435,18 +435,18 @@ export default function DevAuditPage() {
             )}
 
             {/* Upload backup file */}
-            <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-5">
-              <h2 className="font-bold text-zinc-200 text-base flex items-center gap-2 mb-4">
+            <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+              <h2 className="font-bold text-slate-200 text-base flex items-center gap-2 mb-4">
                 <span>📂</span> Import Backup File
               </h2>
-              <p className="text-zinc-500 text-xs mb-4">
-                Upload the JSON file produced by the admin <strong className="text-zinc-400">Export Database</strong> page.
-                Supported format: plain JSON (<code className="bg-zinc-800 px-1 rounded">.json</code>).
+              <p className="text-slate-500 text-xs mb-4">
+                Upload the JSON file produced by the admin <strong className="text-slate-400">Export Database</strong> page.
+                Supported format: plain JSON (<code className="bg-slate-800 px-1 rounded">.json</code>).
                 Encrypted backups are not supported here.
               </p>
 
               <div
-                className="border-2 border-dashed border-zinc-600 hover:border-blue-500 rounded-xl p-8 text-center cursor-pointer transition-colors group"
+                className="border-2 border-dashed border-slate-600 hover:border-sky-500 rounded-xl p-8 text-center cursor-pointer transition-colors group"
                 onClick={() => fileRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -456,10 +456,10 @@ export default function DevAuditPage() {
                 }}
               >
                 <p className="text-4xl mb-2">📥</p>
-                <p className="text-zinc-400 text-sm group-hover:text-blue-400 transition-colors">
+                <p className="text-slate-400 text-sm group-hover:text-sky-400 transition-colors">
                   Click or drop backup JSON here
                 </p>
-                <p className="text-zinc-600 text-xs mt-1">backup-database-*.json</p>
+                <p className="text-slate-600 text-xs mt-1">backup-database-*.json</p>
                 <input
                   ref={fileRef}
                   type="file"
@@ -470,32 +470,32 @@ export default function DevAuditPage() {
               </div>
 
               {backupFileName && !backupError && (
-                <div className="mt-3 flex items-start gap-3 bg-zinc-800/60 border border-zinc-700 rounded-lg px-4 py-3">
-                  <span className="text-emerald-400 mt-0.5">✓</span>
+                <div className="mt-3 flex items-start gap-3 bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-3">
+                  <span className="text-primary-400 mt-0.5">✓</span>
                   <div className="min-w-0">
-                    <p className="text-zinc-200 text-sm font-medium truncate">{backupFileName}</p>
+                    <p className="text-slate-200 text-sm font-medium truncate">{backupFileName}</p>
                     {backupMeta && (
-                      <div className="text-zinc-500 text-xs mt-0.5 space-y-0.5">
+                      <div className="text-slate-500 text-xs mt-0.5 space-y-0.5">
                         {backupMeta.exported_at && (
-                          <p>Exported at: <span className="text-zinc-400">{new Date(backupMeta.exported_at).toLocaleString('id-ID')}</span></p>
+                          <p>Exported at: <span className="text-slate-400">{new Date(backupMeta.exported_at).toLocaleString('id-ID')}</span></p>
                         )}
                         {backupMeta.exported_by && (
-                          <p>Exported by: <span className="text-zinc-400">{backupMeta.exported_by}</span></p>
+                          <p>Exported by: <span className="text-slate-400">{backupMeta.exported_by}</span></p>
                         )}
                         {backupData && (
-                          <p>Tables found: <span className="text-zinc-400">{Object.keys(backupData).join(', ')}</span></p>
+                          <p>Tables found: <span className="text-slate-400">{Object.keys(backupData).join(', ')}</span></p>
                         )}
                       </div>
                     )}
                   </div>
                   <button
                     onClick={handleClearFile}
-                    className="ml-auto text-zinc-600 hover:text-red-400 transition-colors text-sm shrink-0"
+                    className="ml-auto text-slate-600 hover:text-rose-400 transition-colors text-sm shrink-0"
                   >✕</button>
                 </div>
               )}
               {backupError && (
-                <p className="mt-3 text-red-400 text-xs bg-red-950/40 border border-red-800 px-3 py-2 rounded-lg">❌ {backupError}</p>
+                <p className="mt-3 text-rose-400 text-xs bg-rose-950/40 border border-rose-800 px-3 py-2 rounded-lg">❌ {backupError}</p>
               )}
             </div>
 
@@ -504,7 +504,7 @@ export default function DevAuditPage() {
               <button
                 onClick={handleCompare}
                 disabled={comparing || !backupData}
-                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white font-bold text-sm rounded-lg transition-colors flex items-center gap-2"
+                className="px-6 py-2.5 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-700 disabled:cursor-not-allowed text-white font-bold text-sm rounded-lg transition-colors flex items-center gap-2"
               >
                 {comparing ? (
                   <>
@@ -516,65 +516,65 @@ export default function DevAuditPage() {
                 )}
               </button>
               {backupData && !comparing && (
-                <p className="text-zinc-500 text-xs">
+                <p className="text-slate-500 text-xs">
                   Will compare {Object.keys(backupData).length} table(s) against live DB.
                 </p>
               )}
             </div>
 
             {compareError && (
-              <p className="text-red-400 text-xs bg-red-950/40 border border-red-800 px-3 py-2 rounded-lg">❌ {compareError}</p>
+              <p className="text-rose-400 text-xs bg-rose-950/40 border border-rose-800 px-3 py-2 rounded-lg">❌ {compareError}</p>
             )}
 
             {/* Audit report */}
             {report && (
               <div className="space-y-4">
                 {/* Summary cards */}
-                <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-5">
-                  <h2 className="font-bold text-zinc-200 text-base flex items-center gap-2 mb-4">
+                <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+                  <h2 className="font-bold text-slate-200 text-base flex items-center gap-2 mb-4">
                     <span>📊</span> Audit Summary
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                    <div className={`rounded-lg border p-3 text-center ${report.is_identical ? 'border-emerald-700 bg-emerald-950/40' : 'border-zinc-700 bg-zinc-800'}`}>
-                      <p className="text-2xl font-bold font-mono text-emerald-400">
+                    <div className={`rounded-lg border p-3 text-center ${report.is_identical ? 'border-primary-700 bg-primary-950/40' : 'border-slate-700 bg-slate-800'}`}>
+                      <p className="text-2xl font-bold font-mono text-primary-400">
                         {report.is_identical ? '✓' : '✗'}
                       </p>
-                      <p className="text-zinc-400 text-xs mt-1">{report.is_identical ? 'Identical' : 'Differences found'}</p>
+                      <p className="text-slate-400 text-xs mt-1">{report.is_identical ? 'Identical' : 'Differences found'}</p>
                     </div>
-                    <div className="rounded-lg border border-blue-800 bg-blue-950/30 p-3 text-center">
-                      <p className="text-2xl font-bold font-mono text-blue-400">+{report.summary.total_added}</p>
-                      <p className="text-zinc-400 text-xs mt-1">Records Added (in DB)</p>
+                    <div className="rounded-lg border border-sky-800 bg-sky-950/30 p-3 text-center">
+                      <p className="text-2xl font-bold font-mono text-sky-400">+{report.summary.total_added}</p>
+                      <p className="text-slate-400 text-xs mt-1">Records Added (in DB)</p>
                     </div>
-                    <div className="rounded-lg border border-red-800 bg-red-950/30 p-3 text-center">
-                      <p className="text-2xl font-bold font-mono text-red-400">-{report.summary.total_deleted}</p>
-                      <p className="text-zinc-400 text-xs mt-1">Records Deleted</p>
+                    <div className="rounded-lg border border-rose-800 bg-rose-950/30 p-3 text-center">
+                      <p className="text-2xl font-bold font-mono text-rose-400">-{report.summary.total_deleted}</p>
+                      <p className="text-slate-400 text-xs mt-1">Records Deleted</p>
                     </div>
-                    <div className="rounded-lg border border-yellow-800 bg-yellow-950/30 p-3 text-center">
-                      <p className="text-2xl font-bold font-mono text-yellow-400">~{report.summary.total_modified}</p>
-                      <p className="text-zinc-400 text-xs mt-1">Records Modified</p>
+                    <div className="rounded-lg border border-amber-800 bg-amber-950/30 p-3 text-center">
+                      <p className="text-2xl font-bold font-mono text-amber-400">~{report.summary.total_modified}</p>
+                      <p className="text-slate-400 text-xs mt-1">Records Modified</p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-3 text-xs text-zinc-500">
-                    <span>Audit time: <span className="text-zinc-400">{new Date(report.compared_at).toLocaleString('id-ID')}</span></span>
+                  <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+                    <span>Audit time: <span className="text-slate-400">{new Date(report.compared_at).toLocaleString('id-ID')}</span></span>
                     {report.backup_meta?.exported_at && (
-                      <span>Backup from: <span className="text-zinc-400">{new Date(report.backup_meta.exported_at).toLocaleString('id-ID')}</span></span>
+                      <span>Backup from: <span className="text-slate-400">{new Date(report.backup_meta.exported_at).toLocaleString('id-ID')}</span></span>
                     )}
                     {report.backup_meta?.exported_by && (
-                      <span>Exported by: <span className="text-zinc-400">{report.backup_meta.exported_by}</span></span>
+                      <span>Exported by: <span className="text-slate-400">{report.backup_meta.exported_by}</span></span>
                     )}
-                    <span>Tables audited: <span className="text-zinc-400">{report.tables_audited?.join(', ')}</span></span>
+                    <span>Tables audited: <span className="text-slate-400">{report.tables_audited?.join(', ')}</span></span>
                   </div>
                 </div>
 
                 {/* Per-table detail */}
-                <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-5">
-                  <h2 className="font-bold text-zinc-200 text-base flex items-center gap-2 mb-4">
+                <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+                  <h2 className="font-bold text-slate-200 text-base flex items-center gap-2 mb-4">
                     <span>📋</span> Per-Table Detail
                   </h2>
-                  <p className="text-zinc-500 text-xs mb-4">
-                    Colour key: <span className="text-blue-400">■ New in DB</span>&nbsp;&nbsp;
-                    <span className="text-red-400">■ Deleted from DB</span>&nbsp;&nbsp;
-                    <span className="text-yellow-400">■ Modified in DB</span>
+                  <p className="text-slate-500 text-xs mb-4">
+                    Colour key: <span className="text-sky-400">■ New in DB</span>&nbsp;&nbsp;
+                    <span className="text-rose-400">■ Deleted from DB</span>&nbsp;&nbsp;
+                    <span className="text-amber-400">■ Modified in DB</span>
                     {' '}— all relative to the backup snapshot.
                   </p>
                   {Object.entries(report.report)
@@ -593,7 +593,7 @@ export default function DevAuditPage() {
         )}
 
         {/* Footer */}
-        <div className="text-center text-zinc-700 text-xs py-4 border-t border-zinc-800">
+        <div className="text-center text-slate-700 text-xs py-4 border-t border-slate-800">
           TPQ Futuhil Hidayah Wal Hikmah — Dev Audit Tool
           &nbsp;·&nbsp; This page is not indexed or shown in the admin menu.
         </div>

@@ -148,19 +148,21 @@ function SantriForm() {
   if (currentUser?.jabatan === 'Pengajar' && !isEdit) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/santri" className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">Akses Terbatas</h1>
-            <p className="text-gray-500 text-sm">Pengajar hanya dapat mengubah jilid santri yang sudah terdaftar.</p>
+        <div className="page-header">
+          <div className="flex items-center gap-3">
+            <Link href="/admin/santri" className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
+              <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </Link>
+            <div>
+              <h1 className="page-title">Akses Terbatas</h1>
+              <p className="page-subtitle">Pengajar hanya dapat mengubah jilid santri yang sudah terdaftar.</p>
+            </div>
           </div>
         </div>
         <div className="card max-w-xl">
-          <p className="text-sm text-gray-600">Silakan buka data santri, lalu pilih santri yang ingin diperbarui jilidnya.</p>
+          <p className="text-sm text-slate-600">Silakan buka data santri, lalu pilih santri yang ingin diperbarui jilidnya.</p>
         </div>
       </div>
     );
@@ -171,20 +173,22 @@ function SantriForm() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link href="/admin/santri" className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-          <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">{isEdit ? 'Edit Data Santri' : 'Pendaftaran Santri Baru'}</h1>
-          <p className="text-gray-500 text-sm">{isEdit ? 'Perbarui data santri yang sudah terdaftar' : 'Isi data lengkap untuk mendaftarkan santri baru'}</p>
+      <div className="page-header">
+        <div className="flex items-center gap-3">
+          <Link href="/admin/santri" className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
+            <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </Link>
+          <div>
+            <h1 className="page-title">{isEdit ? 'Edit Data Santri' : 'Pendaftaran Santri Baru'}</h1>
+            <p className="page-subtitle">{isEdit ? 'Perbarui data santri yang sudah terdaftar' : 'Isi data lengkap untuk mendaftarkan santri baru'}</p>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-start gap-2">
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm flex items-start gap-2">
           <svg className="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -193,7 +197,7 @@ function SantriForm() {
       )}
 
       {isPengajarEditOnly && (
-        <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm">
+        <div className="p-3 bg-sky-50 border border-sky-200 rounded-lg text-sky-700 text-sm">
           Mode Pengajar: hanya kolom <strong>Jilid / Kelas</strong> yang dapat diubah.
         </div>
       )}
@@ -203,8 +207,8 @@ function SantriForm() {
 
           {/* === Identitas Santri === */}
           <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Identitas Santri</p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <p className="text-sm font-semibold text-slate-900 mb-3">Identitas Santri</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="no_absen" className="input-label">No. Absen</label>
                 <input
@@ -220,10 +224,10 @@ function SantriForm() {
                   disabled={isPengajarEditOnly}
                 />
               </div>
-              <div className="md:col-span-2">
+              <div>
                 <label htmlFor="nik" className="input-label">
-                  NIK <span className="text-red-500">*</span>
-                  {isEdit && <span className="ml-1 text-xs text-gray-400">(tidak dapat diubah)</span>}
+                  NIK <span className="text-rose-500">*</span>
+                  {isEdit && <span className="ml-1 text-xs text-slate-400">(tidak dapat diubah)</span>}
                 </label>
                 <input
                   id="nik"
@@ -231,7 +235,7 @@ function SantriForm() {
                   name="nik"
                   value={formData.nik}
                   onChange={handleChange}
-                  className={`input-field ${isEdit ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                  className={`input-field ${isEdit ? 'bg-slate-50 text-slate-500 cursor-not-allowed' : ''}`}
                   placeholder="16 digit NIK"
                   maxLength={16}
                   pattern="[0-9]{16}"
@@ -245,7 +249,7 @@ function SantriForm() {
 
           <div>
             <label htmlFor="nama_lengkap" className="input-label">
-              Nama Lengkap <span className="text-red-500">*</span>
+              Nama Lengkap <span className="text-rose-500">*</span>
             </label>
             <input
               id="nama_lengkap"
@@ -260,10 +264,10 @@ function SantriForm() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="jenis_kelamin" className="input-label">
-                Jenis Kelamin <span className="text-red-500">*</span>
+                Jenis Kelamin <span className="text-rose-500">*</span>
               </label>
               <select id="jenis_kelamin" name="jenis_kelamin" value={formData.jenis_kelamin} onChange={handleChange} className="input-field" required disabled={isPengajarEditOnly}>
                 <option value="">Pilih jenis kelamin</option>
@@ -276,7 +280,7 @@ function SantriForm() {
                 {JILID_OPTIONS.map(j => <option key={j} value={j}>{j}</option>)}
               </select>
             </div>
-            <div className="md:col-span-2">
+            <div className="sm:col-span-2">
               <label htmlFor="tgl_mendaftar" className="input-label">Tanggal Mendaftar</label>
               <input id="tgl_mendaftar" type="date" name="tgl_mendaftar" value={formData.tgl_mendaftar} onChange={handleChange} className="input-field" disabled={isPengajarEditOnly} />
             </div>
@@ -289,8 +293,8 @@ function SantriForm() {
 
           {/* === Data Wali === */}
           <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3 pt-2 border-t border-gray-100">Data Wali</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <p className="text-sm font-semibold text-slate-900 mb-3 pt-2 border-t border-slate-100">Data Wali</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="nama_wali" className="input-label">Nama Wali</label>
                 <input id="nama_wali" type="text" name="nama_wali" value={formData.nama_wali} onChange={handleChange} className="input-field" placeholder="Nama orang tua / wali" disabled={isPengajarEditOnly} />
@@ -301,18 +305,18 @@ function SantriForm() {
               </div>
             </div>
             <div className="mt-4">
-              <label htmlFor="email_wali" className="input-label">Email Wali <span className="text-xs text-gray-400">(opsional)</span></label>
+              <label htmlFor="email_wali" className="input-label">Email Wali <span className="text-xs text-slate-400">(opsional)</span></label>
               <input id="email_wali" type="email" name="email_wali" value={formData.email_wali} onChange={handleChange} className="input-field" placeholder="email.wali@contoh.com" disabled={isPengajarEditOnly} />
             </div>
           </div>
 
           {/* === Status Subsidi === */}
           <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3 pt-2 border-t border-gray-100">Status Subsidi</p>
-            <label className={`inline-flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all w-full ${formData.is_subsidi ? 'bg-blue-50 border-blue-300' : 'bg-gray-50 border-gray-200 hover:border-gray-300'}`}>
-              <input type="checkbox" name="is_subsidi" checked={!!formData.is_subsidi} onChange={handleChange} className="w-4 h-4 accent-blue-600" disabled={isPengajarEditOnly} />
+            <p className="text-sm font-semibold text-slate-900 mb-3 pt-2 border-t border-slate-100">Status Subsidi</p>
+            <label className={`inline-flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all w-full ${formData.is_subsidi ? 'bg-sky-50 border-sky-300' : 'bg-slate-50 border-slate-200 hover:border-slate-300'}`}>
+              <input type="checkbox" name="is_subsidi" checked={!!formData.is_subsidi} onChange={handleChange} className="checkbox-payment" disabled={isPengajarEditOnly} />
               <div>
-                <p className={`inline-flex items-center gap-1.5 text-sm font-semibold ${formData.is_subsidi ? 'text-blue-800' : 'text-gray-700'}`}>
+                <p className={`inline-flex items-center gap-1.5 text-sm font-semibold ${formData.is_subsidi ? 'text-sky-800' : 'text-slate-700'}`}>
                   {formData.is_subsidi ? (
                     <>
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" /></svg>
@@ -325,7 +329,7 @@ function SantriForm() {
                     </>
                   )}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">{formData.is_subsidi ? 'Mendapat tarif SPP bersubsidi' : 'Centang untuk mengaktifkan subsidi SPP'}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{formData.is_subsidi ? 'Mendapat tarif SPP bersubsidi' : 'Centang untuk mengaktifkan subsidi SPP'}</p>
               </div>
             </label>
           </div>
@@ -365,8 +369,8 @@ function SantriForm() {
       {showPinModal && (
         <div className="modal-backdrop">
           <div className="modal-panel max-w-sm">
-            <h3 className="text-lg font-semibold text-gray-800 mb-1">Verifikasi PIN</h3>
-            <p className="text-sm text-gray-500 mb-4">
+            <h3 className="text-lg font-semibold text-slate-900 mb-1">Verifikasi PIN</h3>
+            <p className="text-sm text-slate-500 mb-4">
               {isEdit ? 'Masukkan PIN untuk menyimpan perubahan data santri.' : 'Masukkan PIN untuk mendaftarkan santri baru.'}
             </p>
             <div className="mb-4">
@@ -415,7 +419,7 @@ export default function TambahSantriPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center h-64">
-        <svg className="animate-spin h-10 w-10 text-green-600" viewBox="0 0 24 24">
+        <svg className="animate-spin h-10 w-10 text-primary-600" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>

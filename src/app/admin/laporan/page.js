@@ -362,26 +362,28 @@ export default function LaporanPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Laporan & Export</h1>
-        <p className="text-gray-500">Ekspor data ke PDF atau Excel</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Laporan & Export</h1>
+          <p className="page-subtitle">Ekspor data ke PDF atau Excel</p>
+        </div>
       </div>
 
       {isPengajar && (
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-800 text-sm">
+        <div className="p-4 bg-sky-50 border border-sky-200 rounded-lg text-sky-800 text-sm">
           Mode Pengajar aktif. Halaman ini hanya menampilkan dan mengekspor data <strong>Buku Prestasi Santri</strong>.
         </div>
       )}
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700">
           {error}
           <button onClick={() => setError('')} className="ml-2 shrink-0" title="Tutup"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
         </div>
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700">
           {success}
           <button onClick={() => setSuccess('')} className="ml-2 shrink-0" title="Tutup"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
         </div>
@@ -390,11 +392,11 @@ export default function LaporanPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Form Export */}
         <div className="card">
-          <h3 className="font-semibold text-gray-800 mb-4">Pengaturan Export</h3>
+          <h3 className="font-semibold text-slate-900 mb-4">Pengaturan Export</h3>
           <form onSubmit={handleExport} className="space-y-4">
             <div>
               <label className="input-label">
-                Jenis Laporan <span className="text-red-500">*</span>
+                Jenis Laporan <span className="text-rose-500">*</span>
               </label>
               <select
                 value={filter.tipe}
@@ -408,7 +410,7 @@ export default function LaporanPage() {
                   </option>
                 ))}
               </select>
-              <p className="help-text flex items-center gap-1.5 text-green-700">
+              <p className="help-text flex items-center gap-1.5 text-primary-700">
                 <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -419,7 +421,7 @@ export default function LaporanPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="input-label">
-                  Tahun <span className="text-red-500">*</span>
+                  Tahun <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={filter.tahun}
@@ -484,8 +486,8 @@ export default function LaporanPage() {
                       onClick={() => setFilter({ ...filter, filter_kategori: opt.value, filter_jilid: '' })}
                       className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors inline-flex items-center gap-1 ${
                         filter.filter_kategori === opt.value
-                          ? 'bg-green-600 text-white border-green-600'
-                          : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                          ? 'bg-primary-600 text-white border-primary-600'
+                          : 'bg-white text-slate-600 border-slate-300 hover:border-primary-400'
                       }`}
                     >
                       {filter.filter_kategori === opt.value && (
@@ -529,7 +531,7 @@ export default function LaporanPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
-                    type="checkbox" className="w-4 h-4 accent-green-600"
+                    type="checkbox" className="w-4 h-4 accent-primary-600"
                     checked={filter.include_nik}
                     onChange={(e) => setFilter({ ...filter, include_nik: e.target.checked })}
                   />
@@ -537,7 +539,7 @@ export default function LaporanPage() {
                 </label>
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
-                    type="checkbox" className="w-4 h-4 accent-green-600"
+                    type="checkbox" className="w-4 h-4 accent-primary-600"
                     checked={filter.include_email}
                     onChange={(e) => setFilter({ ...filter, include_email: e.target.checked })}
                   />
@@ -545,7 +547,7 @@ export default function LaporanPage() {
                 </label>
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
-                    type="checkbox" className="w-4 h-4 accent-green-600"
+                    type="checkbox" className="w-4 h-4 accent-primary-600"
                     checked={filter.include_phone}
                     onChange={(e) => setFilter({ ...filter, include_phone: e.target.checked })}
                   />
@@ -557,7 +559,7 @@ export default function LaporanPage() {
 
             <div>
               <label className="input-label">
-                Format Export <span className="text-red-500">*</span>
+                Format Export <span className="text-rose-500">*</span>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -566,17 +568,17 @@ export default function LaporanPage() {
                   disabled={loading}
                   className={`p-4 rounded-lg border-2 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     filter.format === 'pdf'
-                      ? 'border-green-500 bg-green-50'
-                      : 'border-gray-200 hover:border-green-300'
+                      ? 'border-primary-500 bg-primary-50'
+                      : 'border-slate-200 hover:border-primary-300'
                   }`}
                 >
-                  <svg className="w-12 h-12 mx-auto mb-2 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-12 h-12 mx-auto mb-2 text-rose-600" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM8 13h8v2H8v-2zm0 4h5v2H8v-2z"/>
                   </svg>
-                  <p className="font-semibold text-gray-800">PDF</p>
-                  <p className="text-xs text-gray-600">Portable Document</p>
+                  <p className="font-semibold text-slate-900">PDF</p>
+                  <p className="text-xs text-slate-600">Portable Document</p>
                   {filter.format === 'pdf' && (
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-green-700">
+                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-primary-700">
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
@@ -591,17 +593,17 @@ export default function LaporanPage() {
                   disabled={loading}
                   className={`p-4 rounded-lg border-2 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     filter.format === 'excel'
-                      ? 'border-green-500 bg-green-50'
-                      : 'border-gray-200 hover:border-green-300'
+                      ? 'border-primary-500 bg-primary-50'
+                      : 'border-slate-200 hover:border-primary-300'
                   }`}
                 >
-                  <svg className="w-12 h-12 mx-auto mb-2 text-green-600" fill="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-12 h-12 mx-auto mb-2 text-primary-600" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8.5 13.5l1.5 3 1.5-3h1.5L11 17l2 3.5h-1.5L10 17l-1.5 3.5H7L9 17l-2-3.5h1.5zM14 9V4l5 5h-5z"/>
                   </svg>
-                  <p className="font-semibold text-gray-800">Excel</p>
-                  <p className="text-xs text-gray-600">Spreadsheet (.xlsx)</p>
+                  <p className="font-semibold text-slate-900">Excel</p>
+                  <p className="text-xs text-slate-600">Spreadsheet (.xlsx)</p>
                   {filter.format === 'excel' && (
-                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-green-700">
+                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-primary-700">
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
@@ -615,7 +617,7 @@ export default function LaporanPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn btn-primary w-full"
+              className="btn-primary w-full"
             >
               {loading ? (
                 <span className="flex items-center justify-center">
@@ -635,20 +637,20 @@ export default function LaporanPage() {
         {/* Info Laporan */}
         <div className="space-y-4">
           <div className="card">
-            <h3 className="font-semibold text-gray-800 mb-3">Deskripsi Laporan</h3>
+            <h3 className="font-semibold text-slate-900 mb-3">Deskripsi Laporan</h3>
             <div className="space-y-3">
               {!isPengajar && (
                 <>
-              <div className="p-3 bg-blue-50 rounded-lg">
-                <p className="text-sm font-medium text-blue-900">Data Santri</p>
-                <p className="text-xs text-blue-700 mt-1">
+              <div className="p-3 bg-sky-50 rounded-lg">
+                <p className="text-sm font-medium text-sky-900">Data Santri</p>
+                <p className="text-xs text-sky-700 mt-1">
                   Daftar lengkap semua santri aktif dengan informasi lengkap
                 </p>
               </div>
 
-              <div className="p-3 bg-green-50 rounded-lg">
-                <p className="text-sm font-medium text-green-900">Laporan Pembayaran SPP</p>
-                <p className="text-xs text-green-700 mt-1">
+              <div className="p-3 bg-primary-50 rounded-lg">
+                <p className="text-sm font-medium text-primary-900">Laporan Pembayaran SPP</p>
+                <p className="text-xs text-primary-700 mt-1">
                   Riwayat pembayaran SPP per periode dengan detail transaksi
                 </p>
               </div>
@@ -660,51 +662,51 @@ export default function LaporanPage() {
                 </p>
               </div>
 
-              <div className="p-3 bg-yellow-50 rounded-lg">
-                <p className="text-sm font-medium text-yellow-900">Laporan Infak/Sedekah</p>
-                <p className="text-xs text-yellow-700 mt-1">
+              <div className="p-3 bg-amber-50 rounded-lg">
+                <p className="text-sm font-medium text-amber-900">Laporan Infak/Sedekah</p>
+                <p className="text-xs text-amber-700 mt-1">
                   Daftar semua infak dan sedekah yang diterima
                 </p>
               </div>
 
-              <div className="p-3 bg-red-50 rounded-lg">
-                <p className="text-sm font-medium text-red-900">Laporan Pengeluaran</p>
-                <p className="text-xs text-red-700 mt-1">
+              <div className="p-3 bg-rose-50 rounded-lg">
+                <p className="text-sm font-medium text-rose-900">Laporan Pengeluaran</p>
+                <p className="text-xs text-rose-700 mt-1">
                   Rincian semua pengeluaran berdasarkan kategori
                 </p>
               </div>
 
-              <div className="p-3 bg-gray-50 rounded-lg">
-                <p className="text-sm font-medium text-gray-900">Jurnal Kas</p>
-                <p className="text-xs text-gray-700 mt-1">
+              <div className="p-3 bg-slate-50 rounded-lg">
+                <p className="text-sm font-medium text-slate-900">Jurnal Kas</p>
+                <p className="text-xs text-slate-700 mt-1">
                   Catatan lengkap semua transaksi masuk dan keluar dengan saldo berjalan
                 </p>
               </div>
                 </>
               )}
 
-              <div className="p-3 bg-emerald-50 rounded-lg">
-                <p className="text-sm font-medium text-emerald-900">Buku Prestasi Santri</p>
-                <p className="text-xs text-emerald-700 mt-1">
+              <div className="p-3 bg-primary-50 rounded-lg">
+                <p className="text-sm font-medium text-primary-900">Buku Prestasi Santri</p>
+                <p className="text-xs text-primary-700 mt-1">
                   Rekap Surat Pendek, Doa Harian, dan Halaman Buku Prestasi Jilid santri.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="card bg-gradient-to-br from-green-50 to-blue-50">
-            <h3 className="font-semibold text-gray-800 mb-2">Tips Export</h3>
-            <ul className="text-sm text-gray-700 space-y-2">
+          <div className="card bg-gradient-to-br from-primary-50 to-sky-50">
+            <h3 className="font-semibold text-slate-900 mb-2">Tips Export</h3>
+            <ul className="text-sm text-slate-700 space-y-2">
               <li className="flex items-start gap-2">
-                <span className="text-green-600">&#9679;</span>
+                <span className="text-primary-600">&#9679;</span>
                 <span>Gunakan PDF untuk laporan yang akan dicetak</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-green-600">&#9679;</span>
+                <span className="text-primary-600">&#9679;</span>
                 <span>Gunakan Excel untuk analisis data lebih lanjut</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-green-600">&#9679;</span>
+                <span className="text-primary-600">&#9679;</span>
                 <span>Filter berdasarkan bulan untuk laporan yang lebih spesifik</span>
               </li>
               <li className="pt-2">
@@ -725,17 +727,17 @@ export default function LaporanPage() {
       {/* Pratinjau struktur laporan */}
       <div className="card animate-fade-in">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="font-semibold text-gray-800">Pratinjau Laporan</h3>
-          <p className="text-xs text-gray-500">
+          <h3 className="font-semibold text-slate-900">Pratinjau Laporan</h3>
+          <p className="text-xs text-slate-500">
             {tipeLaporan.find(t => t.value === previewTipe)?.label || '-'} • Tahun {filter.tahun}{filter.bulan ? ` • ${namaBulan[parseInt(filter.bulan) - 1]}` : ''}
           </p>
         </div>
         <div className="table-container">
           <table className="w-full text-sm">
             <thead>
-              <tr className="table-header">
+              <tr>
                 {previewHeaders.map(h => (
-                  <th key={h.key} className={`table-cell whitespace-nowrap ${h.format === 'currency' ? 'text-right' : 'text-left'}`}>
+                  <th key={h.key} className={`table-header table-cell whitespace-nowrap ${h.format === 'currency' ? 'text-right' : 'text-left'}`}>
                     {h.label}
                   </th>
                 ))}
@@ -745,11 +747,13 @@ export default function LaporanPage() {
               <tr>
                 <td colSpan={previewHeaders.length} className="p-0">
                   <div className="empty-state">
-                    <svg className="w-10 h-10 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <p className="mt-2 text-sm font-medium text-gray-500">Tidak ada data untuk filter ini</p>
-                    <p className="mt-1 text-xs text-gray-400">Ubah tahun, bulan, atau jenis laporan bila hasil export kosong</p>
+                    <div className="empty-state-icon">
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                    </div>
+                    <p className="text-sm font-medium text-slate-600">Tidak ada data untuk filter ini</p>
+                    <p className="text-xs text-slate-400 mt-1">Ubah tahun, bulan, atau jenis laporan bila hasil export kosong</p>
                   </div>
                 </td>
               </tr>

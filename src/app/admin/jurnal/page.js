@@ -207,7 +207,7 @@ export default function JurnalPage() {
   if (checkingAccess) {
     return (
       <div className="flex items-center justify-center h-64">
-        <svg className="animate-spin h-10 w-10 text-green-600" viewBox="0 0 24 24">
+        <svg className="animate-spin h-10 w-10 text-primary-600" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>
@@ -218,24 +218,26 @@ export default function JurnalPage() {
   if (!currentUser || currentUser.jabatan !== 'Developer') {
     return (
       <div className="text-center py-12">
-        <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-16 h-16 text-slate-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
-        <h2 className="text-xl font-semibold text-gray-700">Akses Terbatas</h2>
-        <p className="text-gray-500 mt-2">Halaman Jurnal Kas hanya dapat diakses oleh Developer</p>
+        <h2 className="text-xl font-semibold text-slate-700">Akses Terbatas</h2>
+        <p className="text-slate-500 mt-2">Halaman Jurnal Kas hanya dapat diakses oleh Developer</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Jurnal Kas</h1>
-        <p className="text-gray-500">Catatan seluruh transaksi keuangan</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Jurnal Kas</h1>
+          <p className="page-subtitle">Catatan seluruh transaksi keuangan</p>
+        </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700">
           {error}
         </div>
       )}
@@ -244,30 +246,30 @@ export default function JurnalPage() {
       <div className="card">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-              <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="icon-tile bg-primary-100 text-primary-600">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 10h16M4 10l1.5-4.5A2 2 0 017.4 4h9.2a2 2 0 011.9 1.5L20 10M4 10v8a2 2 0 002 2h12a2 2 0 002-2v-8M8 14h.01M16 14h.01" />
               </svg>
             </div>
             <div>
-              <h3 className="font-semibold text-gray-800">Saldo Awal Pembukuan</h3>
+              <h3 className="font-semibold text-slate-900">Saldo Awal Pembukuan</h3>
               {saldoAwalPembukuan === null ? (
-                <p className="text-sm text-gray-400 mt-1">Memuat data saldo awal...</p>
+                <p className="text-sm text-slate-400 mt-1">Memuat data saldo awal...</p>
               ) : saldoAwalPembukuan.ada ? (
                 <>
-                  <p className="text-2xl font-bold text-gray-800 mt-1">{formatCurrency(saldoAwalPembukuan.nominal_aktif)}</p>
-                  <p className="text-sm text-gray-500">per tanggal {saldoAwalPembukuan.tgl ? formatTanggal(saldoAwalPembukuan.tgl) : '-'}</p>
+                  <p className="stat-value">{formatCurrency(saldoAwalPembukuan.nominal_aktif)}</p>
+                  <p className="text-sm text-slate-500">per tanggal {saldoAwalPembukuan.tgl ? formatTanggal(saldoAwalPembukuan.tgl) : '-'}</p>
                   {saldoAwalPembukuan.keterangan && (
-                    <p className="text-sm text-gray-600 mt-1">{saldoAwalPembukuan.keterangan}</p>
+                    <p className="text-sm text-slate-600 mt-1">{saldoAwalPembukuan.keterangan}</p>
                   )}
                   {saldoAwalPembukuan.riwayat?.length > 1 && (
-                    <span className="inline-flex items-center mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800" title="Riwayat perubahan tetap tercatat sebagai entri jurnal (ORIGINAL + REVERSAL)">
+                    <span className="badge badge-warning mt-2" title="Riwayat perubahan tetap tercatat sebagai entri jurnal (ORIGINAL + REVERSAL)">
                       {saldoAwalPembukuan.riwayat.length} entri riwayat
                     </span>
                   )}
                 </>
               ) : (
-                <p className="text-sm text-gray-600 mt-1 max-w-xl">
+                <p className="text-sm text-slate-600 mt-1 max-w-xl">
                   TPQ yang sudah berdiri lama dapat membuka pembukuan dari saldo kas awal pada tanggal tertentu — tanpa harus memasukkan seluruh riwayat transaksi.
                 </p>
               )}
@@ -279,7 +281,7 @@ export default function JurnalPage() {
                 <button
                   type="button"
                   onClick={bukaModalSaldoAwal}
-                  className="btn btn-secondary inline-flex items-center gap-2"
+                  className="btn-secondary"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -290,7 +292,7 @@ export default function JurnalPage() {
                 <button
                   type="button"
                   onClick={bukaModalSaldoAwal}
-                  className="btn btn-primary inline-flex items-center gap-2"
+                  className="btn-primary"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V12m0 0v6m0-6h6m-6 0H6" />
@@ -305,7 +307,7 @@ export default function JurnalPage() {
 
       {/* Filter */}
       <div className="card">
-        <h3 className="font-semibold text-gray-800 mb-3">Filter Data</h3>
+        <h3 className="font-semibold text-slate-900 mb-3">Filter Data</h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label className="input-label">Tahun</label>
@@ -350,7 +352,7 @@ export default function JurnalPage() {
           <div className="flex items-end gap-2">
             <button
               onClick={() => setFilter({ jenis: '', bulan: '', tahun: new Date().getFullYear() })}
-              className="btn btn-secondary flex-1"
+              className="btn-secondary flex-1"
             >
               Reset Filter
             </button>
@@ -359,7 +361,7 @@ export default function JurnalPage() {
               onClick={fetchJurnal}
               aria-label="Muat ulang"
               title="Muat ulang"
-              className="btn btn-secondary inline-flex items-center justify-center flex-shrink-0 px-3"
+              className="btn-secondary flex-shrink-0 px-3"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -372,9 +374,9 @@ export default function JurnalPage() {
       {/* Tabel Jurnal */}
       <div className="card animate-fade-in">
         <div className="mb-4">
-          <h3 className="font-semibold text-gray-800">Transaksi Jurnal Kas</h3>
+          <h3 className="font-semibold text-slate-900">Transaksi Jurnal Kas</h3>
           {saldoAwal !== null && (
-            <p className="text-sm text-gray-500 mb-4">Saldo Awal Periode: <span className="font-semibold text-gray-800">{formatCurrency(saldoAwal)}</span></p>
+            <p className="text-sm text-slate-500 mb-4">Saldo Awal Periode: <span className="font-semibold text-slate-900">{formatCurrency(saldoAwal)}</span></p>
           )}
         </div>
         
@@ -382,18 +384,18 @@ export default function JurnalPage() {
           <SkeletonTable rows={8} cols={8} />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="table-container">
               <table className="w-full">
                 <thead>
-                  <tr className="table-header">
-                    <th className="px-4 py-3 text-left">Tanggal Transaksi</th>
-                    <th className="px-4 py-3 text-center">Jenis</th>
-                    <th className="px-4 py-3 text-left">Sumber Transaksi</th>
-                    <th className="px-4 py-3 text-left">Keterangan</th>
-                    <th className="px-4 py-3 text-right">Masuk</th>
-                    <th className="px-4 py-3 text-right">Keluar</th>
-                    <th className="px-4 py-3 text-right">Saldo</th>
-                    <th className="px-4 py-3 text-left">Admin</th>
+                  <tr>
+                    <th className="table-header table-cell text-left">Tanggal Transaksi</th>
+                    <th className="table-header table-cell text-center">Jenis</th>
+                    <th className="table-header table-cell text-left">Sumber Transaksi</th>
+                    <th className="table-header table-cell text-left">Keterangan</th>
+                    <th className="table-header table-cell text-right">Masuk</th>
+                    <th className="table-header table-cell text-right">Keluar</th>
+                    <th className="table-header table-cell text-right">Saldo</th>
+                    <th className="table-header table-cell text-left">Admin</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -401,61 +403,63 @@ export default function JurnalPage() {
                     <tr>
                       <td colSpan="8" className="py-10">
                         <div className="empty-state">
-                          <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9zm3.75 11.625a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm1.5 3.75L21 21" />
-                          </svg>
-                          <p className="mt-3 text-sm font-medium text-gray-600">Belum ada data jurnal kas</p>
-                          <p className="mt-1 text-xs text-gray-400">Coba ubah filter tahun atau bulan</p>
+                          <div className="empty-state-icon">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9zm3.75 11.625a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm1.5 3.75L21 21" />
+                            </svg>
+                          </div>
+                          <p className="text-sm font-medium text-slate-600">Belum ada data jurnal kas</p>
+                          <p className="text-xs text-slate-400 mt-1">Coba ubah filter tahun atau bulan</p>
                         </div>
                       </td>
                     </tr>
                   ) : (
                     jurnalList.map((jurnal) => (
                       <tr key={jurnal.id} className="table-row">
-                        <td className="px-4 py-3 text-sm whitespace-nowrap">
+                        <td className="table-cell whitespace-nowrap">
                           {formatDateTime(jurnal.tgl_transaksi)}
                           {jurnal.is_backdate && (
-                            <span className="ml-1 inline-block px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-800" title={`Dicatat: ${formatDateTime(jurnal.tanggal_aksi)}`}>Backdate</span>
+                            <span className="badge badge-warning ml-1" title={`Dicatat: ${formatDateTime(jurnal.tanggal_aksi)}`}>Backdate</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="table-cell text-center">
                           {isKoreksiSPP(jurnal) ? (
-                            <span className="px-2 py-1 rounded-full text-xs bg-amber-100 text-amber-800">
+                            <span className="badge badge-warning">
                               Koreksi SPP
                             </span>
                           ) : jurnal.jenis === 'Masuk' ? (
-                            <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-700">
+                            <span className="badge badge-success">
                               Masuk
                             </span>
                           ) : (
-                            <span className="px-2 py-1 rounded-full text-xs bg-red-100 text-red-700">
+                            <span className="badge badge-danger">
                               Keluar
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs">
+                        <td className="table-cell font-mono text-xs">
                           {jurnal.referensi_kode}
                         </td>
-                        <td className="px-4 py-3 text-sm max-w-xs truncate">
+                        <td className="table-cell max-w-xs truncate">
                           <div className="flex items-center gap-2">
                             <span>{jurnal.keterangan}</span>
                             {isKoreksiSPP(jurnal) && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-800">
+                              <span className="badge badge-warning">
                                 Non-operasional
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold text-green-600">
+                        <td className="table-cell text-right font-semibold text-primary-600">
                           {jurnal.jenis === 'Masuk' ? formatCurrency(jurnal.nominal) : '-'}
                         </td>
-                        <td className={`px-4 py-3 text-right font-semibold ${isKoreksiSPP(jurnal) ? 'text-amber-700' : 'text-red-600'}`}>
+                        <td className={`table-cell text-right font-semibold ${isKoreksiSPP(jurnal) ? 'text-amber-700' : 'text-rose-600'}`}>
                           {jurnal.jenis === 'Keluar' ? formatCurrency(jurnal.nominal) : '-'}
                         </td>
-                        <td className={`px-4 py-3 text-right font-bold ${(jurnal.saldo_ekonomi ?? jurnal.saldo_berjalan) >= 0 ? 'text-gray-800' : 'text-red-600'}`}>
+                        <td className={`table-cell text-right font-bold ${(jurnal.saldo_ekonomi ?? jurnal.saldo_berjalan) >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
                           {formatCurrency(jurnal.saldo_ekonomi ?? jurnal.saldo_berjalan)}
                         </td>
-                        <td className="px-4 py-3 text-sm">
+                        <td className="table-cell">
                           {jurnal.admin?.nama_lengkap || '-'}
                         </td>
                       </tr>
@@ -471,20 +475,20 @@ export default function JurnalPage() {
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman - 1 })}
                   disabled={pagination.halaman === 1}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-secondary"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>
                   Sebelumnya
                 </button>
-                <span className="px-2 py-1 text-sm text-gray-600">
-                  Halaman <span className="mx-1 inline-flex items-center px-2.5 py-0.5 rounded-lg bg-green-600 text-white font-semibold">{pagination.halaman}</span> dari {pagination.totalHalaman}
+                <span className="px-2 py-1 text-sm text-slate-600">
+                  Halaman <span className="mx-1 inline-flex items-center px-2.5 py-0.5 rounded-lg bg-primary-600 text-white font-semibold">{pagination.halaman}</span> dari {pagination.totalHalaman}
                 </span>
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman + 1 })}
                   disabled={pagination.halaman === pagination.totalHalaman}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-secondary"
                 >
                   Selanjutnya
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -499,22 +503,22 @@ export default function JurnalPage() {
 
       {/* Modal Saldo Awal Pembukuan */}
       {showSaldoAwalModal && (
-        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="modal-panel bg-white rounded-lg p-6 max-w-md w-full">
-            <h3 className="text-lg font-semibold text-gray-800 mb-1">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <h3 className="text-lg font-semibold text-slate-900 mb-1">
               {saldoAwalPembukuan?.ada ? 'Ubah Saldo Awal Pembukuan' : 'Atur Saldo Awal Pembukuan'}
             </h3>
-            <p className="text-xs text-gray-500 mb-4">
+            <p className="text-xs text-slate-500 mb-4">
               Saldo awal dicatat sebagai entri jurnal kas masuk bertanggal tersebut — laporan periode setelahnya otomatis benar.
             </p>
             {saldoAwalError && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm">
                 {saldoAwalError}
               </div>
             )}
             <form onSubmit={submitSaldoAwal} className="space-y-3">
               <div>
-                <label className="input-label" htmlFor="saldo-awal-nominal">Nominal <span className="text-red-500">*</span></label>
+                <label className="input-label" htmlFor="saldo-awal-nominal">Nominal <span className="text-rose-500">*</span></label>
                 <input
                   id="saldo-awal-nominal"
                   type="number"
@@ -530,7 +534,7 @@ export default function JurnalPage() {
                 <p className="help-text">rupiah bulat, contoh 1500000 — saat ini: {formatCurrency(parseFloat(saldoAwalForm.nominal) || 0)}</p>
               </div>
               <div>
-                <label className="input-label" htmlFor="saldo-awal-tgl">Tanggal <span className="text-red-500">*</span></label>
+                <label className="input-label" htmlFor="saldo-awal-tgl">Tanggal <span className="text-rose-500">*</span></label>
                 <input
                   id="saldo-awal-tgl"
                   type="date"
@@ -554,7 +558,7 @@ export default function JurnalPage() {
                 />
               </div>
               <div>
-                <label className="input-label" htmlFor="saldo-awal-pin">PIN <span className="text-red-500">*</span></label>
+                <label className="input-label" htmlFor="saldo-awal-pin">PIN <span className="text-rose-500">*</span></label>
                 <input
                   id="saldo-awal-pin"
                   type="password"
@@ -571,14 +575,14 @@ export default function JurnalPage() {
                 <button
                   type="button"
                   onClick={tutupModalSaldoAwal}
-                  className="btn btn-secondary flex-1"
+                  className="btn-secondary flex-1"
                   disabled={saldoAwalSaving}
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-primary flex-1 inline-flex items-center justify-center gap-2"
+                  className="btn-primary flex-1"
                   disabled={saldoAwalSaving}
                 >
                   {saldoAwalSaving ? (

@@ -262,56 +262,56 @@ export default function PengeluaranPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Pengeluaran</h1>
-          <p className="text-gray-500">Catat pengeluaran TPQ</p>
+          <h1 className="page-title">Pengeluaran</h1>
+          <p className="page-subtitle">Catat pengeluaran TPQ</p>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="btn btn-primary inline-flex items-center gap-1.5"
-        >
-          {showForm ? (
-            <>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-              Tutup
-            </>
-          ) : (
-            <>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Tambah Pengeluaran
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="btn-primary"
+          >
+            {showForm ? (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                Tutup
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Tambah Pengeluaran
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Saldo Card */}
       {saldo !== null && (
-        <div className={`card ${saldo >= 0 ? 'bg-gradient-to-r from-green-50 to-emerald-50 border-green-200' : 'bg-gradient-to-r from-red-50 to-orange-50 border-red-200'}`}>
-          <div className="flex items-center gap-4">
-            <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${saldo >= 0 ? 'bg-green-100' : 'bg-red-100'}`}>
-              <svg className={`w-6 h-6 ${saldo >= 0 ? 'text-green-600' : 'text-red-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Saldo Kas Saat Ini</p>
-              <p className={`text-2xl font-bold ${saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {formatCurrency(saldo)}
-              </p>
-            </div>
+        <div className="card flex items-center gap-4">
+          <div className={`icon-tile ${saldo >= 0 ? 'bg-primary-50 text-primary-600' : 'bg-rose-50 text-rose-600'}`}>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <p className="stat-label">Saldo Kas Saat Ini</p>
+            <p className={`stat-value ${saldo >= 0 ? 'text-primary-600' : 'text-rose-600'}`}>
+              {formatCurrency(saldo)}
+            </p>
           </div>
         </div>
       )}
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700">
           {error}
-          <button onClick={() => setError('')} aria-label="Tutup" className="ml-2 text-red-700 hover:text-red-900">
+          <button onClick={() => setError('')} aria-label="Tutup" className="ml-2 text-rose-700 hover:text-rose-900">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -320,9 +320,9 @@ export default function PengeluaranPage() {
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700">
           {success}
-          <button onClick={() => setSuccess('')} aria-label="Tutup" className="ml-2 text-green-700 hover:text-green-900">
+          <button onClick={() => setSuccess('')} aria-label="Tutup" className="ml-2 text-primary-700 hover:text-primary-900">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -333,12 +333,12 @@ export default function PengeluaranPage() {
       {/* Form Tambah Pengeluaran */}
       {showForm && (
         <div className="card">
-          <h3 className="font-semibold text-gray-800 mb-4">Tambah Pengeluaran Baru</h3>
+          <h3 className="text-sm font-semibold text-slate-900 mb-4">Tambah Pengeluaran Baru</h3>
           <form onSubmit={handleFormSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Judul Pengeluaran <span className="text-red-500">*</span>
+                <label className="input-label">
+                  Judul Pengeluaran <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -351,8 +351,8 @@ export default function PengeluaranPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Kategori <span className="text-red-500">*</span>
+                <label className="input-label">
+                  Kategori <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={formData.kategori}
@@ -367,8 +367,8 @@ export default function PengeluaranPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nominal <span className="text-red-500">*</span>
+                <label className="input-label">
+                  Nominal <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -388,8 +388,8 @@ export default function PengeluaranPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Tanggal <span className="text-red-500">*</span>
+                <label className="input-label">
+                  Tanggal <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="date"
@@ -398,12 +398,12 @@ export default function PengeluaranPage() {
                   className="input-field"
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
+                <p className="help-text">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="input-label">
                 Catatan
               </label>
               <textarea
@@ -419,14 +419,14 @@ export default function PengeluaranPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn btn-primary"
+                className="btn-primary"
               >
                 {loading ? 'Menyimpan...' : 'Simpan'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="btn btn-secondary"
+                className="btn-secondary"
               >
                 Batal
               </button>
@@ -437,8 +437,8 @@ export default function PengeluaranPage() {
 
       {/* Filter & Daftar Pengeluaran */}
       <div className="card animate-fade-in">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="font-semibold text-gray-800">Riwayat Pengeluaran</h3>
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <h3 className="text-sm font-semibold text-slate-900">Riwayat Pengeluaran</h3>
           <select
             value={filterKategori}
             onChange={(e) => setFilterKategori(e.target.value)}
@@ -455,17 +455,17 @@ export default function PengeluaranPage() {
           <SkeletonTable rows={5} cols={7} />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="table-container">
               <table className="w-full">
                 <thead>
-                  <tr className="table-header">
-                    <th className="px-4 py-3 text-left">Kode</th>
-                    <th className="px-4 py-3 text-left">Tanggal</th>
-                    <th className="px-4 py-3 text-left">Judul</th>
-                    <th className="px-4 py-3 text-left">Kategori</th>
-                    <th className="px-4 py-3 text-right">Nominal</th>
-                    <th className="px-4 py-3 text-left">Catatan</th>
-                    <th className="px-4 py-3 text-left">Penanggung Jawab</th>
+                  <tr>
+                    <th className="table-header table-cell text-left">Kode</th>
+                    <th className="table-header table-cell text-left">Tanggal</th>
+                    <th className="table-header table-cell text-left">Judul</th>
+                    <th className="table-header table-cell text-left">Kategori</th>
+                    <th className="table-header table-cell text-right">Nominal</th>
+                    <th className="table-header table-cell text-left">Catatan</th>
+                    <th className="table-header table-cell text-left">Penanggung Jawab</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -473,11 +473,13 @@ export default function PengeluaranPage() {
                     <tr>
                       <td colSpan="7" className="py-10">
                         <div className="empty-state">
-                          <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9m-18 3V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
-                          </svg>
-                          <p className="mt-3 text-sm font-medium text-gray-600">Belum ada data pengeluaran</p>
-                          <p className="mt-1 text-xs text-gray-400">Coba ubah filter kategori atau tambahkan pengeluaran baru</p>
+                          <div className="empty-state-icon">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9m-18 3V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+                            </svg>
+                          </div>
+                          <p className="text-sm font-medium text-slate-600">Belum ada data pengeluaran</p>
+                          <p className="mt-1 text-xs text-slate-400">Coba ubah filter kategori atau tambahkan pengeluaran baru</p>
                         </div>
                       </td>
                     </tr>
@@ -485,24 +487,24 @@ export default function PengeluaranPage() {
                     pengeluaranList.map((item) => (
                       <tr
                         key={item.id}
-                        className="table-row cursor-pointer hover:bg-red-50"
+                        className="table-row cursor-pointer"
                         onClick={() => { setDetailPengeluaran(item); setShowDetailModal(true); }}
                       >
-                        <td className="px-4 py-3 font-mono text-sm">{item.kode_pengeluaran}</td>
-                        <td className="px-4 py-3 text-sm">{formatDate(item.tgl_keluar)}</td>
-                        <td className="px-4 py-3">{item.judul}</td>
-                        <td className="px-4 py-3">
-                          <span className="px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
+                        <td className="table-cell font-mono text-xs whitespace-nowrap">{item.kode_pengeluaran}</td>
+                        <td className="table-cell whitespace-nowrap">{formatDate(item.tgl_keluar)}</td>
+                        <td className="table-cell">{item.judul}</td>
+                        <td className="table-cell">
+                          <span className="badge badge-info">
                             {item.kategori}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold text-red-600">
+                        <td className="table-cell text-right whitespace-nowrap font-semibold text-rose-600">
                           {formatCurrency(item.nominal)}
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600">
+                        <td className="table-cell">
                           {item.catatan || '-'}
                         </td>
-                        <td className="px-4 py-3 text-sm">{item.admin?.nama_lengkap || '-'}</td>
+                        <td className="table-cell">{item.admin?.nama_lengkap || '-'}</td>
                       </tr>
                     ))
                   )}
@@ -512,21 +514,21 @@ export default function PengeluaranPage() {
 
             {/* Pagination */}
             {pagination.totalHalaman > 1 && (
-              <div className="flex justify-center gap-2 mt-4">
+              <div className="flex justify-center items-center gap-2 mt-4">
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman - 1 })}
                   disabled={pagination.halaman === 1}
-                  className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                  className="btn-secondary"
                 >
                   ← Sebelumnya
                 </button>
-                <span className="px-4 py-2">
+                <span className="px-2 text-sm text-slate-500">
                   Halaman {pagination.halaman} dari {pagination.totalHalaman}
                 </span>
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman + 1 })}
                   disabled={pagination.halaman === pagination.totalHalaman}
-                  className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                  className="btn-secondary"
                 >
                   Selanjutnya →
                 </button>
@@ -538,53 +540,53 @@ export default function PengeluaranPage() {
 
       {/* Detail Modal */}
       {showDetailModal && detailPengeluaran && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full overflow-hidden">
-            <div className="bg-red-600 p-4 flex items-center justify-between">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <div className="flex items-start justify-between gap-3 mb-5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
-                  <svg className="w-6 h-6 text-red-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm4.125 4.5h.008v.008h-.008V13.5zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                <div className="icon-tile bg-rose-50 text-rose-600">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm4.125 4.5h.008v.008h-.008V13.5zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                   </svg>
                 </div>
                 <div>
-                  <p className="text-white font-semibold">{detailPengeluaran.judul}</p>
-                  <p className="text-red-100 text-sm font-mono">{detailPengeluaran.kode_pengeluaran}</p>
+                  <p className="font-semibold text-slate-900">{detailPengeluaran.judul}</p>
+                  <p className="text-xs text-slate-500 font-mono">{detailPengeluaran.kode_pengeluaran}</p>
                 </div>
               </div>
-              <button onClick={() => setShowDetailModal(false)} aria-label="Tutup" className="text-white hover:text-red-200">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <button onClick={() => setShowDetailModal(false)} aria-label="Tutup" className="text-slate-400 hover:text-slate-600 transition-colors">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="p-5 space-y-3">
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <p className="text-gray-500">Tanggal</p>
-                  <p className="font-medium">{formatDate(detailPengeluaran.tgl_keluar)}</p>
+                  <p className="text-slate-500">Tanggal</p>
+                  <p className="font-medium text-slate-900">{formatDate(detailPengeluaran.tgl_keluar)}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Kategori</p>
-                  <span className="px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-700 font-medium">{detailPengeluaran.kategori}</span>
+                  <p className="text-slate-500">Kategori</p>
+                  <span className="badge badge-info">{detailPengeluaran.kategori}</span>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-gray-500">Nominal</p>
-                  <p className="font-semibold text-red-600 text-base">{formatCurrency(detailPengeluaran.nominal)}</p>
+                  <p className="text-slate-500">Nominal</p>
+                  <p className="font-semibold text-rose-600 text-base">{formatCurrency(detailPengeluaran.nominal)}</p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-gray-500">Catatan</p>
-                  <p className="font-medium">{detailPengeluaran.catatan || '-'}</p>
+                  <p className="text-slate-500">Catatan</p>
+                  <p className="font-medium text-slate-900">{detailPengeluaran.catatan || '-'}</p>
                 </div>
                 <div className="col-span-2">
-                  <p className="text-gray-500">Penanggung Jawab</p>
-                  <p className="font-medium">{detailPengeluaran.admin?.nama_lengkap || '-'}</p>
+                  <p className="text-slate-500">Penanggung Jawab</p>
+                  <p className="font-medium text-slate-900">{detailPengeluaran.admin?.nama_lengkap || '-'}</p>
                 </div>
               </div>
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-1">
                 <button
                   onClick={() => { setSelectedPengeluaran({ ...detailPengeluaran, pin_edit: '' }); setShowEditModal(true); setShowDetailModal(false); }}
-                  className="btn btn-secondary flex-1 inline-flex items-center justify-center gap-1.5"
+                  className="btn-secondary flex-1"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
@@ -593,7 +595,7 @@ export default function PengeluaranPage() {
                 </button>
                 <button
                   onClick={() => { setSelectedPengeluaran({ ...detailPengeluaran, pin_delete: '' }); setShowDeleteModal(true); setShowDetailModal(false); }}
-                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors inline-flex items-center justify-center gap-1.5"
+                  className="btn-danger flex-1"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -608,10 +610,10 @@ export default function PengeluaranPage() {
 
       {/* PIN Modal */}
       {showPinModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">Verifikasi PIN</h3>
-            <p className="text-gray-600 mb-4">Masukkan PIN untuk mencatat pengeluaran.</p>
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <h3 className="text-lg font-semibold text-slate-900 mb-1">Verifikasi PIN</h3>
+            <p className="text-sm text-slate-500 mb-4">Masukkan PIN untuk mencatat pengeluaran.</p>
             <input
               type="password"
               value={pin}
@@ -626,14 +628,14 @@ export default function PengeluaranPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => { setShowPinModal(false); setPin(''); }}
-                className="btn btn-secondary flex-1"
+                className="btn-secondary flex-1"
               >
                 Batal
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={loading || !pin}
-                className="btn btn-primary flex-1"
+                className="btn-primary flex-1"
               >
                 {loading ? 'Menyimpan...' : 'Konfirmasi'}
               </button>
@@ -643,9 +645,9 @@ export default function PengeluaranPage() {
       )}
 
       {showEditModal && selectedPengeluaran && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-lg w-full space-y-3">
-            <h3 className="text-lg font-semibold text-gray-800">Edit Pengeluaran</h3>
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-lg space-y-3">
+            <h3 className="text-lg font-semibold text-slate-900">Edit Pengeluaran</h3>
             <div>
               <label className="input-label" htmlFor="edit-judul">Judul</label>
               <input id="edit-judul" className="input-field" value={selectedPengeluaran.judul || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, judul: e.target.value })} />
@@ -675,22 +677,22 @@ export default function PengeluaranPage() {
               <input id="edit-pin" type="password" className="input-field" placeholder="PIN" value={selectedPengeluaran.pin_edit || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, pin_edit: e.target.value })} />
             </div>
             <div className="flex gap-2 pt-1">
-              <button className="btn btn-secondary flex-1" onClick={() => { setShowEditModal(false); setSelectedPengeluaran(null); }}>Batal</button>
-              <button className="btn btn-primary flex-1" onClick={handleUpdatePengeluaran} disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan'}</button>
+              <button className="btn-secondary flex-1" onClick={() => { setShowEditModal(false); setSelectedPengeluaran(null); }}>Batal</button>
+              <button className="btn-primary flex-1" onClick={handleUpdatePengeluaran} disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan'}</button>
             </div>
           </div>
         </div>
       )}
 
       {showDeleteModal && selectedPengeluaran && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full space-y-3">
-            <h3 className="text-lg font-semibold text-gray-800">Hapus Pengeluaran</h3>
-            <p className="text-sm text-gray-600">Hapus transaksi <strong>{selectedPengeluaran.kode_pengeluaran}</strong>?</p>
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md space-y-3">
+            <h3 className="text-lg font-semibold text-slate-900">Hapus Pengeluaran</h3>
+            <p className="text-sm text-slate-600">Hapus transaksi <strong>{selectedPengeluaran.kode_pengeluaran}</strong>?</p>
             <input type="password" className="input-field" placeholder="PIN" value={selectedPengeluaran.pin_delete || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, pin_delete: e.target.value })} />
             <div className="flex gap-2">
-              <button className="btn btn-secondary flex-1" onClick={() => { setShowDeleteModal(false); setSelectedPengeluaran(null); }}>Batal</button>
-              <button className="btn btn-danger flex-1" onClick={handleDeletePengeluaran} disabled={loading}>{loading ? 'Menghapus...' : 'Hapus'}</button>
+              <button className="btn-secondary flex-1" onClick={() => { setShowDeleteModal(false); setSelectedPengeluaran(null); }}>Batal</button>
+              <button className="btn-danger flex-1" onClick={handleDeletePengeluaran} disabled={loading}>{loading ? 'Menghapus...' : 'Hapus'}</button>
             </div>
           </div>
         </div>

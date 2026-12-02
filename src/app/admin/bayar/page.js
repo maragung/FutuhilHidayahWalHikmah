@@ -507,9 +507,11 @@ function BayarPageInner() {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Bayar SPP</h1>
-        <p className="text-gray-500">Catat pembayaran SPP santri</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Bayar SPP</h1>
+          <p className="page-subtitle">Catat pembayaran SPP santri</p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -517,7 +519,7 @@ function BayarPageInner() {
         {/* ── Panel kiri: Pilih Santri ──────────────────────────────────── */}
         <div className="card lg:col-span-1">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold text-gray-800">1. Pilih Santri</h3>
+            <h3 className="font-semibold text-slate-900">1. Pilih Santri</h3>
             <div className="flex items-center gap-2">
               <select
                 value={tahun}
@@ -540,7 +542,7 @@ function BayarPageInner() {
                   fetchStatusList(tahun, selectedSantri?.id, { manual: true });
                 }}
                 title="Refresh data santri sesuai tahun terpilih"
-                className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                 disabled={statusLoading || refreshingSantri}
               >
                 <svg className={`w-4 h-4 ${(statusLoading || refreshingSantri) ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -559,13 +561,13 @@ function BayarPageInner() {
           />
 
           <div className="flex items-center gap-1 mb-3">
-            <span className="text-xs text-gray-500 shrink-0">Urut:</span>
+            <span className="text-xs text-slate-500 shrink-0">Urut:</span>
             <button
               onClick={() => setSortSantri('no_absen')}
               className={`text-xs px-2 py-1 rounded border transition-colors ${
                 sortSantri === 'no_absen'
-                  ? 'bg-green-600 text-white border-green-600'
-                  : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                  ? 'bg-primary-600 text-white border-primary-600'
+                  : 'bg-white text-slate-600 border-slate-300 hover:border-primary-400'
               }`}
             >
               No. Absen
@@ -574,8 +576,8 @@ function BayarPageInner() {
               onClick={() => setSortSantri('nama')}
               className={`text-xs px-2 py-1 rounded border transition-colors ${
                 sortSantri === 'nama'
-                  ? 'bg-green-600 text-white border-green-600'
-                  : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                  ? 'bg-primary-600 text-white border-primary-600'
+                  : 'bg-white text-slate-600 border-slate-300 hover:border-primary-400'
               }`}
             >
               Nama
@@ -583,7 +585,7 @@ function BayarPageInner() {
           </div>
 
           {statusLoading ? (
-            <div className="flex items-center justify-center h-32 text-gray-400 text-sm gap-2">
+            <div className="flex items-center justify-center h-32 text-slate-400 text-sm gap-2">
               <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -594,11 +596,13 @@ function BayarPageInner() {
             <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
               {filteredSantri.length === 0 && (
                 <div className="empty-state">
-                  <svg className="w-10 h-10 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                  </svg>
-                  <p className="mt-2 text-sm font-medium text-gray-500">Santri tidak ditemukan</p>
-                  <p className="mt-1 text-xs text-gray-400">Coba kata kunci lain atau periksa ejaan nama/NIK</p>
+                  <div className="empty-state-icon">
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                  </div>
+                  <p className="mt-2 text-sm font-medium text-slate-500">Santri tidak ditemukan</p>
+                  <p className="mt-1 text-xs text-slate-400">Coba kata kunci lain atau periksa ejaan nama/NIK</p>
                 </div>
               )}
               {filteredSantri.map(santri => {
@@ -617,8 +621,8 @@ function BayarPageInner() {
                     }}
                     className={`w-full text-left p-3 rounded-lg border transition-colors flex items-center gap-3 ${
                       selectedSantri?.id === santri.id
-                        ? 'bg-green-50 border-green-500 ring-2 ring-green-500'
-                        : 'bg-white border-gray-200 hover:border-green-300'
+                        ? 'bg-primary-50 border-primary-500 ring-2 ring-primary-500'
+                        : 'bg-white border-slate-200 hover:border-primary-300'
                     }`}
                   >
                     <span
@@ -630,22 +634,22 @@ function BayarPageInner() {
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-1.5">
                         <span className="font-bold text-sm truncate" style={{ color: warna }}>{santri.nama_lengkap}</span>
-                        {santri.no_absen != null && <span className="font-mono text-xs text-gray-400 shrink-0">#{santri.no_absen}</span>}
+                        {santri.no_absen != null && <span className="font-mono text-xs text-slate-400 shrink-0">#{santri.no_absen}</span>}
                       </span>
-                      <p className="text-xs text-gray-500 mt-0.5 truncate">
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">
                         {`NIK: ${santri.nik}${santri.nama_wali ? ` • Wali: ${santri.nama_wali}` : ''} • Jilid ${santri.jilid}`}
-                        {!santri.status_aktif && <span className="text-red-500"> • Nonaktif</span>}
+                        {!santri.status_aktif && <span className="text-rose-500"> • Nonaktif</span>}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-xs" style={{ color: warna }}>
                           {santri.is_subsidi ? 'Subsidi' : 'Non Subsidi'}
                         </span>
-                        <span className="text-xs text-gray-400">•</span>
-                        <span className="text-xs font-semibold text-gray-600">
+                        <span className="text-xs text-slate-400">•</span>
+                        <span className="text-xs font-semibold text-slate-600">
                           {formatCurrency(santri.nominal_spp)}/bln
                         </span>
                         {santri.bulan_belum_bayar > 0 && (
-                          <span className="ml-auto text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-medium">
+                          <span className="ml-auto badge badge-danger">
                             {santri.bulan_belum_bayar} blm
                           </span>
                         )}
@@ -660,23 +664,25 @@ function BayarPageInner() {
 
         {/* ── Panel kanan: Pilih Bulan ──────────────────────────────────── */}
         <div className="card lg:col-span-2">
-          <h3 className="font-semibold text-gray-800 mb-4">2. Pilih Bulan Pembayaran</h3>
+          <h3 className="font-semibold text-slate-900 mb-4">2. Pilih Bulan Pembayaran</h3>
 
           {!selectedSantri ? (
-            <div className="flex flex-col items-center justify-center py-16 text-gray-400 gap-3">
-              <svg className="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <p className="text-sm">Pilih santri terlebih dahulu</p>
+            <div className="empty-state">
+              <div className="empty-state-icon">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <p className="text-sm text-slate-500">Pilih santri terlebih dahulu</p>
             </div>
           ) : (
             <>
               {/* Info santri terpilih */}
-              <div className="mb-4 p-3 rounded-lg border border-gray-200 bg-gray-50">
+              <div className="mb-4 p-3 rounded-lg border border-slate-200 bg-slate-50">
                 <p className="font-medium" style={{ color: selectedSantri.is_subsidi ? warnaSubsidi : warnaNonSubsidi }}>
                   {selectedSantri.nama_lengkap}
                 </p>
-                <p className="text-sm text-gray-500 mt-0.5">
+                <p className="text-sm text-slate-500 mt-0.5">
                   NIK: {selectedSantri.nik} • {selectedSantri.jilid}
                   {selectedSantri.tgl_mendaftar && (
                     <> • Terdaftar: {new Date(selectedSantri.tgl_mendaftar).toLocaleDateString('id-ID', { year: 'numeric', month: 'long' })}</>
@@ -688,15 +694,15 @@ function BayarPageInner() {
                     <span className="w-2 h-2 rounded-full inline-block" style={{ background: selectedSantri.is_subsidi ? warnaSubsidi : warnaNonSubsidi }} />
                     {selectedSantri.is_subsidi ? 'Subsidi' : 'Non Subsidi'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">
+                  <span className="badge badge-info">
                     SPP: {formatCurrency(selectedSantri.nominal_spp)}/bln
                   </span>
                   {earliestUnpaid ? (
-                    <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600">
+                    <span className="badge badge-danger">
                       Tunggakan dari: <strong>{namaBulan[earliestUnpaid - 1]} {tahun}</strong>
                     </span>
                   ) : selectedSantri.bulan_wajib > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium inline-flex items-center gap-1">
+                    <span className="badge badge-success">
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
@@ -753,7 +759,7 @@ function BayarPageInner() {
                       return (
                         <button key={bulan}
                           onClick={() => handleBulanChange(bulan)}
-                          className="p-3 rounded-lg border-2 bg-green-600 border-green-600 text-white text-center hover:bg-green-700 transition-colors"
+                          className="p-3 rounded-lg border-2 bg-primary-600 border-primary-600 text-white text-center hover:bg-primary-700 transition-colors"
                           title="Nonaktif - dipilih untuk input manual. Klik untuk hapus.">
                           <p className="text-sm font-medium">{nama.substring(0,3)}</p>
                           <svg className="w-4 h-4 mx-auto mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -820,7 +826,7 @@ function BayarPageInner() {
                     // Lunas → hijau dengan centang
                     return (
                       <button key={bulan}
-                        className="p-3 rounded-lg border-2 bg-green-100 border-green-300 text-green-700 text-center hover:bg-green-200 transition-colors"
+                        className="p-3 rounded-lg border-2 bg-primary-100 border-primary-300 text-primary-700 text-center hover:bg-primary-200 transition-colors"
                         title={`${nama} – Lunas`}>
                         <p className="text-sm font-medium">{nama.substring(0,3)}</p>
                         <svg className="w-4 h-4 mx-auto mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -835,7 +841,7 @@ function BayarPageInner() {
                     return (
                       <button key={bulan}
                         onClick={() => handleBulanChange(bulan)}
-                        className="p-3 rounded-lg border-2 bg-green-600 border-green-600 text-white text-center hover:bg-green-700 transition-colors"
+                        className="p-3 rounded-lg border-2 bg-primary-600 border-primary-600 text-white text-center hover:bg-primary-700 transition-colors"
                         title="Klik untuk hapus pilihan">
                         <p className="text-sm font-medium">{nama.substring(0,3)}</p>
                         <svg className="w-4 h-4 mx-auto mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -850,10 +856,10 @@ function BayarPageInner() {
                     return (
                       <button key={bulan}
                         onClick={() => handleBulanChange(bulan)}
-                        className="p-3 rounded-lg border-2 bg-gray-100 border-gray-200 text-gray-700 hover:border-green-400 hover:bg-green-50 text-center transition-colors"
+                        className="p-3 rounded-lg border-2 bg-slate-100 border-slate-200 text-slate-700 hover:border-primary-400 hover:bg-primary-50 text-center transition-colors"
                         title={`Bayar ${nama}`}>
                         <p className="text-sm font-medium">{nama.substring(0,3)}</p>
-                        <svg className="w-4 h-4 mx-auto mt-1 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 mx-auto mt-1 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       </button>
@@ -863,10 +869,10 @@ function BayarPageInner() {
                   // Terkunci (belum giliran)
                   return (
                     <div key={bulan}
-                      className="p-3 rounded-lg border-2 bg-gray-50 border-gray-200 text-gray-400 text-center cursor-not-allowed"
+                      className="p-3 rounded-lg border-2 bg-slate-50 border-slate-200 text-slate-400 text-center cursor-not-allowed"
                       title="Bayar bulan-bulan sebelumnya terlebih dahulu">
                       <p className="text-sm line-through">{nama.substring(0,3)}</p>
-                      <svg className="w-3.5 h-3.5 mx-auto mt-0.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-3.5 h-3.5 mx-auto mt-0.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
                     </div>
@@ -879,7 +885,7 @@ function BayarPageInner() {
                 <div>
                   <label className="input-label">
                     Nominal per Bulan
-                    {!abaikanAturanNominal && <span className="ml-1 text-xs text-gray-400">(dari pengaturan)</span>}
+                    {!abaikanAturanNominal && <span className="ml-1 text-xs text-slate-400">(dari pengaturan)</span>}
                   </label>
                   <input
                     type={abaikanAturanNominal ? 'number' : 'text'}
@@ -889,16 +895,16 @@ function BayarPageInner() {
                       const v = parseInt(e.target.value || '0', 10);
                       setNominal(Number.isNaN(v) ? 0 : v);
                     }}
-                    className={`input-field ${!abaikanAturanNominal ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                    className={`input-field ${!abaikanAturanNominal ? 'bg-slate-100 cursor-not-allowed' : ''}`}
                     readOnly={!abaikanAturanNominal}
                   />
                   <p className="help-text">Setara {formatCurrency(nominal)} per bulan</p>
                   {canAbaikanNominal && (
-                    <label className="mt-2 flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                    <label className="mt-2 flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={abaikanAturanNominal}
-                        className="w-4 h-4 accent-green-600"
+                        className="checkbox-payment"
                         onChange={(e) => {
                           const checked = e.target.checked;
                           setAbaikanAturanNominal(checked);
@@ -928,32 +934,32 @@ function BayarPageInner() {
               </div>
 
               {/* Ringkasan live */}
-              <div className="bg-green-50 border border-green-100 rounded-lg p-4 mb-4">
+              <div className="card p-4 mb-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs text-gray-500">Santri</p>
-                    <p className="text-sm font-semibold text-gray-800 truncate">{selectedSantri?.nama_lengkap || '-'}</p>
+                    <p className="stat-label">Santri</p>
+                    <p className="text-sm font-semibold text-slate-900 truncate">{selectedSantri?.nama_lengkap || '-'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Tahun SPP</p>
-                    <p className="text-sm font-semibold text-gray-800">{tahun}</p>
+                    <p className="stat-label">Tahun SPP</p>
+                    <p className="text-sm font-semibold text-slate-900">{tahun}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Bulan dipilih</p>
-                    <p className="text-sm font-semibold text-gray-800">{selectedBulan.length > 0 ? `${selectedBulan.length} bulan` : '-'}</p>
+                    <p className="stat-label">Bulan dipilih</p>
+                    <p className="text-sm font-semibold text-slate-900">{selectedBulan.length > 0 ? `${selectedBulan.length} bulan` : '-'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Estimasi total</p>
-                    <p className="text-sm font-semibold text-green-700">{selectedBulan.length > 0 && nominal > 0 ? formatCurrency(totalBayar) : '-'}</p>
+                    <p className="stat-label">Estimasi total</p>
+                    <p className="stat-value text-lg text-primary-600">{selectedBulan.length > 0 && nominal > 0 ? formatCurrency(totalBayar) : '-'}</p>
                   </div>
                 </div>
                 {selectedBulan.length > 0 && (
-                  <p className="text-xs text-gray-600 mt-3 pt-3 border-t border-green-100">
-                    Bulan dipilih: <span className="font-medium text-gray-800">{selectedBulan.map(b => namaBulan[b-1]).join(', ')}</span>
+                  <p className="text-xs text-slate-600 mt-3 pt-3 border-t border-primary-100">
+                    Bulan dipilih: <span className="font-medium text-slate-900">{selectedBulan.map(b => namaBulan[b-1]).join(', ')}</span>
                   </p>
                 )}
                 {abaikanAturanNominal && selectedBulan.length > 0 && (
-                  <p className="text-xs text-yellow-700 mt-2 flex items-center gap-1">
+                  <p className="text-xs text-amber-700 mt-2 flex items-center gap-1">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                     </svg>
@@ -966,7 +972,7 @@ function BayarPageInner() {
                 onClick={() => { setShowConfirm(true); setPin(''); }}
                 disabled={selectedBulan.length === 0}
                 className={`w-full font-semibold py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  abaikanAturanNominal ? 'bg-yellow-400 hover:bg-yellow-500 text-yellow-900' : 'btn-primary'
+                  abaikanAturanNominal ? 'bg-amber-400 hover:bg-amber-500 text-amber-900' : 'btn-primary'
                 }`}
               >
                 {abaikanAturanNominal && (
@@ -981,50 +987,68 @@ function BayarPageInner() {
 
               {/* Daftar batalkan pembayaran */}
               {Object.keys(paidPayments).length > 0 && (
-                <div className="mt-6 pt-4 border-t border-gray-200">
-                    <h4 className="font-medium text-gray-700 mb-3 flex items-center gap-2 text-sm">
-                    <svg className="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="mt-6 pt-4 border-t border-slate-200">
+                    <h4 className="font-medium text-slate-700 mb-3 flex items-center gap-2 text-sm">
+                    <svg className="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                     Batalkan Pembayaran
                   </h4>
-                  <p className="text-xs text-gray-500 mb-2">
+                  <p className="text-xs text-slate-500 mb-2">
                     Centang dari bulan terakhir yang dibayar, satu per satu.
                   </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {Object.entries(paidPayments)
-                      .sort(([a],[b]) => parseInt(b)-parseInt(a))
-                      .map(([bulan, payment]) => (
-                        <label key={bulan} className="flex items-center justify-between p-2 bg-green-50 rounded border border-green-200 cursor-pointer">
-                          <div>
-                            <p className="text-xs font-medium text-green-800">{namaBulan[parseInt(bulan)-1]}</p>
-                            <p className="text-xs text-green-600">{formatCurrency(payment.nominal)}</p>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            {payment.status_bayar === 'lunas' && (
-                              <button
-                                type="button"
-                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownloadKuitansi(payment); }}
-                                disabled={kuitansiLoadingId === payment.id}
-                                title="Unduh kuitansi PDF"
-                                className="text-xs px-2 py-1 rounded border border-green-300 bg-white text-green-700 font-medium hover:bg-green-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                {kuitansiLoadingId === payment.id ? 'Memuat...' : 'Kuitansi'}
-                              </button>
-                            )}
-                            <input
-                              type="checkbox"
-                              checked={selectedCancelBulan.includes(parseInt(bulan, 10))}
-                              disabled={
-                                !selectedCancelBulan.includes(parseInt(bulan, 10)) &&
-                                !isCancelSelectionAllowed(parseInt(bulan, 10))
-                              }
-                              onChange={(e) => toggleCancelBulan(parseInt(bulan, 10), e.target.checked)}
-                              className="w-4 h-4"
-                            />
-                          </div>
-                        </label>
-                      ))}
+                  <div className="table-container">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="table-header">
+                          <th className="table-cell text-left">Bulan</th>
+                          <th className="table-cell text-left">Nominal</th>
+                          <th className="table-cell text-left">Status</th>
+                          <th className="table-cell text-left">Kuitansi</th>
+                          <th className="table-cell text-center">Batalkan</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(paidPayments)
+                          .sort(([a],[b]) => parseInt(b)-parseInt(a))
+                          .map(([bulan, payment]) => (
+                            <tr key={bulan} className="table-row">
+                              <td className="table-cell font-medium whitespace-nowrap">{namaBulan[parseInt(bulan)-1]}</td>
+                              <td className="table-cell whitespace-nowrap">{formatCurrency(payment.nominal)}</td>
+                              <td className="table-cell">
+                                {payment.status_bayar === 'lunas'
+                                  ? <span className="badge badge-success">Lunas</span>
+                                  : <span className="badge badge-warning">Belum Lunas</span>}
+                              </td>
+                              <td className="table-cell">
+                                {payment.status_bayar === 'lunas' && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownloadKuitansi(payment); }}
+                                    disabled={kuitansiLoadingId === payment.id}
+                                    title="Unduh kuitansi PDF"
+                                    className="text-xs px-2 py-1 rounded border border-primary-300 bg-white text-primary-700 font-medium hover:bg-primary-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    {kuitansiLoadingId === payment.id ? 'Memuat...' : 'Kuitansi'}
+                                  </button>
+                                )}
+                              </td>
+                              <td className="table-cell text-center">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedCancelBulan.includes(parseInt(bulan, 10))}
+                                  disabled={
+                                    !selectedCancelBulan.includes(parseInt(bulan, 10)) &&
+                                    !isCancelSelectionAllowed(parseInt(bulan, 10))
+                                  }
+                                  onChange={(e) => toggleCancelBulan(parseInt(bulan, 10), e.target.checked)}
+                                  className="checkbox-payment"
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
                   </div>
                   {selectedCancelBulan.length > 0 && (
                     <div className="mt-3">
@@ -1049,9 +1073,9 @@ function BayarPageInner() {
 
       {/* ── Modal Konfirmasi Pembayaran ──────────────────────────────────────── */}
       {showConfirm && (
-        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="modal-panel bg-white rounded-xl max-w-md w-full p-6">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">Konfirmasi Pembayaran</h3>
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <h3 className="text-lg font-bold text-slate-900 mb-4">Konfirmasi Pembayaran</h3>
             <div className="space-y-3 mb-6">
               {[
                 ['Nama Santri', <span style={{ color: selectedSantri?.is_subsidi ? warnaSubsidi : warnaNonSubsidi }}>{selectedSantri?.nama_lengkap}</span>],
@@ -1062,19 +1086,19 @@ function BayarPageInner() {
                 ['Metode',      metodeBayar],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between text-sm">
-                  <span className="text-gray-600">{label}</span>
+                  <span className="text-slate-600">{label}</span>
                   <span className="font-medium">{value}</span>
                 </div>
               ))}
               <hr />
               <div className="flex justify-between text-lg font-bold">
                 <span>Total Bayar</span>
-                <span className="text-green-600">{formatCurrency(totalBayar)}</span>
+                <span className="text-primary-600">{formatCurrency(totalBayar)}</span>
               </div>
             </div>
             <div className="mb-4">
               <label className="input-label">
-                PIN Verifikasi <span className="text-red-500">*</span>
+                PIN Verifikasi <span className="text-rose-500">*</span>
               </label>
               <input type="password" value={pin} onChange={(e) => setPin(e.target.value)}
                 onKeyDown={(e) => { if (e.key==='Enter' && pin && !submitLoading) handleSubmit(); }}
@@ -1100,25 +1124,25 @@ function BayarPageInner() {
 
       {/* ── Modal Batalkan Pembayaran ────────────────────────────────────────── */}
       {cancelModal.show && (
-        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="modal-panel bg-white rounded-xl max-w-md w-full p-6">
-            <h3 className="text-lg font-bold text-gray-800 mb-2">Batalkan Pembayaran</h3>
-            <div className="mb-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-              <p className="text-xs font-medium text-gray-600 mb-1">Bulan terpilih untuk dibatalkan:</p>
-              <p className="text-sm text-gray-800 font-semibold">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">Batalkan Pembayaran</h3>
+            <div className="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+              <p className="text-xs font-medium text-slate-600 mb-1">Bulan terpilih untuk dibatalkan:</p>
+              <p className="text-sm text-slate-900 font-semibold">
                 {selectedCancelBulan
                   .map((b) => namaBulan[b - 1])
                   .join(', ')}
               </p>
             </div>
-            <div className="p-3 bg-red-50 rounded-lg mb-4">
-              <p className="text-sm text-red-700">
+            <div className="p-3 bg-rose-50 rounded-lg mb-4">
+              <p className="text-sm text-rose-700">
                 {selectedCancelBulan.length > 1
                   ? <>Batalkan <strong>{selectedCancelBulan.length} pembayaran</strong> yang dipilih?</>
                   : <>Batalkan pembayaran bulan <strong>{cancelModal.bulan ? namaBulan[cancelModal.bulan-1] : ''}</strong>?</>}
               </p>
               {cancelModal.payment && (
-                <div className="mt-2 text-xs text-red-600 space-y-0.5">
+                <div className="mt-2 text-xs text-rose-600 space-y-0.5">
                   {cancelModal.payment.kode_invoice && <p>Kode: {cancelModal.payment.kode_invoice}</p>}
                   <p>Nominal: {formatCurrency(cancelModal.payment.nominal)}</p>
                   {cancelModal.payment.tgl_bayar && (
@@ -1127,7 +1151,7 @@ function BayarPageInner() {
                 </div>
               )}
             </div>
-            <p className="text-sm text-gray-600 mb-3">Masukkan PIN untuk konfirmasi pembatalan.</p>
+            <p className="text-sm text-slate-600 mb-3">Masukkan PIN untuk konfirmasi pembatalan.</p>
             <input type="password" value={cancelModal.cancelPin}
               onChange={(e) => setCancelModal(prev => ({ ...prev, cancelPin: e.target.value }))}
               onKeyDown={(e) => { if (e.key==='Enter' && cancelModal.cancelPin && !cancelLoading) handleCancelPayment(); }}
@@ -1152,9 +1176,9 @@ function BayarPageInner() {
 
       {/* ── Modal Edit Pembayaran (Pelunasan) ────────────────────────────────── */}
       {editModal.show && (
-        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="modal-panel bg-white rounded-xl max-w-md w-full p-6">
-            <h3 className="text-lg font-bold text-gray-800 mb-2">Edit Pembayaran</h3>
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">Edit Pembayaran</h3>
             <div className="mb-3 p-3 bg-orange-50 border border-orange-200 rounded-lg">
               <p className="text-xs font-medium text-orange-700 mb-1">Pembayaran Belum Lunas:</p>
               <p className="text-sm text-orange-800 font-semibold">
@@ -1163,7 +1187,7 @@ function BayarPageInner() {
             </div>
             <div className="space-y-3 mb-4">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Nominal Saat Ini</span>
+                <span className="text-slate-600">Nominal Saat Ini</span>
                 <span className="font-medium">{formatCurrency(editModal.payment?.nominal || 0)}</span>
               </div>
               <hr className="my-2" />
@@ -1193,12 +1217,12 @@ function BayarPageInner() {
                   type="checkbox" 
                   checked={editModal.editLunas}
                   onChange={(e) => setEditModal(prev => ({ ...prev, editLunas: e.target.checked }))}
-                  className="w-4 h-4 accent-green-600"
+                  className="checkbox-payment"
                 />
-                <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                <span className="text-sm font-medium text-gray-700">
+                <span className="text-sm font-medium text-slate-700">
                   Lunasi (tandai sebagai lunas)
                 </span>
               </label>
@@ -1210,7 +1234,7 @@ function BayarPageInner() {
             </div>
             <div className="mb-4">
               <label className="input-label">
-                PIN Verifikasi <span className="text-red-500">*</span>
+                PIN Verifikasi <span className="text-rose-500">*</span>
               </label>
               <input 
                 type="password" 
@@ -1253,10 +1277,10 @@ function BayarPageInner() {
 
       {/* ── Modal Feedback Sukses / Gagal ─────────────────────────────────── */}
       {feedbackModal.show && (
-        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
-          <div className="modal-panel bg-white rounded-xl max-w-sm w-full p-6">
+        <div className="modal-backdrop z-[60]">
+          <div className="modal-panel max-w-sm">
             <div className="flex items-start gap-3 mb-4">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${feedbackModal.type === 'success' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${feedbackModal.type === 'success' ? 'bg-primary-100 text-primary-600' : 'bg-rose-100 text-rose-600'}`}>
                 {feedbackModal.type === 'success' ? (
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -1268,10 +1292,10 @@ function BayarPageInner() {
                 )}
               </div>
               <div>
-                <h4 className="text-lg font-semibold text-gray-800">
+                <h4 className="text-lg font-semibold text-slate-900">
                   {feedbackModal.type === 'success' ? 'Berhasil' : 'Terjadi Kesalahan'}
                 </h4>
-                <p className="text-sm text-gray-600 mt-1 whitespace-pre-wrap">{feedbackModal.message}</p>
+                <p className="text-sm text-slate-600 mt-1 whitespace-pre-wrap">{feedbackModal.message}</p>
               </div>
             </div>
             <button
@@ -1295,7 +1319,7 @@ export default function BayarPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center h-64">
-        <svg className="animate-spin h-10 w-10 text-green-600" viewBox="0 0 24 24">
+        <svg className="animate-spin h-10 w-10 text-primary-600" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>

@@ -1,4 +1,12 @@
 import './globals.css';
+import { Plus_Jakarta_Sans } from 'next/font/google';
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-sans',
+});
 
 export const metadata = {
   title: 'TPQ Futuhil Hidayah Wal Hikmah',
@@ -13,11 +21,11 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id">
+    <html lang="id" className={plusJakarta.variable}>
       <head>
         <link rel="icon" href="/favicon.ico" />
       </head>
-      <body className="antialiased">
+      <body className={`${plusJakarta.className} antialiased font-sans`}>
         {children}
       </body>
     </html>

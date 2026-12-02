@@ -161,19 +161,19 @@ export default function SaranPage() {
 
   const getKategoriColor = (kategori) => {
     const colors = {
-      'Saran': 'bg-blue-100 text-blue-800',
-      'Kritik': 'bg-orange-100 text-orange-800',
-      'Pertanyaan': 'bg-purple-100 text-purple-800',
-      'Lainnya': 'bg-gray-100 text-gray-800',
+      'Saran': 'badge-info',
+      'Kritik': 'badge-warning',
+      'Pertanyaan': 'bg-purple-100 text-purple-800 ring-purple-600/15',
+      'Lainnya': 'badge-neutral',
     };
     return colors[kategori] || colors['Lainnya'];
   };
 
   const getStatusColor = (status) => {
     const colors = {
-      'Belum Dibaca': 'bg-red-100 text-red-800',
-      'Sudah Dibaca': 'bg-yellow-100 text-yellow-800',
-      'Ditindaklanjuti': 'bg-green-100 text-green-800',
+      'Belum Dibaca': 'badge-danger',
+      'Sudah Dibaca': 'badge-warning',
+      'Ditindaklanjuti': 'badge-success',
     };
     return colors[status] || colors['Belum Dibaca'];
   };
@@ -182,25 +182,27 @@ export default function SaranPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Kotak Saran & Masukan</h1>
-          <p className="text-gray-500">Kelola saran dan masukan dari masyarakat</p>
+          <h1 className="page-title">Kotak Saran & Masukan</h1>
+          <p className="page-subtitle">Kelola saran dan masukan dari masyarakat</p>
         </div>
-        {belumDibaca > 0 && (
-          <div className="bg-red-500 text-white px-4 py-2 rounded-full font-semibold animate-pulse flex items-center gap-2">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-            {belumDibaca} Saran Baru
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {belumDibaca > 0 && (
+            <div className="bg-rose-500 text-white px-4 py-2 rounded-full font-semibold animate-pulse flex items-center gap-2">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              {belumDibaca} Saran Baru
+            </div>
+          )}
+        </div>
       </div>
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 flex items-start justify-between gap-2">
           <span>{success}</span>
-          <button onClick={() => setSuccess('')} className="text-green-500 hover:text-green-700 flex-shrink-0" aria-label="Tutup">
+          <button onClick={() => setSuccess('')} className="text-primary-500 hover:text-primary-700 flex-shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -209,9 +211,9 @@ export default function SaranPage() {
       )}
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-start justify-between gap-2">
           <span>{error}</span>
-          <button onClick={() => setError('')} className="text-red-500 hover:text-red-700 flex-shrink-0" aria-label="Tutup">
+          <button onClick={() => setError('')} className="text-rose-500 hover:text-rose-700 flex-shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -223,7 +225,7 @@ export default function SaranPage() {
       <div className="card animate-fade-in">
         <div className="flex flex-wrap gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Filter Status</label>
+            <label className="input-label">Filter Status</label>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
@@ -237,7 +239,7 @@ export default function SaranPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Filter Kategori</label>
+            <label className="input-label">Filter Kategori</label>
             <select
               value={filterKategori}
               onChange={(e) => setFilterKategori(e.target.value)}
@@ -272,11 +274,13 @@ export default function SaranPage() {
             <SkeletonList count={5} />
           ) : saranList.length === 0 ? (
             <div className="card empty-state animate-fade-in">
-              <svg className="w-16 h-16 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-              </svg>
-              <p className="text-sm font-medium text-gray-600">Belum ada saran masuk</p>
-              <p className="text-xs text-gray-400 mt-1">Saran dan masukan dari masyarakat akan muncul di sini</p>
+              <div className="empty-state-icon">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                </svg>
+              </div>
+              <p className="text-sm font-medium text-slate-600">Belum ada saran masuk</p>
+              <p className="text-xs text-slate-400 mt-1">Saran dan masukan dari masyarakat akan muncul di sini</p>
             </div>
           ) : (
             saranList.map(saran => (
@@ -285,16 +289,16 @@ export default function SaranPage() {
                 onClick={() => handleOpenDetail(saran)}
                 className={`card p-4 cursor-pointer transition-all hover:shadow-lg border-2 ${
                   selectedSaran?.id === saran.id
-                    ? 'border-green-500 bg-green-50'
+                    ? 'border-primary-500 bg-primary-50'
                     : saran.status === 'Belum Dibaca'
-                    ? 'border-red-200 bg-red-50'
-                    : 'border-gray-200 hover:border-gray-300'
+                    ? 'border-rose-200 bg-rose-50'
+                    : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex-1">
-                    <h3 className="font-semibold text-gray-800">{saran.nama_pengirim}</h3>
-                    <p className="text-xs text-gray-500">
+                    <h3 className="font-semibold text-slate-900">{saran.nama_pengirim}</h3>
+                    <p className="text-xs text-slate-400">
                       {format(new Date(saran.created_at), 'dd MMM yyyy, HH:mm', { locale: id })}
                     </p>
                   </div>
@@ -305,16 +309,21 @@ export default function SaranPage() {
                   </div>
                 </div>
 
-                <p className="text-sm text-gray-700 line-clamp-2 mb-2">
+                <p className="text-sm text-slate-600 line-clamp-2 mb-2">
                   {saran.isi_saran}
                 </p>
 
                 <div className="flex justify-between items-center">
-                  <span className={`badge ${getStatusColor(saran.status)}`}>
-                    {saran.status}
+                  <span className="inline-flex items-center gap-2">
+                    {saran.status === 'Belum Dibaca' && (
+                      <span className="w-2 h-2 rounded-full bg-primary-500"></span>
+                    )}
+                    <span className={`badge ${getStatusColor(saran.status)}`}>
+                      {saran.status}
+                    </span>
                   </span>
                   {saran.email_pengirim && (
-                    <span className="text-xs text-gray-500 flex items-center gap-1">
+                    <span className="text-xs text-slate-500 flex items-center gap-1">
                       <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                       </svg>
@@ -333,14 +342,14 @@ export default function SaranPage() {
             <div className="card animate-fade-in">
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-bold text-gray-800">{selectedSaran.nama_pengirim}</h3>
-                  <p className="text-sm text-gray-500">
+                  <h3 className="text-lg font-bold text-slate-900">{selectedSaran.nama_pengirim}</h3>
+                  <p className="text-sm text-slate-500">
                     {format(new Date(selectedSaran.created_at), 'dd MMMM yyyy, HH:mm', { locale: id })}
                   </p>
                 </div>
                 <button
                   onClick={() => setSelectedSaran(null)}
-                  className="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 transition-colors"
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
                   aria-label="Tutup detail"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -360,28 +369,28 @@ export default function SaranPage() {
                 </div>
 
                 {selectedSaran.email_pengirim && (
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-slate-600">
                     <span className="font-medium">Email:</span> {selectedSaran.email_pengirim}
                   </p>
                 )}
                 {selectedSaran.no_telp_pengirim && (
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-slate-600">
                     <span className="font-medium">No. Telp:</span> {selectedSaran.no_telp_pengirim}
                   </p>
                 )}
               </div>
 
-              <div className="bg-gray-50 p-4 rounded-lg mb-4">
-                <p className="text-sm font-medium text-gray-700 mb-2">Isi Saran:</p>
-                <p className="text-gray-800 whitespace-pre-wrap">{selectedSaran.isi_saran}</p>
+              <div className="bg-slate-50 p-4 rounded-lg mb-4">
+                <p className="text-sm font-medium text-slate-700 mb-2">Isi Saran:</p>
+                <p className="text-slate-800 whitespace-pre-wrap">{selectedSaran.isi_saran}</p>
               </div>
 
               {selectedSaran.tanggapan && (
-                <div className="bg-green-50 p-4 rounded-lg mb-4 border-l-4 border-green-500">
-                  <p className="text-sm font-medium text-green-800 mb-2">
+                <div className="bg-primary-50 p-4 rounded-lg mb-4 border-l-4 border-primary-500">
+                  <p className="text-sm font-medium text-primary-800 mb-2">
                     Tanggapan {selectedSaran.admin && `oleh ${selectedSaran.admin.nama_lengkap}`}:
                   </p>
-                  <p className="text-gray-800 whitespace-pre-wrap">{selectedSaran.tanggapan}</p>
+                  <p className="text-slate-800 whitespace-pre-wrap">{selectedSaran.tanggapan}</p>
                 </div>
               )}
 
@@ -461,11 +470,13 @@ export default function SaranPage() {
             </div>
           ) : (
             <div className="card empty-state py-16">
-              <svg className="w-16 h-16 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-              </svg>
-              <p className="text-sm font-medium text-gray-600">Pilih saran untuk melihat detail</p>
-              <p className="text-xs text-gray-400 mt-1">Detail saran dan form tanggapan akan tampil di sini</p>
+              <div className="empty-state-icon">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                </svg>
+              </div>
+              <p className="text-sm font-medium text-slate-600">Pilih saran untuk melihat detail</p>
+              <p className="text-xs text-slate-400 mt-1">Detail saran dan form tanggapan akan tampil di sini</p>
             </div>
           )}
         </div>
@@ -475,10 +486,10 @@ export default function SaranPage() {
       {pinModal.show && (
         <div className="modal-backdrop">
           <div className="modal-panel">
-            <h3 className="text-lg font-bold text-gray-800 mb-2">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">
               {pinModal.action === 'delete' ? 'Konfirmasi Hapus' : 'Konfirmasi PIN'}
             </h3>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-sm text-slate-600 mb-4">
               {pinModal.action === 'delete'
                 ? 'Masukkan PIN untuk menghapus saran ini.'
                 : 'Masukkan PIN untuk menyimpan tanggapan.'}

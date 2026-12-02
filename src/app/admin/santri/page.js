@@ -263,13 +263,13 @@ export default function DaftarSantriPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Data Santri</h1>
-          <p className="text-gray-500">Status pembayaran SPP santri</p>
+          <h1 className="page-title">Data Santri</h1>
+          <p className="page-subtitle">Status pembayaran SPP santri</p>
         </div>
         {!isPengajar && (
-          <Link href="/admin/santri/tambah" className="btn-primary inline-flex items-center gap-2">
+          <Link href="/admin/santri/tambah" className="btn-primary">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
             </svg>
@@ -279,9 +279,9 @@ export default function DaftarSantriPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-start justify-between gap-2">
           <span className="text-sm">{error}</span>
-          <button onClick={() => setError('')} className="text-red-500 shrink-0" aria-label="Tutup">
+          <button onClick={() => setError('')} className="text-rose-500 shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -290,9 +290,9 @@ export default function DaftarSantriPage() {
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 flex items-start justify-between gap-2">
           <span className="text-sm">{success}</span>
-          <button onClick={() => setSuccess('')} className="text-green-500 shrink-0" aria-label="Tutup">
+          <button onClick={() => setSuccess('')} className="text-primary-500 shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -301,35 +301,31 @@ export default function DaftarSantriPage() {
       )}
 
       {/* Filters */}
-      <div className="card">
-        <div className="flex flex-col sm:flex-row gap-4 mb-3">
-          <div className="flex-1">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama atau NIK..."
-              className="input-field"
-            />
-          </div>
-          <div>
-            <select
-              value={tahun}
-              onChange={(e) => setTahun(parseInt(e.target.value))}
-              className="input-field"
-            >
-              {getYearOptions().map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-          </div>
+      <div className="card p-4">
+        <div className="flex flex-col sm:flex-row gap-3 mb-3">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama atau NIK..."
+            className="input-field sm:max-w-xs"
+          />
+          <select
+            value={tahun}
+            onChange={(e) => setTahun(parseInt(e.target.value))}
+            className="input-field sm:w-auto"
+          >
+            {getYearOptions().map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
         </div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-gray-500">{filteredData.length} santri</span>
+          <span className="text-xs text-slate-500">{filteredData.length} santri</span>
           <button
             type="button"
             onClick={() => setShowAdvancedFilters((prev) => !prev)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-300 bg-white text-gray-700 hover:border-green-400 hover:text-green-700"
+            className="btn-secondary"
           >
             {showAdvancedFilters ? 'Sembunyikan Menu Filter' : 'Tampilkan Menu Filter'}
           </button>
@@ -352,8 +348,8 @@ export default function DaftarSantriPage() {
                     onClick={() => toggleKategori(chip.key)}
                     className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
                       active
-                        ? 'bg-green-600 text-white border-green-600'
-                        : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
+                        ? 'bg-primary-600 text-white border-primary-600'
+                        : 'bg-white text-slate-600 border-slate-300 hover:border-primary-400'
                     }`}
                   >
                     {chip.key === 'lunas' && (
@@ -365,14 +361,14 @@ export default function DaftarSantriPage() {
                   </button>
                 );
               })}
-              <button onClick={resetFilter} className="px-3 py-1 rounded-full text-sm font-medium border bg-white text-gray-500 border-gray-300 hover:border-red-300 hover:text-red-600">
+              <button onClick={resetFilter} className="px-3 py-1 rounded-full text-sm font-medium border bg-white text-slate-500 border-slate-300 hover:border-rose-300 hover:text-rose-600">
                 Reset
               </button>
             </div>
 
             {jilidList.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Filter Jilid (multi select)</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Filter Jilid (multi select)</p>
                 <div className="flex flex-wrap gap-2">
                   {jilidList.map((j) => {
                     const active = selectedJilid.includes(j);
@@ -382,8 +378,8 @@ export default function DaftarSantriPage() {
                         onClick={() => toggleJilid(j)}
                         className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
                           active
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
+                            ? 'bg-sky-600 text-white border-sky-600'
+                            : 'bg-white text-slate-600 border-slate-300 hover:border-sky-400'
                         }`}
                       >
                         {j}
@@ -396,13 +392,13 @@ export default function DaftarSantriPage() {
 
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <div className="sm:w-52">
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Sortir</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Sortir</label>
                 <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="input-field py-2 text-sm">
                   {SORT_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                 </select>
               </div>
               <div className="sm:w-44">
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Arah</label>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Arah</label>
                 <select value={sortDir} onChange={(e) => setSortDir(e.target.value)} className="input-field py-2 text-sm">
                   <option value="asc">Naik</option>
                   <option value="desc">Turun</option>
@@ -421,15 +417,15 @@ export default function DaftarSantriPage() {
           <div className="table-container">
             <table className="w-full min-w-[900px]">
               <thead>
-                  <tr className="bg-green-50 text-xs text-green-800 font-semibold">
-                    <th className="px-3 py-3 text-center sticky left-0 bg-green-50 w-10" title="Nomor absen santri">No</th>
-                    <th className="px-3 py-3 text-left sticky left-10 bg-green-50 min-w-[160px]">Nama Santri</th>
-                    <th className="px-3 py-3 text-center uppercase tracking-wide">Jilid</th>
+                  <tr className="table-header">
+                    <th className="table-cell px-2 text-center sticky left-0 bg-slate-50 w-10" title="Nomor absen santri">No</th>
+                    <th className="table-cell text-left sticky left-10 bg-slate-50 min-w-[160px]">Nama Santri</th>
+                    <th className="table-cell text-center">Jilid</th>
                   {namaBulan.map((b, i) => (
-                    <th key={i} className="px-2 py-3 text-center">{b}</th>
+                    <th key={i} className="table-cell px-2 text-center">{b}</th>
                   ))}
-                  <th className="px-3 py-3 text-center">Terlunasi</th>
-                  <th className="px-3 py-3 text-center">Tahun Ini</th>
+                  <th className="table-cell text-center">Terlunasi</th>
+                  <th className="table-cell text-center">Tahun Ini</th>
                 </tr>
               </thead>
               <tbody>
@@ -437,11 +433,13 @@ export default function DaftarSantriPage() {
                   <tr>
                     <td colSpan={17}>
                       <div className="empty-state">
-                        <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        <p className="mt-3 text-sm font-medium text-gray-600">Tidak ada data santri</p>
-                        <p className="mt-1 text-xs text-gray-400">Coba ubah pencarian atau filter yang aktif</p>
+                        <div className="empty-state-icon">
+                          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                          </svg>
+                        </div>
+                        <p className="text-sm font-medium text-slate-600">Tidak ada data santri</p>
+                        <p className="mt-1 text-xs text-slate-400">Coba ubah pencarian atau filter yang aktif</p>
                       </div>
                     </td>
                   </tr>
@@ -449,11 +447,11 @@ export default function DaftarSantriPage() {
                   filteredData.map((santri) => (
                     <tr
                       key={santri.id}
-                      className="table-row cursor-pointer hover:bg-green-50"
+                      className="table-row cursor-pointer"
                       onClick={() => { setDetailSantri(santri); setShowDetailModal(true); }}
                     >
-                        <td className="px-2 py-3 text-center text-xs text-gray-600 sticky left-0 bg-white w-10">
-                          <div className="font-semibold text-sm text-gray-800">{santri.no_absen ?? '-'}</div>
+                        <td className="table-cell px-2 text-center sticky left-0 bg-white w-10">
+                          <div className="font-semibold text-sm text-slate-900">{santri.no_absen ?? '-'}</div>
                         </td>
                         <td className="table-cell sticky left-10 bg-white min-w-[160px]">
                         <div>
@@ -463,13 +461,13 @@ export default function DaftarSantriPage() {
                               {santri.is_subsidi ? 'Subsidi' : 'Non Subsidi'}
                             </span>
                             {santri.jenis_kelamin && (
-                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                                 {santri.jenis_kelamin}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500">{santri.nik}</p>
-                          <p className={`text-xs ${santri.status_aktif ? 'text-green-600' : 'text-red-600'}`}>{santri.status_aktif ? 'Aktif' : 'Nonaktif'}</p>
+                          <p className="text-xs text-slate-500">{santri.nik}</p>
+                          <p className={`text-xs ${santri.status_aktif ? 'text-primary-600' : 'text-rose-600'}`}>{santri.status_aktif ? 'Aktif' : 'Nonaktif'}</p>
                         </div>
                       </td>
                       <td className="table-cell text-center">
@@ -481,19 +479,19 @@ export default function DaftarSantriPage() {
                         return (
                           <td key={i} className="px-2 py-3 text-center">
                             {status?.dibayar ? (
-                              <span className="inline-flex items-center justify-center w-6 h-6 bg-green-500 text-white rounded-full">
+                              <span className="inline-flex items-center justify-center w-6 h-6 bg-primary-500 text-white rounded-full">
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                 </svg>
                               </span>
                             ) : !status?.wajib && status?.alasan === 'Belum Terdaftar' ? (
-                              <span className="inline-flex items-center justify-center w-6 h-6 bg-red-100 text-red-500 rounded-full">
+                              <span className="inline-flex items-center justify-center w-6 h-6 bg-rose-100 text-rose-500 rounded-full">
                                 <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                               </span>
                             ) : (
-                              <span className="inline-block w-6 h-6 bg-gray-200 text-gray-400 rounded-full text-xs leading-6">-</span>
+                              <span className="inline-block w-6 h-6 bg-slate-200 text-slate-400 rounded-full text-xs leading-6">-</span>
                             )}
                           </td>
                         );
@@ -522,8 +520,8 @@ export default function DaftarSantriPage() {
         <div className="modal-backdrop">
           <div className="modal-panel max-w-lg max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex justify-between items-start">
-              <h3 className="text-lg font-bold text-gray-800">Detail Santri</h3>
-              <button onClick={() => setShowDetailModal(false)} className="text-gray-400 hover:text-gray-600" aria-label="Tutup">
+              <h3 className="text-lg font-bold text-slate-900">Detail Santri</h3>
+              <button onClick={() => setShowDetailModal(false)} className="text-slate-400 hover:text-slate-600" aria-label="Tutup">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -536,67 +534,67 @@ export default function DaftarSantriPage() {
                 {detailSantri.nama_lengkap.charAt(0)}
               </div>
               <div>
-                <p className="font-bold text-gray-800 text-lg" style={{ color: detailSantri.is_subsidi ? warnaSubsidi : warnaNonSubsidi }}>
+                <p className="font-bold text-slate-900 text-lg" style={{ color: detailSantri.is_subsidi ? warnaSubsidi : warnaNonSubsidi }}>
                   {detailSantri.nama_lengkap}
                 </p>
-                <p className="text-sm text-gray-500">{detailSantri.is_subsidi ? 'Subsidi' : 'Non Subsidi'} • {detailSantri.jilid}{detailSantri.jenis_kelamin ? ` • ${detailSantri.jenis_kelamin}` : ''}</p>
+                <p className="text-sm text-slate-500">{detailSantri.is_subsidi ? 'Subsidi' : 'Non Subsidi'} • {detailSantri.jilid}{detailSantri.jenis_kelamin ? ` • ${detailSantri.jenis_kelamin}` : ''}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               {detailSantri.no_absen && (
-                <div className="bg-green-50 rounded p-3 col-span-2 flex items-center gap-2">
-                  <span className="text-xs text-green-600 font-medium">No. Absen</span>
-                  <span className="font-bold text-green-800 text-lg">#{detailSantri.no_absen}</span>
+                <div className="bg-primary-50 rounded p-3 col-span-2 flex items-center gap-2">
+                  <span className="text-xs text-primary-600 font-medium">No. Absen</span>
+                  <span className="font-bold text-primary-800 text-lg">#{detailSantri.no_absen}</span>
                 </div>
               )}
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">NIK</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">NIK</p>
                 <p className="font-medium">{detailSantri.nik}</p>
               </div>
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">Status</p>
-                <p className={`font-medium ${detailSantri.status_aktif ? 'text-green-600' : 'text-red-600'}`}>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">Status</p>
+                <p className={`font-medium ${detailSantri.status_aktif ? 'text-primary-600' : 'text-rose-600'}`}>
                   {detailSantri.status_aktif ? 'Aktif' : 'Nonaktif'}
                 </p>
               </div>
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">Jenis Kelamin</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">Jenis Kelamin</p>
                 <p className="font-medium">{detailSantri.jenis_kelamin || '-'}</p>
               </div>
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">Tgl Mendaftar</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">Tgl Mendaftar</p>
                 <p className="font-medium">{new Date(detailSantri.tgl_mendaftar).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
               </div>
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">Terlunasi</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">Terlunasi</p>
                 <p className="font-medium">{detailSantri.bulan_dibayar_total || 0}/{detailSantri.bulan_sejak_daftar_sampai_kini || 0} bulan</p>
               </div>
-              <div className="bg-gray-50 rounded p-3">
-                <p className="text-xs text-gray-500">Pembayaran {tahun}</p>
+              <div className="bg-slate-50 rounded p-3">
+                <p className="text-xs text-slate-500">Pembayaran {tahun}</p>
                 <p className="font-medium">{detailSantri.bulan_terbayar}/{detailSantri.bulan_wajib} bulan</p>
               </div>
               {detailSantri.nama_wali && (
-                <div className="bg-gray-50 rounded p-3 col-span-2">
-                  <p className="text-xs text-gray-500">Wali</p>
+                <div className="bg-slate-50 rounded p-3 col-span-2">
+                  <p className="text-xs text-slate-500">Wali</p>
                   <p className="font-medium">{detailSantri.nama_wali}</p>
-                  {detailSantri.no_telp_wali && <p className="text-xs text-gray-500">{detailSantri.no_telp_wali}</p>}
+                  {detailSantri.no_telp_wali && <p className="text-xs text-slate-500">{detailSantri.no_telp_wali}</p>}
                 </div>
               )}
             </div>
 
             {/* Status bulan */}
             <div>
-              <p className="text-sm font-medium text-gray-700 mb-2">Status Pembayaran {tahun}</p>
+              <p className="text-sm font-medium text-slate-700 mb-2">Status Pembayaran {tahun}</p>
               <div className="grid grid-cols-6 gap-1">
                 {namaBulan.map((b, i) => {
                   const bulan = i + 1;
                   const status = detailSantri.bulan_status?.[bulan];
                   return (
                     <div key={bulan} className={`rounded text-center py-1 text-xs font-medium ${
-                      status?.dibayar ? 'bg-green-100 text-green-700' :
-                      !status?.wajib ? 'bg-gray-100 text-gray-400' :
-                      'bg-red-50 text-red-600'
+                      status?.dibayar ? 'bg-primary-100 text-primary-700' :
+                      !status?.wajib ? 'bg-slate-100 text-slate-400' :
+                      'bg-rose-50 text-rose-600'
                     }`}>
                       <p>{b}</p>
                       <p className="flex items-center justify-center">
@@ -617,11 +615,11 @@ export default function DaftarSantriPage() {
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
               {!isPengajar && canManageSantriStatus && (
                 <Link
                   href={`/admin/bayar?santri=${detailSantri.id}`}
-                  className="btn-primary flex-1 inline-flex items-center justify-center gap-2"
+                  className="btn-primary flex-1"
                   onClick={() => setShowDetailModal(false)}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -638,7 +636,7 @@ export default function DaftarSantriPage() {
                     setShowDetailModal(false);
                     setShowDeleteModal(true);
                   }}
-                  className={`flex-1 inline-flex items-center justify-center gap-2 ${detailSantri.status_aktif ? 'btn-danger' : 'btn-primary'}`}
+                  className={`flex-1 ${detailSantri.status_aktif ? 'btn-danger' : 'btn-primary'}`}
                 >
                   {detailSantri.status_aktif ? (
                     <>
@@ -665,7 +663,7 @@ export default function DaftarSantriPage() {
                     setShowDetailModal(false);
                     setShowDeleteModal(true);
                   }}
-                  className="flex-1 btn-secondary border-yellow-400 text-yellow-700 hover:bg-yellow-50 inline-flex items-center justify-center gap-2"
+                  className="btn-secondary flex-1 border-amber-400 text-amber-700 hover:bg-amber-50"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
@@ -681,7 +679,7 @@ export default function DaftarSantriPage() {
                     setShowDetailModal(false);
                     setShowDeleteModal(true);
                   }}
-                  className="flex-1 btn-danger inline-flex items-center justify-center gap-2"
+                  className="btn-danger flex-1"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -691,7 +689,7 @@ export default function DaftarSantriPage() {
               )}
               <Link
                 href={`/admin/santri/tambah?edit=${detailSantri.id}`}
-                className="btn-secondary flex-1 inline-flex items-center justify-center gap-2"
+                className="btn-secondary flex-1"
                 onClick={() => setShowDetailModal(false)}
               >
                 {isPengajar ? (
@@ -719,14 +717,14 @@ export default function DaftarSantriPage() {
       {showDeleteModal && (
         <div className="modal-backdrop">
           <div className="modal-panel max-w-md">
-            <h3 className="text-lg font-bold text-gray-800 mb-2">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">
               {statusAction === 'luluskan'
                 ? 'Konfirmasi Kelulusan'
                 : statusAction === 'hapus'
                 ? 'Konfirmasi Hapus Santri'
                 : 'Konfirmasi'}
             </h3>
-            <p className="text-gray-600 mb-4">
+            <p className="text-slate-600 mb-4">
               {statusAction === 'aktifkan'
                 ? <>Aktifkan kembali santri <strong style={{ color: selectedSantri?.is_subsidi ? warnaSubsidi : warnaNonSubsidi }}>{selectedSantri?.nama_lengkap}</strong>? Masukkan PIN untuk konfirmasi.</>
                 : statusAction === 'luluskan'
@@ -763,7 +761,7 @@ export default function DaftarSantriPage() {
               <button
                 onClick={handleStatusChange}
                 disabled={deleteLoading}
-                className={`${statusAction === 'aktifkan' ? 'btn-primary' : statusAction === 'luluskan' ? 'btn-primary' : 'btn-danger'} flex-1 inline-flex items-center justify-center gap-2`}
+                className={`${statusAction === 'aktifkan' ? 'btn-primary' : statusAction === 'luluskan' ? 'btn-primary' : 'btn-danger'} flex-1`}
               >
                 {deleteLoading ? (
                   <>

@@ -120,11 +120,13 @@ export default function PengaturanPage() {
   if (currentUser && !['Developer', 'Pimpinan TPQ', 'Bendahara'].includes(currentUser.jabatan)) {
     return (
       <div className="empty-state">
-        <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-        </svg>
-        <h2 className="text-xl font-semibold text-gray-700">Akses Terbatas</h2>
-        <p className="text-gray-500 mt-2">Hanya Developer, Pimpinan TPQ, dan Bendahara yang dapat mengakses pengaturan</p>
+        <div className="empty-state-icon">
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h2 className="text-xl font-semibold text-slate-900">Akses Terbatas</h2>
+        <p className="text-slate-500 mt-2">Hanya Developer, Pimpinan TPQ, dan Bendahara yang dapat mengakses pengaturan</p>
       </div>
     );
   }
@@ -135,15 +137,17 @@ export default function PengaturanPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Pengaturan</h1>
-        <p className="text-gray-500">Konfigurasi sistem TPQ</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Pengaturan</h1>
+          <p className="page-subtitle">Konfigurasi sistem TPQ</p>
+        </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-start justify-between gap-2">
           <span>{error}</span>
-          <button onClick={() => setError('')} className="text-red-500 hover:text-red-700 flex-shrink-0" aria-label="Tutup">
+          <button onClick={() => setError('')} className="text-rose-500 hover:text-rose-700 flex-shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -152,9 +156,9 @@ export default function PengaturanPage() {
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 flex items-start justify-between gap-2">
           <span>{success}</span>
-          <button onClick={() => setSuccess('')} className="text-green-500 hover:text-green-700 flex-shrink-0" aria-label="Tutup">
+          <button onClick={() => setSuccess('')} className="text-primary-500 hover:text-primary-700 flex-shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -165,8 +169,8 @@ export default function PengaturanPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Pengaturan Umum */}
         <div className="lg:col-span-2 card animate-fade-in">
-          <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
+            <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
@@ -194,7 +198,7 @@ export default function PengaturanPage() {
                       aria-label={config.label}
                       value={settings[config.key] || config.placeholder}
                       onChange={(e) => handleChange(config.key, e.target.value)}
-                      className="h-11 w-16 p-1 border-2 border-gray-200 rounded-lg cursor-pointer bg-white shadow-sm"
+                      className="h-11 w-16 p-1 border-2 border-slate-200 rounded-lg cursor-pointer bg-white shadow-sm"
                     />
                     <input
                       id={`setting-${config.key}`}
@@ -220,11 +224,11 @@ export default function PengaturanPage() {
             ))}
 
             {settings.nominal_spp_non_subsidi && settings.nominal_spp_subsidi && (
-              <div className="p-3 bg-blue-50 rounded-lg border border-blue-100">
-                <p className="text-sm text-blue-700">
+              <div className="p-3 bg-sky-50 rounded-lg border border-sky-100">
+                <p className="text-sm text-sky-700">
                   SPP Non Subsidi: <span className="font-bold">{formatCurrency(settings.nominal_spp_non_subsidi)}</span>
                 </p>
-                <p className="text-sm text-blue-700 mt-1">
+                <p className="text-sm text-sky-700 mt-1">
                   SPP Subsidi: <span className="font-bold">{formatCurrency(settings.nominal_spp_subsidi)}</span>
                 </p>
               </div>
@@ -244,28 +248,28 @@ export default function PengaturanPage() {
 
         {/* Informasi */}
         <div className="space-y-4">
-          <div className="card bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200 animate-fade-in">
-            <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-              <svg className="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card bg-gradient-to-br from-amber-50 to-orange-50 border-amber-200 animate-fade-in">
+            <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
+              <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               Informasi
             </h3>
-            <ul className="text-sm text-gray-700 space-y-2">
+            <ul className="text-sm text-slate-700 space-y-2">
               <li className="flex items-start gap-2">
-                <svg className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>Simpan pengaturan memerlukan verifikasi PIN akun Anda</span>
               </li>
               <li className="flex items-start gap-2">
-                <svg className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>Perubahan nominal SPP hanya berlaku untuk pembayaran baru</span>
               </li>
               <li className="flex items-start gap-2">
-                <svg className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>Warna digunakan untuk membedakan status subsidi santri</span>
@@ -273,14 +277,14 @@ export default function PengaturanPage() {
             </ul>
           </div>
 
-          <div className="card bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200 animate-fade-in">
-            <h3 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="card bg-gradient-to-br from-sky-50 to-indigo-50 border-sky-200 animate-fade-in">
+            <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
+              <svg className="w-5 h-5 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
               PIN Akun
             </h3>
-            <p className="text-sm text-gray-600 mb-3">
+            <p className="text-sm text-slate-600 mb-3">
               PIN digunakan untuk verifikasi setiap transaksi. Ubah PIN melalui halaman <strong>Akun</strong>.
             </p>
             <a
@@ -299,13 +303,13 @@ export default function PengaturanPage() {
       {/* Notifikasi Email — link ke halaman Developer */}
       {currentUser?.jabatan === 'Developer' && (
         <div className="card bg-gradient-to-br from-purple-50 to-indigo-50 border-purple-200 animate-fade-in">
-          <h3 className="font-semibold text-gray-800 mb-2 flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3 mb-4 flex items-center gap-2">
             <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
             Notifikasi Email
           </h3>
-          <p className="text-sm text-gray-600 mb-3">Kelola server email utama & cadangan, lihat log pengiriman, dan export laporan.</p>
+          <p className="text-sm text-slate-600 mb-3">Kelola server email utama & cadangan, lihat log pengiriman, dan export laporan.</p>
           <a href="/admin/notifikasi-email" className="btn-secondary w-full text-center text-sm inline-flex items-center justify-center gap-1.5">
             Kelola Server Email
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -319,8 +323,8 @@ export default function PengaturanPage() {
       {showPinModal && (
         <div className="modal-backdrop">
           <div className="modal-panel">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">Verifikasi PIN</h3>
-            <p className="text-gray-600 mb-4">Masukkan PIN untuk menyimpan perubahan pengaturan.</p>
+            <h3 className="text-lg font-semibold text-slate-900 mb-4">Verifikasi PIN</h3>
+            <p className="text-slate-600 mb-4">Masukkan PIN untuk menyimpan perubahan pengaturan.</p>
             <label className="input-label" htmlFor="pin-pengaturan">PIN Anda untuk konfirmasi</label>
             <input
               id="pin-pengaturan"

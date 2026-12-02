@@ -91,20 +91,22 @@ export default function CleanupJurnalPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Cleanup Jurnal Penyesuaian</h1>
-        <p className="text-gray-500">
-          Netralkan jurnal penyesuaian lama yang salah akibat bug edit pengeluaran —
-          baris jurnal TIDAK dihapus, dibuat entri REVERSAL lawannya (saldo bersih nol,
-          rantai jurnal tetap utuh)
-        </p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Cleanup Jurnal Penyesuaian</h1>
+          <p className="page-subtitle">
+            Netralkan jurnal penyesuaian lama yang salah akibat bug edit pengeluaran —
+            baris jurnal TIDAK dihapus, dibuat entri REVERSAL lawannya (saldo bersih nol,
+            rantai jurnal tetap utuh)
+          </p>
+        </div>
       </div>
 
       {message.text && (
         <div className={`p-4 rounded-lg border flex items-start justify-between gap-2 ${
           message.type === 'success' 
-            ? 'bg-green-50 border-green-200 text-green-700' 
-            : 'bg-red-50 border-red-200 text-red-700'
+            ? 'bg-primary-50 border-primary-200 text-primary-700' 
+            : 'bg-rose-50 border-rose-200 text-rose-700'
         }`}>
           <span>{message.text}</span>
           <button 
@@ -120,21 +122,23 @@ export default function CleanupJurnalPage() {
       )}
 
       <div className="card animate-fade-in">
-        <h3 className="font-semibold text-gray-800 mb-4">
+        <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3 mb-4">
           Jurnal Penyesuaian yang Akan Dinetralkan ({preview.length})
         </h3>
 
         {preview.length === 0 ? (
           <div className="empty-state">
-            <svg className="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <p className="text-sm font-medium text-gray-600">Tidak ada jurnal penyesuaian yang perlu dinetralkan</p>
-            <p className="text-xs text-gray-400 mt-1">Semua jurnal penyesuaian sudah bersih</p>
+            <div className="empty-state-icon">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p className="text-sm font-medium text-slate-600">Tidak ada jurnal penyesuaian yang perlu dinetralkan</p>
+            <p className="text-xs text-slate-400 mt-1">Semua jurnal penyesuaian sudah bersih</p>
           </div>
         ) : (
           <div>
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700 flex items-start gap-2">
+            <div className="mb-4 p-3 bg-sky-50 border border-sky-200 rounded-lg text-sm text-sky-700 flex items-start gap-2">
               <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -143,16 +147,16 @@ export default function CleanupJurnalPage() {
                 Belum ada perubahan yang dilakukan pada tahap ini.
               </span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="table-container">
             <table className="w-full">
               <thead>
                 <tr className="table-header">
-                  <th className="px-4 py-3 text-left">ID</th>
-                  <th className="px-4 py-3 text-left">Tanggal</th>
-                  <th className="px-4 py-3 text-left">Jenis</th>
-                  <th className="px-4 py-3 text-right">Nominal</th>
-                  <th className="px-4 py-3 text-left">Kode Referensi</th>
-                  <th className="px-4 py-3 text-left">Keterangan</th>
+                  <th className="table-cell text-left">ID</th>
+                  <th className="table-cell text-left">Tanggal</th>
+                  <th className="table-cell text-left">Jenis</th>
+                  <th className="table-cell text-right">Nominal</th>
+                  <th className="table-cell text-left">Kode Referensi</th>
+                  <th className="table-cell text-left">Keterangan</th>
                 </tr>
               </thead>
               <tbody>
@@ -169,11 +173,11 @@ export default function CleanupJurnalPage() {
                         {item.jenis}
                       </span>
                     </td>
-                    <td className="table-cell text-right font-semibold text-red-600">
+                    <td className="table-cell text-right font-semibold text-rose-600">
                       {formatCurrency(item.nominal)}
                     </td>
                     <td className="table-cell font-mono">{item.referensi_kode}</td>
-                    <td className="table-cell text-gray-600">{item.keterangan}</td>
+                    <td className="table-cell">{item.keterangan}</td>
                   </tr>
                 ))}
               </tbody>
@@ -184,8 +188,8 @@ export default function CleanupJurnalPage() {
       </div>
 
       {neutralizedCount > 0 && (
-        <div className="flex items-start gap-2 text-sm text-gray-600 bg-blue-50 border border-blue-200 rounded-lg p-3">
-          <svg className="w-5 h-5 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex items-start gap-2 text-sm text-slate-600 bg-sky-50 border border-sky-200 rounded-lg p-3">
+          <svg className="w-5 h-5 text-sky-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>
@@ -196,14 +200,14 @@ export default function CleanupJurnalPage() {
       )}
 
       {preview.length > 0 && (
-        <div className="card bg-red-50 border-red-200 animate-fade-in">
-          <h3 className="font-semibold text-red-800 mb-4 flex items-center gap-2">
+        <div className="card bg-rose-50 border-rose-200 animate-fade-in">
+          <h3 className="font-semibold text-rose-800 mb-4 flex items-center gap-2">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             Konfirmasi Netralisasi
           </h3>
-          <p className="text-sm text-red-700 mb-4">
+          <p className="text-sm text-rose-700 mb-4">
             Tindakan ini akan menetralkan {preview.length} jurnal penyesuaian lama dengan
             membuat entri REVERSAL berlawanan. Saldo bersih tidak berubah (netto nol), rantai
             saldo berjalan tetap utuh, dan TIDAK ada baris jurnal yang dihapus. Backup database
@@ -245,14 +249,14 @@ export default function CleanupJurnalPage() {
         </div>
       )}
 
-      <div className="card bg-blue-50 border-blue-200 animate-fade-in">
-        <h3 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
+      <div className="card bg-sky-50 border-sky-200 animate-fade-in">
+        <h3 className="font-semibold text-sky-800 mb-2 flex items-center gap-2">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
           </svg>
           Catatan
         </h3>
-        <ul className="text-sm text-blue-700 space-y-1 list-disc list-inside">
+        <ul className="text-sm text-sky-700 space-y-1 list-disc list-inside">
           <li>Akses diatur lewat izin modul <strong>Cleanup Jurnal</strong> pada matriks Kelola Akses, bukan khusus jabatan tertentu</li>
           <li>Baris jurnal TIDAK dihapus — dibuat entri REVERSAL lawannya sehingga saldo bersih nol dan rantai saldo berjalan tetap utuh</li>
           <li>Setelah netralisasi, refresh halaman <code className="bg-white px-2 py-0.5 rounded">/admin/dana</code></li>

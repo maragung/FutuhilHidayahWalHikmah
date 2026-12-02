@@ -238,15 +238,17 @@ export default function AkunPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Akun</h1>
-        <p className="text-gray-500">Kelola profil, keamanan, dan login ke aplikasi Android</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Akun</h1>
+          <p className="page-subtitle">Kelola profil, keamanan, dan login ke aplikasi Android</p>
+        </div>
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-start justify-between gap-2">
           <span>{error}</span>
-          <button onClick={() => setError('')} className="text-red-500 hover:text-red-700 flex-shrink-0" aria-label="Tutup">
+          <button onClick={() => setError('')} className="text-rose-500 hover:text-rose-700 flex-shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -254,9 +256,9 @@ export default function AkunPage() {
         </div>
       )}
       {success && (
-        <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+        <div className="p-3 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 flex items-start justify-between gap-2">
           <span>{success}</span>
-          <button onClick={() => setSuccess('')} className="text-green-500 hover:text-green-700 flex-shrink-0" aria-label="Tutup">
+          <button onClick={() => setSuccess('')} className="text-primary-500 hover:text-primary-700 flex-shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -267,18 +269,18 @@ export default function AkunPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* === PROFIL === */}
         <div className="card space-y-4 animate-fade-in">
-          <div className="flex justify-between items-center">
-            <h3 className="font-semibold text-gray-800">Profil Akun</h3>
+          <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+            <h3 className="text-sm font-semibold text-slate-900">Profil Akun</h3>
             <button
               onClick={() => { setEditMode(!editMode); setEditError(''); setEditSuccess(''); }}
-              className="text-sm text-blue-600 hover:underline"
+              className="text-sm text-sky-600 hover:underline font-medium"
             >
               {editMode ? 'Batal' : 'Edit'}
             </button>
           </div>
 
-          {editSuccess && <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{editSuccess}</div>}
-          {editError && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{editError}</div>}
+          {editSuccess && <div className="p-2 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 text-sm">{editSuccess}</div>}
+          {editError && <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm">{editError}</div>}
 
           {editMode ? (
             <div className="space-y-3">
@@ -312,10 +314,10 @@ export default function AkunPage() {
                   className="input-field"
                 />
               </div>
-              <label className="flex items-center gap-2 text-sm text-gray-700">
+              <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input
                   type="checkbox"
-                  className="rounded accent-green-600"
+                  className="rounded accent-primary-600"
                   checked={Boolean(editData.terima_email_perubahan)}
                   onChange={(e) => setEditData({ ...editData, terima_email_perubahan: e.target.checked })}
                 />
@@ -347,14 +349,14 @@ export default function AkunPage() {
               </div>
             </div>
           ) : (
-            <div className="text-sm text-gray-700 space-y-2">
+            <div className="text-sm text-slate-700 space-y-2">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                  <span className="text-green-700 font-bold text-xl">{user?.nama_lengkap?.charAt(0) || 'A'}</span>
+                <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
+                  <span className="text-primary-700 font-bold text-xl">{user?.nama_lengkap?.charAt(0) || 'A'}</span>
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-800">{user?.nama_lengkap || '-'}</p>
-                  <p className="text-xs text-gray-500">{user?.jabatan || '-'}</p>
+                  <p className="font-semibold text-slate-900">{user?.nama_lengkap || '-'}</p>
+                  <p className="text-xs text-slate-500">{user?.jabatan || '-'}</p>
                 </div>
               </div>
               <p><span className="font-medium">Username:</span> {user?.username || '-'}</p>
@@ -389,17 +391,17 @@ export default function AkunPage() {
                 )}
               </button>
               {hasPin === false && (
-                <span className="badge bg-red-100 text-red-600">PIN belum diatur</span>
+                <span className="badge badge-danger">PIN belum diatur</span>
               )}
               {hasPin === true && (
-                <span className="badge bg-green-100 text-green-700">PIN aktif</span>
+                <span className="badge badge-success">PIN aktif</span>
               )}
             </div>
 
             {showChangePin && (
               <div className="mt-3 space-y-3">
-                {pinSuccess && <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{pinSuccess}</div>}
-                {pinError && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{pinError}</div>}
+                {pinSuccess && <div className="p-2 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 text-sm">{pinSuccess}</div>}
+                {pinError && <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm">{pinError}</div>}
                 {!pinSuccess && (
                   <>
                     <div className="p-3 bg-purple-50 rounded-lg border border-purple-100">
@@ -420,7 +422,7 @@ export default function AkunPage() {
                       />
                     </div>
                     <div>
-                      <label className="input-label" htmlFor="pin-baru">PIN Baru <span className="text-red-500">*</span> (6 digit)</label>
+                      <label className="input-label" htmlFor="pin-baru">PIN Baru <span className="text-rose-500">*</span> (6 digit)</label>
                       <input
                         id="pin-baru"
                         type="password"
@@ -446,7 +448,7 @@ export default function AkunPage() {
                         maxLength={6}
                       />
                       {pinSetup.newPin && pinSetup.confirmPin && (
-                        <p className={`text-xs mt-1 flex items-center gap-1 ${pinSetup.newPin === pinSetup.confirmPin ? 'text-green-600' : 'text-red-500'}`}>
+                        <p className={`text-xs mt-1 flex items-center gap-1 ${pinSetup.newPin === pinSetup.confirmPin ? 'text-primary-600' : 'text-rose-500'}`}>
                           {pinSetup.newPin === pinSetup.confirmPin ? (
                             <>
                               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -513,8 +515,8 @@ export default function AkunPage() {
 
             {showChangePwd && (
               <div className="mt-3 space-y-3">
-                {pwdSuccess && <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{pwdSuccess}</div>}
-                {pwdError && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{pwdError}</div>}
+                {pwdSuccess && <div className="p-2 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 text-sm">{pwdSuccess}</div>}
+                {pwdError && <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm">{pwdError}</div>}
                 <div>
                   <label className="input-label" htmlFor="pwd-baru">Password Baru</label>
                   <div className="relative">
@@ -530,7 +532,7 @@ export default function AkunPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600"
                       aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                     >
                       {showPassword ? (
@@ -560,7 +562,7 @@ export default function AkunPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600"
                       aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                     >
                       {showPassword ? (
@@ -608,8 +610,8 @@ export default function AkunPage() {
 
         {/* === QR LOGIN APP === */}
         <div className="card space-y-4 animate-fade-in">
-          <h3 className="font-semibold text-gray-800">QR Login Aplikasi Android</h3>
-          <p className="text-sm text-gray-600">
+          <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">QR Login Aplikasi Android</h3>
+          <p className="text-sm text-slate-600">
             Buat QR code untuk login ke aplikasi Android. Scan dengan kamera aplikasi.
           </p>
 
@@ -643,15 +645,15 @@ export default function AkunPage() {
           {qrDataUrl && (
             <div className="text-center">
               <img src={qrDataUrl} alt="QR Login App" className="mx-auto rounded border" />
-              <p className="text-xs text-gray-500 mt-2">Scan di aplikasi Android untuk login otomatis</p>
+              <p className="text-xs text-slate-500 mt-2">Scan di aplikasi Android untuk login otomatis</p>
             </div>
           )}
         </div>
 
         {/* === LOGIN DEEP LINK === */}
         <div className="card space-y-4 lg:col-span-2 animate-fade-in">
-          <h3 className="font-semibold text-gray-800">Login Langsung via Deep Link</h3>
-          <p className="text-sm text-gray-600">Buka tautan untuk login ke aplikasi Android di perangkat ini (ada jeda proses 3 detik).</p>
+          <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Login Langsung via Deep Link</h3>
+          <p className="text-sm text-slate-600">Buka tautan untuk login ke aplikasi Android di perangkat ini (ada jeda proses 3 detik).</p>
 
           <div className="flex gap-3">
             <input
@@ -675,9 +677,9 @@ export default function AkunPage() {
           </div>
 
           {deepLink && (
-            <div className="p-3 bg-gray-50 rounded text-xs break-all">
-              <p className="font-semibold text-gray-700 mb-1">Deep Link:</p>
-              <a href={deepLink} className="text-blue-600 hover:underline">{deepLink}</a>
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs break-all">
+              <p className="font-semibold text-slate-700 mb-1">Deep Link:</p>
+              <a href={deepLink} className="text-sky-600 hover:underline">{deepLink}</a>
             </div>
           )}
         </div>

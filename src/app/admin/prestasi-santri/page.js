@@ -265,16 +265,16 @@ export default function PrestasiSantriPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Buku Prestasi Santri</h1>
-          <p className="text-gray-500">Catat Surat Pendek &amp; Doa Harian atau Halaman Buku Prestasi Jilid santri dalam satu form.</p>
+          <h1 className="page-title">Buku Prestasi Santri</h1>
+          <p className="page-subtitle">Catat Surat Pendek &amp; Doa Harian atau Halaman Buku Prestasi Jilid santri dalam satu form.</p>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <select value={tahun} onChange={(e) => setTahun(parseInt(e.target.value, 10))} className="input-field w-32">
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={tahun} onChange={(e) => setTahun(parseInt(e.target.value, 10))} className="input-field sm:w-auto">
             {yearOptions.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
-          <select value={bulan} onChange={(e) => setBulan(e.target.value)} className="input-field w-40">
+          <select value={bulan} onChange={(e) => setBulan(e.target.value)} className="input-field sm:w-auto">
             <option value="">Semua Bulan</option>
             {Array.from({ length: 12 }, (_, i) => (
               <option key={i + 1} value={String(i + 1).padStart(2, '0')}>
@@ -282,7 +282,7 @@ export default function PrestasiSantriPage() {
               </option>
             ))}
           </select>
-          <button onClick={fetchData} className="btn-secondary inline-flex items-center gap-2">
+          <button onClick={fetchData} className="btn-secondary">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
@@ -292,9 +292,9 @@ export default function PrestasiSantriPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-start justify-between gap-2">
           <span className="text-sm">{error}</span>
-          <button onClick={() => setError('')} className="text-red-500 shrink-0" aria-label="Tutup">
+          <button onClick={() => setError('')} className="text-rose-500 shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -303,9 +303,9 @@ export default function PrestasiSantriPage() {
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg text-primary-700 flex items-start justify-between gap-2">
           <span className="text-sm">{success}</span>
-          <button onClick={() => setSuccess('')} className="text-green-500 shrink-0" aria-label="Tutup">
+          <button onClick={() => setSuccess('')} className="text-primary-500 shrink-0" aria-label="Tutup">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -315,22 +315,22 @@ export default function PrestasiSantriPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[420px,1fr] gap-6">
         <div className="card space-y-4 h-fit animate-fade-in">
-          <div className="border-b border-gray-100 pb-4">
+          <div className="border-b border-slate-100 pb-4">
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h2 className="text-lg font-semibold text-gray-800">
+                <h2 className="text-lg font-semibold text-slate-900">
                   {editingId ? 'Edit Buku Prestasi Santri' : 'Tambah Buku Prestasi Santri'}
                 </h2>
-                <p className="text-xs text-gray-500">Ust terisi otomatis dari akun login: <strong>{currentUser?.nama_lengkap || '-'}</strong></p>
+                <p className="text-xs text-slate-500">Ust terisi otomatis dari akun login: <strong>{currentUser?.nama_lengkap || '-'}</strong></p>
               </div>
               {editingId && (
-                <button onClick={resetForm} type="button" className="text-sm text-red-600 hover:text-red-700">Batal Edit</button>
+                <button onClick={resetForm} type="button" className="text-sm text-rose-600 hover:text-rose-700">Batal Edit</button>
               )}
             </div>
 
             <form className="space-y-3" onSubmit={handleSubmit}>
               <div>
-                <label htmlFor="prestasi-santri-id" className="input-label">Nama Santri <span className="text-red-500">*</span></label>
+                <label htmlFor="prestasi-santri-id" className="input-label">Nama Santri <span className="text-rose-500">*</span></label>
                 <select id="prestasi-santri-id" value={form.santri_id} onChange={(e) => updateForm('santri_id', e.target.value)} className="input-field" required>
                   <option value="">Pilih santri</option>
                   {santriList.map((item) => (
@@ -344,7 +344,7 @@ export default function PrestasiSantriPage() {
                   <input id="prestasi-jilid" value={form.jilid} onChange={(e) => updateForm('jilid', e.target.value)} className="input-field" placeholder="Jilid" />
                 </div>
                 <div>
-                  <label htmlFor="prestasi-tanggal" className="input-label">Tanggal <span className="text-red-500">*</span></label>
+                  <label htmlFor="prestasi-tanggal" className="input-label">Tanggal <span className="text-rose-500">*</span></label>
                   <input id="prestasi-tanggal" type="date" value={form.tanggal} onChange={(e) => updateForm('tanggal', e.target.value)} className="input-field" required />
                 </div>
               </div>
@@ -361,7 +361,7 @@ export default function PrestasiSantriPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="prestasi-ust" className="input-label">Ust</label>
-                  <input id="prestasi-ust" value={currentUser?.nama_lengkap || ''} className="input-field bg-gray-50 text-gray-500" disabled />
+                  <input id="prestasi-ust" value={currentUser?.nama_lengkap || ''} className="input-field" disabled />
                 </div>
                 <div>
                   <label htmlFor="prestasi-paraf" className="input-label">Paraf</label>
@@ -372,7 +372,7 @@ export default function PrestasiSantriPage() {
                 <label htmlFor="prestasi-keterangan" className="input-label">Keterangan</label>
                 <textarea id="prestasi-keterangan" value={form.keterangan} onChange={(e) => updateForm('keterangan', e.target.value)} className="input-field" rows={3} placeholder="Catatan tambahan" />
               </div>
-              <button type="submit" disabled={saving} className="btn-primary w-full inline-flex items-center justify-center gap-2">
+              <button type="submit" disabled={saving} className="btn-primary w-full">
                 {saving ? (
                   <>
                     <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
@@ -388,21 +388,19 @@ export default function PrestasiSantriPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="card">
+          <div className="card p-4">
             <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-gray-800">Daftar Buku Prestasi Santri</h2>
-                <p className="text-sm text-gray-500">{filteredPrestasi.length} catatan ditemukan</p>
+                <h2 className="text-lg font-semibold text-slate-900">Daftar Buku Prestasi Santri</h2>
+                <p className="text-sm text-slate-500">{filteredPrestasi.length} catatan ditemukan</p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cari santri, jilid, ust, surat/doa, halaman, atau catatan"
-                  className="input-field min-w-[280px]"
-                />
-              </div>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari santri, jilid, ust, surat/doa, halaman, atau catatan"
+                className="input-field sm:max-w-xs"
+              />
             </div>
           </div>
 
@@ -411,34 +409,36 @@ export default function PrestasiSantriPage() {
               <SkeletonTable rows={6} cols={9} />
             ) : filteredPrestasi.length === 0 ? (
               <div className="empty-state">
-                <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.247m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.247" />
-                </svg>
-                <p className="mt-3 text-sm font-medium text-gray-600">Belum ada catatan prestasi untuk filter ini</p>
-                <p className="mt-1 text-xs text-gray-400">Gunakan form Tambah Buku Prestasi Santri untuk mencatat</p>
+                <div className="empty-state-icon">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.247m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.247" />
+                  </svg>
+                </div>
+                <p className="text-sm font-medium text-slate-600">Belum ada catatan prestasi untuk filter ini</p>
+                <p className="mt-1 text-xs text-slate-400">Gunakan form Tambah Buku Prestasi Santri untuk mencatat</p>
               </div>
             ) : (
               <div className="table-container">
                 <table className="w-full min-w-[1180px]">
                   <thead>
-                    <tr className="bg-green-50 text-xs text-green-800 font-semibold">
-                      <th className="px-3 py-3 text-left">Nama Santri</th>
-                      <th className="px-3 py-3 text-left">Tanggal</th>
-                      <th className="px-3 py-3 text-left">Jilid</th>
-                      <th className="px-3 py-3 text-left">Surat Pendek &amp; Doa Harian</th>
-                      <th className="px-3 py-3 text-left">Halaman Buku Prestasi Jilid</th>
-                      <th className="px-3 py-3 text-left">Ust</th>
-                      <th className="px-3 py-3 text-left">Paraf</th>
-                      <th className="px-3 py-3 text-left">Keterangan</th>
-                      <th className="px-3 py-3 text-center">Aksi</th>
+                    <tr className="table-header">
+                      <th className="table-cell text-left">Nama Santri</th>
+                      <th className="table-cell text-left">Tanggal</th>
+                      <th className="table-cell text-left">Jilid</th>
+                      <th className="table-cell text-left">Surat Pendek &amp; Doa Harian</th>
+                      <th className="table-cell text-left">Halaman Buku Prestasi Jilid</th>
+                      <th className="table-cell text-left">Ust</th>
+                      <th className="table-cell text-left">Paraf</th>
+                      <th className="table-cell text-left">Keterangan</th>
+                      <th className="table-cell text-center">Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredPrestasi.map((item) => (
                       <tr key={item.id} className="table-row">
-                        <td className="table-cell">
-                          <div className="font-medium text-gray-800">{item.santri?.nama_lengkap || '-'}</div>
-                          <div className="text-xs text-gray-500">No. Absen: {item.santri?.no_absen ?? '-'}</div>
+                        <td className="table-cell whitespace-nowrap">
+                          <div className="font-medium text-slate-900">{item.santri?.nama_lengkap || '-'}</div>
+                          <div className="text-xs text-slate-500">No. Absen: {item.santri?.no_absen ?? '-'}</div>
                         </td>
                         <td className="table-cell">{item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-'}</td>
                         <td className="table-cell">{item.jilid || item.santri?.jilid || '-'}</td>
@@ -447,10 +447,10 @@ export default function PrestasiSantriPage() {
                         <td className="table-cell">{item.ust_nama || '-'}</td>
                         <td className="table-cell">{item.paraf || '-'}</td>
                         <td className="table-cell">{item.keterangan || '-'}</td>
-                        <td className="px-3 py-3 text-center">
+                        <td className="table-cell text-center whitespace-nowrap">
                           <div className="flex items-center justify-center gap-2">
-                            <button onClick={() => handleEdit(item)} className="text-blue-600 hover:text-blue-700 text-sm font-medium">Edit</button>
-                            <button onClick={() => handleDelete(item)} className="text-red-600 hover:text-red-700 text-sm font-medium">Hapus</button>
+                            <button onClick={() => handleEdit(item)} className="btn-ghost p-2">Edit</button>
+                            <button onClick={() => handleDelete(item)} className="btn-danger px-3 py-1.5 text-xs">Hapus</button>
                           </div>
                         </td>
                       </tr>

@@ -75,23 +75,26 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-gray-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <Link href="/" className="flex items-center justify-center gap-3 mb-8">
-          <div className="w-14 h-14 bg-green-600 rounded-full flex items-center justify-center shadow-md ring-4 ring-green-100">
-            <span className="text-white text-2xl font-bold">ف</span>
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-green-800">TPQ Futuhil Hidayah Wal Hikmah</h1>
-            <p className="text-sm text-gray-500">Santri Qiroati</p>
-          </div>
-        </Link>
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-primary-600 via-teal-700 to-primary-900 flex items-center justify-center p-4">
+      {/* Lingkaran dekoratif */}
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-white/10 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-20 w-96 h-96 rounded-full bg-white/10 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute top-1/4 right-1/3 w-64 h-64 rounded-full bg-primary-300/10 blur-3xl" />
 
-        <div className="card animate-fade-in">
-          <h2 className="text-xl font-bold text-gray-800 text-center mb-6">Login Admin</h2>
+      <div className="relative z-10 w-full max-w-md">
+        {/* Logo di atas kartu */}
+        <div className="relative z-10 flex justify-center -mb-7">
+          <Link href="/" className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-700 shadow-lg shadow-primary-600/30 flex items-center justify-center ring-4 ring-white/20 transition-transform duration-300 hover:scale-105">
+            <span className="text-white text-2xl font-bold">ف</span>
+          </Link>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-2xl p-8 pt-12 animate-scale-in">
+          <h1 className="text-xl font-bold text-slate-900 text-center">Login Admin</h1>
+          <p className="text-sm text-slate-500 text-center mt-1 mb-6">TPQ Futuhil Hidayah Wal Hikmah</p>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-start gap-2">
+            <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2">
               <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -131,7 +134,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 transition-colors"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 transition-colors"
                 >
                   {showPassword ? (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -150,11 +153,11 @@ export default function LoginPage() {
             <div>
               <label htmlFor="captcha" className="input-label">Captcha</label>
               <div className="flex items-center gap-2 mb-2">
-                <div className="bg-gray-100 rounded-lg px-3 py-2 font-mono tracking-widest">
+                <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 font-mono tracking-widest">
                   {captchaImage ? (
                     <img src={captchaImage} alt="Captcha" className="h-12" />
                   ) : (
-                    <div className="h-12 w-[180px] rounded bg-gray-50" />
+                    <div className="h-12 w-[180px] rounded bg-slate-100" />
                   )}
                 </div>
                 <button
@@ -162,7 +165,7 @@ export default function LoginPage() {
                   onClick={loadCaptcha}
                   aria-label="Muat ulang captcha"
                   title="Muat ulang captcha"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-gray-200 text-gray-500 hover:text-green-600 hover:border-green-200 hover:bg-green-50 transition-colors"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-200 text-slate-500 hover:text-primary-600 hover:border-primary-300 hover:bg-primary-50 transition-colors"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -175,7 +178,7 @@ export default function LoginPage() {
                 value={captchaValue}
                 onChange={(e) => setCaptchaValue(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
                 className="input-field tracking-widest uppercase"
-                placeholder="Masukkan 6 karakter captcha"
+                placeholder="Kode Captcha"
                 required
                 maxLength={6}
                 aria-label="Kode captcha"
@@ -185,7 +188,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full inline-flex items-center justify-center gap-2 py-2.5"
+              className="btn-primary w-full py-2.5"
             >
               {loading ? (
                 <>
@@ -202,14 +205,15 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-green-600 hover:text-green-700">
+        <p className="text-center text-sm mt-6">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-primary-100 hover:text-white font-medium transition-colors">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
             Kembali ke Beranda
           </Link>
         </p>
+        <p className="text-center text-primary-100/80 text-xs mt-3">Santri Qiroati</p>
       </div>
     </div>
   );

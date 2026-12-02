@@ -11,7 +11,7 @@ export function SkeletonBox({ className = '', width, height }) {
   if (height) style.height = typeof height === 'number' ? `${height}px` : height;
   return (
     <div
-      className={`skeleton-shimmer rounded bg-gray-200 ${className}`}
+      className={`skeleton-shimmer rounded bg-slate-200 ${className}`}
       style={style}
     />
   );
@@ -19,7 +19,7 @@ export function SkeletonBox({ className = '', width, height }) {
 
 export function SkeletonTableRow({ cols = 5 }) {
   return (
-    <tr className="border-b border-gray-100">
+    <tr className="border-b border-slate-100">
       {Array.from({ length: cols }).map((_, i) => (
         <td key={i} className="px-4 py-3">
           <SkeletonBox className="h-4 rounded" width={i === 0 ? '60%' : '80%'} />
@@ -35,7 +35,7 @@ export function SkeletonTable({ rows = 6, cols = 5 }) {
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-gray-200 bg-gray-50">
+            <tr className="border-b border-slate-200 bg-slate-50">
               {Array.from({ length: cols }).map((_, i) => (
                 <th key={i} className="px-4 py-3 text-left">
                   <SkeletonBox className="h-3 rounded" width="70%" />
