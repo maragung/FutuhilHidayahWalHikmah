@@ -203,6 +203,21 @@ export async function reverseAllForSource(t, {
 //      (baris yang sama tidak dibalikkan dua kali).
 export const LEGACY_SOURCE_TABLE = 'legacy_jurnal';
 
+// ── Saldo awal pembukuan (opening balance) ─────────────────────
+// Nama "tabel sumber" virtual untuk entri saldo awal pembukuan
+// (pola sama seperti LEGACY_SOURCE_TABLE di atas): sumbernya BUKAN
+// tabel transaksi nyata (pengeluaran/pembayaran_spp/infak_sedekah/
+// pembayaran_lain), melainkan aksi satu kali "buka pembukuan". Dipakai
+// supaya entri saldo awal:
+//  (a) tidak bertabrakan dengan tautan sumber transaksi mana pun, dan
+//  (b) BISA dideteksi ulang (GET/PUT /api/saldo-awal mencari baris
+//      dengan source_table='saldo_awal') → idempoten + auditable.
+// source_id entri saldo awal SELALU 0 — bukan id baris mana pun, hanya
+// penanda (satu pembukuan punya paling banyak satu entri ORIGINAL aktif).
+// Sengaja TIDAK dimasukkan ke SOURCE_TABLES: konstanta itu khusus tabel
+// transaksi nyata yang punya baris sumber.
+export const SALDO_AWAL_SOURCE_TABLE = 'saldo_awal';
+
 /**
  * Balikkan SATU baris jurnal LEGACY (pra-ledger: referensi_kode gaya lama
  * seperti 'ADJ-<kode>', tanpa tautan source_table/source_id yang andal)

@@ -4,17 +4,20 @@
 // Membandingkan dua sisi:
 //  1. Invarian INTERNAL ledger: saldo pada baris jurnal terakhir
 //     harus sama dengan SUM(Masuk) − SUM(Keluar) seluruh jurnal.
-//  2. Selisih SUMBER: kas menurut ledger vs kas menurun tabel
-//     transaksi (SPP lunas + infak + pembayaran-lain kegiatan
-//     gabung − pengeluaran).
+//  2. Selisih SUMBER: kas menurut ledger vs kas menurut tabel
+//     transaksi (saldo awal pembukuan + SPP lunas + infak +
+//     pembayaran-lain kegiatan gabung − pengeluaran).
 //
 // KETERBATASAN TERDOKUMENTASI:
 //  - Bila `tahun` diberikan, kasJurnal dihitung sebagai MUTASI BERSIH
 //    jurnal pada tahun tersebut (SUM masuk − keluar dengan
 //    tgl_transaksi dalam tahun itu) dan TIDAK memperhitungkan saldo
 //    awal tahun sebelumnya; sumber kas (SPP/infak/pengeluaran/
-//    pembayaran-lain) difilter per tahun sesuai kolom periodenya
-//    (SPP pakai tahun_spp, lainnya tanggal transaksi).
+//    pembayaran-lain/saldo awal) difilter per tahun sesuai kolom
+//    periodenya (SPP pakai tahun_spp, saldo awal & lainnya tanggal
+//    transaksinya sendiri — saldo awal dihitung dari tanggal ekonomi
+//    entri jurnalnya, sehingga saldo awal tahun lampau hanya masuk ke
+//    perhitungan tahun tanggal ekonominya).
 //  - Baris jurnal lama yang gagal ditautkan ke sumber oleh backfill
 //    tetap dihitung pada sisi ledger.
 // ============================================================
@@ -128,7 +131,34 @@ export async function reconcile(tahun = null) {
   });
   const pembayaranLain = plRows.reduce((total, row) => total + Number(row.nominal || 0), 0);
 
-  const sumberKas = sppLunas + infak + pembayaranLain - pengeluaran;
+  // Saldo awal pembukuan (opening balance): entri jurnal dengan sumber
+  // virtual 'saldo_awal' (SALDO_AWAL_SOURCE_TABLE di src/lib/ledger.js —
+  // konstanta string sengaja ditulis lokal agar file ini tetap bisa
+  // dimuat skrip CLI CJS di Node murni, lihat catatan impor di atas).
+  // WAJIB masuk sisi sumber kas, kalau tidak cron db-check akan
+  // melaporkan selisihSumber palsu sebesar saldo awal.
+  const saldoAwalNet = round2(
+    Number(
+      (await JurnalKas.sum('nominal', {
+        where: {
+          source_table: 'saldo_awal',
+          jenis: 'Masuk',
+          ...(periode ? { tgl_transaksi: { [Op.between]: [periode.start, periode.end] } } : {}),
+        },
+      })) || 0
+    ) -
+      Number(
+        (await JurnalKas.sum('nominal', {
+          where: {
+            source_table: 'saldo_awal',
+            jenis: 'Keluar',
+            ...(periode ? { tgl_transaksi: { [Op.between]: [periode.start, periode.end] } } : {}),
+          },
+        })) || 0
+      )
+  );
+
+  const sumberKas = saldoAwalNet + sppLunas + infak + pembayaranLain - pengeluaran;
 
   // ── Kas jurnal pembanding untuk selisihSumber ─────────────
   // All-time: saldo baris terakhir.
@@ -158,6 +188,7 @@ export async function reconcile(tahun = null) {
       totalMasukJurnal,
       totalKeluarJurnal,
       kasJurnal,
+      saldoAwalNet,
       sppLunas,
       infak,
       pembayaranLain,

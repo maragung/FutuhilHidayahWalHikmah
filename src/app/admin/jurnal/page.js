@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createIdempotencyKey } from '@/lib/client-idempotency';
 import { SkeletonTable } from '@/components/SkeletonLoader';
 
 export default function JurnalPage() {
@@ -18,6 +19,14 @@ export default function JurnalPage() {
   });
   const [tahunMulai, setTahunMulai] = useState(new Date().getFullYear());
 
+  // Saldo awal pembukuan (opening balance)
+  const [saldoAwalPembukuan, setSaldoAwalPembukuan] = useState(null);
+  const [showSaldoAwalModal, setShowSaldoAwalModal] = useState(false);
+  const [saldoAwalForm, setSaldoAwalForm] = useState({ nominal: '', tgl: '', keterangan: '' });
+  const [saldoAwalPin, setSaldoAwalPin] = useState('');
+  const [saldoAwalSaving, setSaldoAwalSaving] = useState(false);
+  const [saldoAwalError, setSaldoAwalError] = useState('');
+
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -33,6 +42,14 @@ export default function JurnalPage() {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
+    }).format(new Date(date));
+  };
+
+  const formatTanggal = (date) => {
+    return new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
     }).format(new Date(date));
   };
 
@@ -58,6 +75,11 @@ export default function JurnalPage() {
     if (checkingAccess || currentUser?.jabatan !== 'Developer') return;
     fetchJurnal();
   }, [pagination.halaman, filter, checkingAccess, currentUser?.jabatan]);
+
+  useEffect(() => {
+    if (checkingAccess || currentUser?.jabatan !== 'Developer') return;
+    fetchSaldoAwal();
+  }, [checkingAccess, currentUser?.jabatan]);
 
   useEffect(() => {
     if (checkingAccess || currentUser?.jabatan !== 'Developer') return;
@@ -112,6 +134,76 @@ export default function JurnalPage() {
     }
   };
 
+  // Ambil kondisi saldo awal pembukuan (ada/tidak, nominal aktif, riwayat)
+  const fetchSaldoAwal = async () => {
+    const token = localStorage.getItem('auth_token');
+    try {
+      const res = await fetch('/api/saldo-awal', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSaldoAwalPembukuan(data.data);
+      }
+    } catch {}
+  };
+
+  const bukaModalSaldoAwal = () => {
+    setSaldoAwalError('');
+    setSaldoAwalPin('');
+    setSaldoAwalForm({
+      nominal: saldoAwalPembukuan?.ada ? String(saldoAwalPembukuan.nominal_aktif) : '',
+      tgl: saldoAwalPembukuan?.tgl
+        ? new Date(saldoAwalPembukuan.tgl).toISOString().split('T')[0]
+        : new Date().toISOString().split('T')[0],
+      keterangan: saldoAwalPembukuan?.keterangan || ''
+    });
+    setShowSaldoAwalModal(true);
+  };
+
+  const tutupModalSaldoAwal = () => {
+    setShowSaldoAwalModal(false);
+    setSaldoAwalPin('');
+    setSaldoAwalError('');
+  };
+
+  // POST bila belum ada entri saldo awal, PUT bila sudah ada
+  const submitSaldoAwal = async (e) => {
+    e.preventDefault();
+    setSaldoAwalError('');
+    setSaldoAwalSaving(true);
+    const token = localStorage.getItem('auth_token');
+    try {
+      const res = await fetch('/api/saldo-awal', {
+        method: saldoAwalPembukuan?.ada ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'x-idempotency-key': createIdempotencyKey('saldo-awal')
+        },
+        body: JSON.stringify({
+          nominal: parseInt(saldoAwalForm.nominal, 10),
+          tgl: saldoAwalForm.tgl,
+          keterangan: saldoAwalForm.keterangan || null,
+          pin: saldoAwalPin
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setShowSaldoAwalModal(false);
+        setSaldoAwalPin('');
+        fetchSaldoAwal();
+        fetchJurnal();
+      } else {
+        setSaldoAwalError(data.pesan || 'Gagal menyimpan saldo awal pembukuan');
+      }
+    } catch {
+      setSaldoAwalError('Gagal menyimpan saldo awal pembukuan');
+    } finally {
+      setSaldoAwalSaving(false);
+    }
+  };
+
   if (checkingAccess) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -147,6 +239,69 @@ export default function JurnalPage() {
           {error}
         </div>
       )}
+
+      {/* Saldo Awal Pembukuan */}
+      <div className="card">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+              <svg className="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 10h16M4 10l1.5-4.5A2 2 0 017.4 4h9.2a2 2 0 011.9 1.5L20 10M4 10v8a2 2 0 002 2h12a2 2 0 002-2v-8M8 14h.01M16 14h.01" />
+              </svg>
+            </div>
+            <div>
+              <h3 className="font-semibold text-gray-800">Saldo Awal Pembukuan</h3>
+              {saldoAwalPembukuan === null ? (
+                <p className="text-sm text-gray-400 mt-1">Memuat data saldo awal...</p>
+              ) : saldoAwalPembukuan.ada ? (
+                <>
+                  <p className="text-2xl font-bold text-gray-800 mt-1">{formatCurrency(saldoAwalPembukuan.nominal_aktif)}</p>
+                  <p className="text-sm text-gray-500">per tanggal {saldoAwalPembukuan.tgl ? formatTanggal(saldoAwalPembukuan.tgl) : '-'}</p>
+                  {saldoAwalPembukuan.keterangan && (
+                    <p className="text-sm text-gray-600 mt-1">{saldoAwalPembukuan.keterangan}</p>
+                  )}
+                  {saldoAwalPembukuan.riwayat?.length > 1 && (
+                    <span className="inline-flex items-center mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800" title="Riwayat perubahan tetap tercatat sebagai entri jurnal (ORIGINAL + REVERSAL)">
+                      {saldoAwalPembukuan.riwayat.length} entri riwayat
+                    </span>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-gray-600 mt-1 max-w-xl">
+                  TPQ yang sudah berdiri lama dapat membuka pembukuan dari saldo kas awal pada tanggal tertentu — tanpa harus memasukkan seluruh riwayat transaksi.
+                </p>
+              )}
+            </div>
+          </div>
+          {saldoAwalPembukuan !== null && (
+            <div className="flex-shrink-0">
+              {saldoAwalPembukuan.ada ? (
+                <button
+                  type="button"
+                  onClick={bukaModalSaldoAwal}
+                  className="btn btn-secondary inline-flex items-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  Ubah Saldo Awal
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={bukaModalSaldoAwal}
+                  className="btn btn-primary inline-flex items-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V12m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                  Atur Saldo Awal
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Filter */}
       <div className="card">
@@ -341,6 +496,108 @@ export default function JurnalPage() {
           </>
         )}
       </div>
+
+      {/* Modal Saldo Awal Pembukuan */}
+      {showSaldoAwalModal && (
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-lg font-semibold text-gray-800 mb-1">
+              {saldoAwalPembukuan?.ada ? 'Ubah Saldo Awal Pembukuan' : 'Atur Saldo Awal Pembukuan'}
+            </h3>
+            <p className="text-xs text-gray-500 mb-4">
+              Saldo awal dicatat sebagai entri jurnal kas masuk bertanggal tersebut — laporan periode setelahnya otomatis benar.
+            </p>
+            {saldoAwalError && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                {saldoAwalError}
+              </div>
+            )}
+            <form onSubmit={submitSaldoAwal} className="space-y-3">
+              <div>
+                <label className="input-label" htmlFor="saldo-awal-nominal">Nominal <span className="text-red-500">*</span></label>
+                <input
+                  id="saldo-awal-nominal"
+                  type="number"
+                  min={0}
+                  step={1}
+                  className="input-field"
+                  value={saldoAwalForm.nominal}
+                  onChange={(e) => setSaldoAwalForm({ ...saldoAwalForm, nominal: e.target.value })}
+                  placeholder="1500000"
+                  required
+                  autoFocus
+                />
+                <p className="help-text">rupiah bulat, contoh 1500000 — saat ini: {formatCurrency(parseFloat(saldoAwalForm.nominal) || 0)}</p>
+              </div>
+              <div>
+                <label className="input-label" htmlFor="saldo-awal-tgl">Tanggal <span className="text-red-500">*</span></label>
+                <input
+                  id="saldo-awal-tgl"
+                  type="date"
+                  className="input-field"
+                  value={saldoAwalForm.tgl}
+                  onChange={(e) => setSaldoAwalForm({ ...saldoAwalForm, tgl: e.target.value })}
+                  required
+                />
+                <p className="help-text">boleh tanggal lampau — saldo masuk ke periode laporan tanggal tersebut</p>
+              </div>
+              <div>
+                <label className="input-label" htmlFor="saldo-awal-keterangan">Keterangan (opsional)</label>
+                <input
+                  id="saldo-awal-keterangan"
+                  type="text"
+                  maxLength={255}
+                  className="input-field"
+                  value={saldoAwalForm.keterangan}
+                  onChange={(e) => setSaldoAwalForm({ ...saldoAwalForm, keterangan: e.target.value })}
+                  placeholder="mis. Kas tunai per 1 Januari 2024"
+                />
+              </div>
+              <div>
+                <label className="input-label" htmlFor="saldo-awal-pin">PIN <span className="text-red-500">*</span></label>
+                <input
+                  id="saldo-awal-pin"
+                  type="password"
+                  className="input-field"
+                  value={saldoAwalPin}
+                  onChange={(e) => setSaldoAwalPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Masukkan PIN Anda (6 digit)"
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={tutupModalSaldoAwal}
+                  className="btn btn-secondary flex-1"
+                  disabled={saldoAwalSaving}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary flex-1 inline-flex items-center justify-center gap-2"
+                  disabled={saldoAwalSaving}
+                >
+                  {saldoAwalSaving ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Menyimpan...
+                    </>
+                  ) : (
+                    saldoAwalPembukuan?.ada ? 'Simpan Perubahan' : 'Atur Saldo Awal'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

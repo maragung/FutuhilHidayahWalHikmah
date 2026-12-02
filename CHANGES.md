@@ -171,6 +171,87 @@ Semua penulisan jurnal kini lewat satu modul dengan kontrak tegas:
   Rp150.000 × 36 bulan) tidak lagi salah ditolak 409; duplikat sesungguhnya
   (detail sama + tanggal sama dalam 10 menit) tetap ditolak.
 
+### 2.7 Saldo awal pembukuan (opening balance) untuk TPQ yang sudah berdiri lama (BARU)
+- Tujuan: TPQ lama bisa "membuka pembukuan" — mengatur saldo kas awal per
+  tanggal tertentu (biasanya tanggal lampau) TANPA memasukkan seluruh
+  riwayat transaksi. Saldo awal ditulis sebagai entri `jurnal_kas`
+  (source_table virtual `'saldo_awal'`, source_id 0 — konstanta
+  `SALDO_AWAL_SOURCE_TABLE` di `ledger.js`, pola sama seperti
+  `legacy_jurnal`; sengaja TIDAK masuk `SOURCE_TABLES` karena bukan tabel
+  transaksi nyata) sehingga jurnal, laporan, dashboard kas, dan
+  `saldo_awal_periode` otomatis benar.
+- API BARU `GET|POST|PUT /api/saldo-awal` (gate modul `jurnal` view/write
+  + verifyAuth + PIN + idempotency key, konvensi sama seperti
+  pembayaran-lain): GET = kondisi saldo awal (ada, nominal aktif bersih,
+  tanggal, keterangan, riwayat entri); POST = tolak 409 bila sudah ada
+  entri ORIGINAL; PUT = 404 bila belum diatur, lalu SATU transaksi:
+  `reverseAllForSource` seluruh entri lama + entri ORIGINAL baru —
+  riwayat lama tetap terlihat sebagai pasangan ORIGINAL+REVERSAL dan
+  rantai `saldo_berjalan` tetap utuh.
+- Semantik: entri jenis Masuk bertanggal ekonomi → otomatis menjadi
+  bagian `saldo_awal_periode` periode setelahnya (sum jurnal sebelum
+  periode, tanpa filter sumber); saldo kas terkini (saldo_berjalan baris
+  terakhir) langsung bertambah.
+- UI: kartu "Saldo Awal Pembukuan" di halaman Jurnal (di atas filter) —
+  nominal aktif + tanggal + keterangan + badge jumlah riwayat bila > 1
+  entri, tombol Atur/Ubah; modal input nominal (rupiah bulat), tanggal
+  (boleh lampau), keterangan opsional, PIN; sukses → refresh kartu +
+  daftar jurnal.
+- `reconcile.js` (perbaikan kritis): sisi "sumber kas" kini memasukkan
+  `saldoAwalNet` (SUM Masuk − SUM Keluar entri `source_table='saldo_awal'`)
+  — tanpa ini cron harian db-check melaporkan `selisihSumber` palsu
+  sebesar saldo awal; per tahun dihitung dari tanggal ekonomi entri
+  itu sendiri (konsisten dengan pendekatan mutasi-bersih-per-tahun).
+- `cleanup-jurnal` tidak menyentuh entri ini: filternya spesifik referensi
+  legacy `'ADJ-%'` + keterangan 'Penyesuaian pengeluaran', sedangkan entri
+  saldo awal memakai referensi `saldo_awal-0`.
+- TANPA email notifikasi untuk aksi ini — keputusan terdokumentasi: aksi
+  setup satu kali, email hanya untuk aksi keuangan berulang (audit tetap
+  terjaga via Log context `SALDO_AWAL` + Backup).
+
+### 2.8 Impor massal data historis via CSV (dry-run + commit) (BARU)
+- Tujuan: TPQ lama yang berpindah ke sistem ini tidak perlu mengetik
+  ratusan baris riwayat satu per satu. Empat jenis impor: `santri`,
+  `spp`, `infak`, `pengeluaran` — semua baris memakai tanggal ekonomi
+  lampau sehingga otomatis masuk periode laporan yang benar (backdate,
+  lihat §2.6), dan setiap baris transaksi tetap memicu `postJournal`
+  dengan keterangan/prefix kode yang identik dengan route manualnya
+  (SPP/INF/OUT).
+- API BARU `POST /api/impor` (gate modul baru `impor_data` write +
+  verifyAuth + PIN + idempotency; `dry_run` ikut payload supaya
+  pratinjau & eksekusi tidak saling menelan): dua fase —
+  (1) **dry-run**: validasi struktur tiap baris + pra-cek DB batch
+  (santri by NIK, pembayaran yang sudah tercatat) + deteksi duplikat
+  dalam berkas → hasil per baris `valid`/`dilewati`/`error` + ringkasan;
+  (2) **commit**: all-or-nothing — satu baris error = tidak ada yang
+  ditulis (400 + seluruh hasil); seluruh batch dalam SATU transaksi.
+  Batas: ±2 MB / maks 1000 baris per impor.
+- Parser CSV baru `src/lib/csv-parse.js` TANPA dependency: deteksi
+  delimiter (`,`/`;`), BOM, field berkutip dengan escape `""`, CRLF/LF,
+  baris komentar `#`, normalisasi header (spasi/dash → underscore), nomor
+  baris = baris asli berkas sehingga pesan error menunjuk baris yang
+  benar (termasuk field berkutip multi-baris).
+- Semantik impor SPP: selalu `lunas` (kolom status tidak didukung);
+  aturan bulan-berurutan POST normal SENGAJA tidak diberlakukan (alat
+  migrasi — data lama boleh bolong); pembayaran yang sudah ada di DB
+  → `dilewati` (berkas bisa diimpor ulang dengan aman); duplikat di
+  dalam berkas yang akan ditulis ganda → error (melindungi unique
+  constraint santri+tahun+bulan).
+- Nominal fleksibel: `150000`, `150.000`, `150,000`, `Rp 150.000`,
+  `150.000,00` — semuanya diterima; desimal non-nol ditolak.
+- Modul RBAC baru `impor_data` ("Impor Data Historis"): default
+  Bendahara view+write; admin dengan matriks akses eksplisit perlu
+  diberi izin via Kelola Akses; role super tidak terpengaruh.
+- UI BARU `/admin/impor`: kartu panduan urutan impor (1 Santri → 2 SPP
+  → 3 Infak → 4 Pengeluaran), tombol Unduh Template per jenis (header +
+  baris contoh), unggah berkas (FileReader) atau tempel teks, dry-run →
+  tabel hasil per baris (badge valid/dilewati/error + pesan), tombol
+  Jalankan Impor hanya aktif setelah pratinjau bersih, konfirmasi PIN,
+  panel sukses dengan tautan ke halaman terkait.
+- TANPA email untuk impor (ratusan baris = spam) — audit via SATU Log
+  context `IMPOR_CSV` + SATU Backup (dengan daftar `id_tercatat`) per
+  batch.
+
 ## 3. Frontend / UX
 
 - **Beranda**: form cek pembayaran duplikat dihapus → kartu ajakan + link ke
