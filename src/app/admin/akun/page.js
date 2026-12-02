@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { SkeletonForm } from '@/components/SkeletonLoader';
 
 export default function AkunPage() {
   const [user, setUser] = useState(null);
@@ -28,6 +29,8 @@ export default function AkunPage() {
   const [pwdError, setPwdError] = useState('');
   const [pwdSuccess, setPwdSuccess] = useState('');
   const [pwdLoading, setPwdLoading] = useState(false);
+  // Toggle tampil/sembunyi password (hanya visual)
+  const [showPassword, setShowPassword] = useState(false);
 
   // PIN change state
   const [showChangePin, setShowChangePin] = useState(false);
@@ -230,14 +233,7 @@ export default function AkunPage() {
   };
 
   if (loadingUser) {
-    return (
-      <div className="flex justify-center py-12">
-        <svg className="animate-spin h-8 w-8 text-green-600" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-        </svg>
-      </div>
-    );
+    return <SkeletonForm fields={6} />;
   }
 
   return (
@@ -247,12 +243,30 @@ export default function AkunPage() {
         <p className="text-gray-500">Kelola profil, keamanan, dan login ke aplikasi Android</p>
       </div>
 
-      {error && <div className="p-3 bg-red-50 border border-red-200 rounded text-red-700">{error}<button onClick={() => setError('')} className="ml-2 font-bold">✕</button></div>}
-      {success && <div className="p-3 bg-green-50 border border-green-200 rounded text-green-700">{success}<button onClick={() => setSuccess('')} className="ml-2 font-bold">✕</button></div>}
+      {error && (
+        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-500 hover:text-red-700 flex-shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
+      {success && (
+        <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+          <span>{success}</span>
+          <button onClick={() => setSuccess('')} className="text-green-500 hover:text-green-700 flex-shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* === PROFIL === */}
-        <div className="card space-y-4">
+        <div className="card space-y-4 animate-fade-in">
           <div className="flex justify-between items-center">
             <h3 className="font-semibold text-gray-800">Profil Akun</h3>
             <button
@@ -263,14 +277,15 @@ export default function AkunPage() {
             </button>
           </div>
 
-          {editSuccess && <div className="p-2 bg-green-50 rounded text-green-700 text-sm">{editSuccess}</div>}
-          {editError && <div className="p-2 bg-red-50 rounded text-red-700 text-sm">{editError}</div>}
+          {editSuccess && <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{editSuccess}</div>}
+          {editError && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{editError}</div>}
 
           {editMode ? (
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                <label className="input-label" htmlFor="edit-username">Username</label>
                 <input
+                  id="edit-username"
                   type="text"
                   value={editData.username}
                   onChange={(e) => setEditData({ ...editData, username: e.target.value.toLowerCase() })}
@@ -278,8 +293,9 @@ export default function AkunPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                <label className="input-label" htmlFor="edit-nama">Nama Lengkap</label>
                 <input
+                  id="edit-nama"
                   type="text"
                   value={editData.nama_lengkap}
                   onChange={(e) => setEditData({ ...editData, nama_lengkap: e.target.value })}
@@ -287,8 +303,9 @@ export default function AkunPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <label className="input-label" htmlFor="edit-email">Email</label>
                 <input
+                  id="edit-email"
                   type="email"
                   value={editData.email}
                   onChange={(e) => setEditData({ ...editData, email: e.target.value })}
@@ -298,14 +315,23 @@ export default function AkunPage() {
               <label className="flex items-center gap-2 text-sm text-gray-700">
                 <input
                   type="checkbox"
+                  className="rounded accent-green-600"
                   checked={Boolean(editData.terima_email_perubahan)}
                   onChange={(e) => setEditData({ ...editData, terima_email_perubahan: e.target.checked })}
                 />
                 Terima email perubahan
               </label>
               <div className="flex gap-2">
-                <button onClick={handleSaveProfile} disabled={editLoading} className="btn btn-primary">
-                  {editLoading ? 'Menyimpan...' : 'Simpan'}
+                <button onClick={handleSaveProfile} disabled={editLoading} className="btn-primary inline-flex items-center gap-2">
+                  {editLoading ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Menyimpan...
+                    </>
+                  ) : 'Simpan'}
                 </button>
                 <button onClick={() => {
                   setEditMode(false);
@@ -315,7 +341,7 @@ export default function AkunPage() {
                     email: user?.email || '',
                     terima_email_perubahan: Boolean(user?.terima_email_perubahan),
                   });
-                }} className="btn btn-secondary">
+                }} className="btn-secondary">
                   Batal
                 </button>
               </div>
@@ -344,22 +370,36 @@ export default function AkunPage() {
             <div className="flex items-center justify-between">
               <button
                 onClick={() => { setShowChangePin(!showChangePin); setPinError(''); setPinSuccess(''); }}
-                className="text-sm text-purple-600 hover:underline font-medium"
+                className="text-sm text-purple-600 hover:underline font-medium inline-flex items-center gap-1.5"
               >
-                {showChangePin ? '✕ Tutup' : '🔑 Ubah PIN'}
+                {showChangePin ? (
+                  <>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Tutup
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                    Ubah PIN
+                  </>
+                )}
               </button>
               {hasPin === false && (
-                <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">PIN belum diatur</span>
+                <span className="badge bg-red-100 text-red-600">PIN belum diatur</span>
               )}
               {hasPin === true && (
-                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">PIN aktif</span>
+                <span className="badge bg-green-100 text-green-700">PIN aktif</span>
               )}
             </div>
 
             {showChangePin && (
               <div className="mt-3 space-y-3">
-                {pinSuccess && <div className="p-2 bg-green-50 rounded border border-green-200 text-green-700 text-sm">{pinSuccess}</div>}
-                {pinError && <div className="p-2 bg-red-50 rounded border border-red-200 text-red-700 text-sm">{pinError}</div>}
+                {pinSuccess && <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{pinSuccess}</div>}
+                {pinError && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{pinError}</div>}
                 {!pinSuccess && (
                   <>
                     <div className="p-3 bg-purple-50 rounded-lg border border-purple-100">
@@ -369,8 +409,9 @@ export default function AkunPage() {
                       </p>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Password Akun</label>
+                      <label className="input-label" htmlFor="pin-password">Password Akun</label>
                       <input
+                        id="pin-password"
                         type="password"
                         value={pinSetup.password}
                         onChange={(e) => setPinSetup({ ...pinSetup, password: e.target.value })}
@@ -379,8 +420,9 @@ export default function AkunPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">PIN Baru <span className="text-red-500">*</span> (6 digit)</label>
+                      <label className="input-label" htmlFor="pin-baru">PIN Baru <span className="text-red-500">*</span> (6 digit)</label>
                       <input
+                        id="pin-baru"
                         type="password"
                         inputMode="numeric"
                         value={pinSetup.newPin}
@@ -389,11 +431,12 @@ export default function AkunPage() {
                         className="input-field tracking-widest text-center text-lg"
                         maxLength={6}
                       />
-                      <p className="text-xs text-gray-400 mt-1">{pinSetup.newPin.length}/6 digit</p>
+                      <p className="help-text">{pinSetup.newPin.length}/6 digit</p>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Konfirmasi PIN Baru</label>
+                      <label className="input-label" htmlFor="pin-konfirmasi">Konfirmasi PIN Baru</label>
                       <input
+                        id="pin-konfirmasi"
                         type="password"
                         inputMode="numeric"
                         value={pinSetup.confirmPin}
@@ -403,17 +446,39 @@ export default function AkunPage() {
                         maxLength={6}
                       />
                       {pinSetup.newPin && pinSetup.confirmPin && (
-                        <p className={`text-xs mt-1 ${pinSetup.newPin === pinSetup.confirmPin ? 'text-green-600' : 'text-red-500'}`}>
-                          {pinSetup.newPin === pinSetup.confirmPin ? '✓ PIN cocok' : '✗ PIN tidak cocok'}
+                        <p className={`text-xs mt-1 flex items-center gap-1 ${pinSetup.newPin === pinSetup.confirmPin ? 'text-green-600' : 'text-red-500'}`}>
+                          {pinSetup.newPin === pinSetup.confirmPin ? (
+                            <>
+                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                              PIN cocok
+                            </>
+                          ) : (
+                            <>
+                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                              PIN tidak cocok
+                            </>
+                          )}
                         </p>
                       )}
                     </div>
                     <button
                       onClick={handleSetPin}
                       disabled={pinLoading || pinSetup.newPin.length < 6}
-                      className="btn btn-primary w-full"
+                      className="btn-primary w-full inline-flex items-center justify-center gap-2"
                     >
-                      {pinLoading ? 'Menyimpan...' : (hasPin ? 'Perbarui PIN' : 'Atur PIN')}
+                      {pinLoading ? (
+                        <>
+                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                          </svg>
+                          Menyimpan...
+                        </>
+                      ) : (hasPin ? 'Perbarui PIN' : 'Atur PIN')}
                     </button>
                   </>
                 )}
@@ -427,39 +492,94 @@ export default function AkunPage() {
           <div>
             <button
               onClick={() => { setShowChangePwd(!showChangePwd); setPwdError(''); setPwdSuccess(''); }}
-              className="text-sm text-orange-600 hover:underline font-medium"
+              className="text-sm text-orange-600 hover:underline font-medium inline-flex items-center gap-1.5"
             >
-              {showChangePwd ? '✕ Tutup' : '🔒 Ganti Password'}
+              {showChangePwd ? (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  Tutup
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  Ganti Password
+                </>
+              )}
             </button>
 
             {showChangePwd && (
               <div className="mt-3 space-y-3">
-                {pwdSuccess && <div className="p-2 bg-green-50 rounded text-green-700 text-sm">{pwdSuccess}</div>}
-                {pwdError && <div className="p-2 bg-red-50 rounded text-red-700 text-sm">{pwdError}</div>}
+                {pwdSuccess && <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{pwdSuccess}</div>}
+                {pwdError && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{pwdError}</div>}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Password Baru</label>
-                  <input
-                    type="password"
-                    value={pwdData.password}
-                    onChange={(e) => setPwdData({ ...pwdData, password: e.target.value })}
-                    placeholder="Minimal 6 karakter"
-                    className="input-field"
-                    minLength={6}
-                  />
+                  <label className="input-label" htmlFor="pwd-baru">Password Baru</label>
+                  <div className="relative">
+                    <input
+                      id="pwd-baru"
+                      type={showPassword ? 'text' : 'password'}
+                      value={pwdData.password}
+                      onChange={(e) => setPwdData({ ...pwdData, password: e.target.value })}
+                      placeholder="Minimal 6 karakter"
+                      className="input-field pr-10"
+                      minLength={6}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    >
+                      {showPassword ? (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.363-3.364m6.026-2.043A9.955 9.955 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411M15 12a3 3 0 11-6 0 3 3 0 016 0zm-3 0h.01" />
+                        </svg>
+                      ) : (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Konfirmasi Password</label>
-                  <input
-                    type="password"
-                    value={pwdData.konfirmasi}
-                    onChange={(e) => setPwdData({ ...pwdData, konfirmasi: e.target.value })}
-                    placeholder="Ulangi password baru"
-                    className="input-field"
-                  />
+                  <label className="input-label" htmlFor="pwd-konfirmasi">Konfirmasi Password</label>
+                  <div className="relative">
+                    <input
+                      id="pwd-konfirmasi"
+                      type={showPassword ? 'text' : 'password'}
+                      value={pwdData.konfirmasi}
+                      onChange={(e) => setPwdData({ ...pwdData, konfirmasi: e.target.value })}
+                      placeholder="Ulangi password baru"
+                      className="input-field pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    >
+                      {showPassword ? (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.363-3.364m6.026-2.043A9.955 9.955 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411M15 12a3 3 0 11-6 0 3 3 0 016 0zm-3 0h.01" />
+                        </svg>
+                      ) : (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">PIN Verifikasi</label>
+                  <label className="input-label" htmlFor="pwd-pin">PIN Verifikasi</label>
                   <input
+                    id="pwd-pin"
                     type="password"
                     value={pwdPin}
                     onChange={(e) => setPwdPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -470,8 +590,16 @@ export default function AkunPage() {
                     pattern="[0-9]*"
                   />
                 </div>
-                <button onClick={handleChangePassword} disabled={pwdLoading} className="btn btn-primary w-full">
-                  {pwdLoading ? 'Menyimpan...' : 'Simpan Password Baru'}
+                <button onClick={handleChangePassword} disabled={pwdLoading} className="btn-primary w-full inline-flex items-center justify-center gap-2">
+                  {pwdLoading ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Menyimpan...
+                    </>
+                  ) : 'Simpan Password Baru'}
                 </button>
               </div>
             )}
@@ -479,15 +607,16 @@ export default function AkunPage() {
         </div>
 
         {/* === QR LOGIN APP === */}
-        <div className="card space-y-4">
+        <div className="card space-y-4 animate-fade-in">
           <h3 className="font-semibold text-gray-800">QR Login Aplikasi Android</h3>
           <p className="text-sm text-gray-600">
             Buat QR code untuk login ke aplikasi Android. Scan dengan kamera aplikasi.
           </p>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password untuk Generate QR</label>
+            <label className="input-label" htmlFor="qr-password">Password untuk Generate QR</label>
             <input
+              id="qr-password"
               type="password"
               className="input-field"
               placeholder="Masukkan password"
@@ -498,9 +627,17 @@ export default function AkunPage() {
           <button
             onClick={handleGenerateQr}
             disabled={qrLoading || !qrPassword}
-            className="btn btn-primary w-full"
+            className="btn-primary w-full inline-flex items-center justify-center gap-2"
           >
-            {qrLoading ? 'Membuat QR...' : 'Buat QR Login'}
+            {qrLoading ? (
+              <>
+                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                Membuat QR...
+              </>
+            ) : 'Buat QR Login'}
           </button>
 
           {qrDataUrl && (
@@ -512,7 +649,7 @@ export default function AkunPage() {
         </div>
 
         {/* === LOGIN DEEP LINK === */}
-        <div className="card space-y-4 lg:col-span-2">
+        <div className="card space-y-4 lg:col-span-2 animate-fade-in">
           <h3 className="font-semibold text-gray-800">Login Langsung via Deep Link</h3>
           <p className="text-sm text-gray-600">Buka tautan untuk login ke aplikasi Android di perangkat ini (ada jeda proses 3 detik).</p>
 
@@ -524,8 +661,16 @@ export default function AkunPage() {
               value={loginPassword}
               onChange={(e) => setLoginPassword(e.target.value)}
             />
-            <button onClick={handleLoginApp} disabled={loading || !loginPassword} className="btn btn-secondary whitespace-nowrap">
-              {loading ? 'Memverifikasi...' : 'Buka Aplikasi'}
+            <button onClick={handleLoginApp} disabled={loading || !loginPassword} className="btn-secondary whitespace-nowrap inline-flex items-center gap-2">
+              {loading ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  Memverifikasi...
+                </>
+              ) : 'Buka Aplikasi'}
             </button>
           </div>
 

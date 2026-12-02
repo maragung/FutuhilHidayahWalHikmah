@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { SkeletonTable } from '@/components/SkeletonLoader';
 
 export default function JurnalPage() {
   const [currentUser, setCurrentUser] = useState(null);
   const [checkingAccess, setCheckingAccess] = useState(true);
   const [loading, setLoading] = useState(false);
   const [jurnalList, setJurnalList] = useState([]);
+  const [saldoAwal, setSaldoAwal] = useState(null);
   const [error, setError] = useState('');
   const [pagination, setPagination] = useState({ total: 0, halaman: 1, totalHalaman: 1 });
   const [filter, setFilter] = useState({
@@ -101,6 +103,7 @@ export default function JurnalPage() {
       if (data.success) {
         setJurnalList(data.data);
         setPagination(data.pagination);
+        setSaldoAwal(data.saldo_awal_periode ?? null);
       }
     } catch (err) {
       setError('Gagal memuat data jurnal kas');
@@ -150,7 +153,7 @@ export default function JurnalPage() {
         <h3 className="font-semibold text-gray-800 mb-3">Filter Data</h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tahun</label>
+            <label className="input-label">Tahun</label>
             <select
               value={filter.tahun}
               onChange={(e) => setFilter({ ...filter, tahun: parseInt(e.target.value) })}
@@ -163,7 +166,7 @@ export default function JurnalPage() {
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Bulan</label>
+            <label className="input-label">Bulan</label>
             <select
               value={filter.bulan}
               onChange={(e) => setFilter({ ...filter, bulan: e.target.value })}
@@ -177,7 +180,7 @@ export default function JurnalPage() {
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Jenis Transaksi</label>
+            <label className="input-label">Jenis Transaksi</label>
             <select
               value={filter.jenis}
               onChange={(e) => setFilter({ ...filter, jenis: e.target.value })}
@@ -189,37 +192,46 @@ export default function JurnalPage() {
             </select>
           </div>
           
-          <div className="flex items-end">
+          <div className="flex items-end gap-2">
             <button
               onClick={() => setFilter({ jenis: '', bulan: '', tahun: new Date().getFullYear() })}
-              className="btn btn-secondary w-full"
+              className="btn btn-secondary flex-1"
             >
               Reset Filter
+            </button>
+            <button
+              type="button"
+              onClick={fetchJurnal}
+              aria-label="Muat ulang"
+              title="Muat ulang"
+              className="btn btn-secondary inline-flex items-center justify-center flex-shrink-0 px-3"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
             </button>
           </div>
         </div>
       </div>
 
       {/* Tabel Jurnal */}
-      <div className="card">
+      <div className="card animate-fade-in">
         <div className="mb-4">
           <h3 className="font-semibold text-gray-800">Transaksi Jurnal Kas</h3>
+          {saldoAwal !== null && (
+            <p className="text-sm text-gray-500 mb-4">Saldo Awal Periode: <span className="font-semibold text-gray-800">{formatCurrency(saldoAwal)}</span></p>
+          )}
         </div>
         
         {loading ? (
-          <div className="flex justify-center py-8">
-            <svg className="animate-spin h-8 w-8 text-green-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-          </div>
+          <SkeletonTable rows={8} cols={8} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="table-header">
-                    <th className="px-4 py-3 text-left">Tanggal Aksi</th>
+                    <th className="px-4 py-3 text-left">Tanggal Transaksi</th>
                     <th className="px-4 py-3 text-center">Jenis</th>
                     <th className="px-4 py-3 text-left">Sumber Transaksi</th>
                     <th className="px-4 py-3 text-left">Keterangan</th>
@@ -232,15 +244,24 @@ export default function JurnalPage() {
                 <tbody>
                   {jurnalList.length === 0 ? (
                     <tr>
-                      <td colSpan="8" className="px-4 py-8 text-center text-gray-500">
-                        Belum ada data jurnal kas
+                      <td colSpan="8" className="py-10">
+                        <div className="empty-state">
+                          <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9zm3.75 11.625a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm1.5 3.75L21 21" />
+                          </svg>
+                          <p className="mt-3 text-sm font-medium text-gray-600">Belum ada data jurnal kas</p>
+                          <p className="mt-1 text-xs text-gray-400">Coba ubah filter tahun atau bulan</p>
+                        </div>
                       </td>
                     </tr>
                   ) : (
                     jurnalList.map((jurnal) => (
                       <tr key={jurnal.id} className="table-row">
                         <td className="px-4 py-3 text-sm whitespace-nowrap">
-                          {formatDateTime(jurnal.tanggal || jurnal.tanggal_aksi || jurnal.tgl_transaksi)}
+                          {formatDateTime(jurnal.tgl_transaksi)}
+                          {jurnal.is_backdate && (
+                            <span className="ml-1 inline-block px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-800" title={`Dicatat: ${formatDateTime(jurnal.tanggal_aksi)}`}>Backdate</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-center">
                           {isKoreksiSPP(jurnal) ? (
@@ -276,8 +297,8 @@ export default function JurnalPage() {
                         <td className={`px-4 py-3 text-right font-semibold ${isKoreksiSPP(jurnal) ? 'text-amber-700' : 'text-red-600'}`}>
                           {jurnal.jenis === 'Keluar' ? formatCurrency(jurnal.nominal) : '-'}
                         </td>
-                        <td className={`px-4 py-3 text-right font-bold ${jurnal.saldo_berjalan >= 0 ? 'text-gray-800' : 'text-red-600'}`}>
-                          {formatCurrency(jurnal.saldo_berjalan)}
+                        <td className={`px-4 py-3 text-right font-bold ${(jurnal.saldo_ekonomi ?? jurnal.saldo_berjalan) >= 0 ? 'text-gray-800' : 'text-red-600'}`}>
+                          {formatCurrency(jurnal.saldo_ekonomi ?? jurnal.saldo_berjalan)}
                         </td>
                         <td className="px-4 py-3 text-sm">
                           {jurnal.admin?.nama_lengkap || '-'}
@@ -291,23 +312,29 @@ export default function JurnalPage() {
 
             {/* Pagination */}
             {pagination.totalHalaman > 1 && (
-              <div className="flex justify-center gap-2 mt-4">
+              <div className="flex justify-center items-center gap-3 mt-4">
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman - 1 })}
                   disabled={pagination.halaman === 1}
-                  className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  ← Sebelumnya
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
+                  Sebelumnya
                 </button>
-                <span className="px-4 py-2">
-                  Halaman {pagination.halaman} dari {pagination.totalHalaman}
+                <span className="px-2 py-1 text-sm text-gray-600">
+                  Halaman <span className="mx-1 inline-flex items-center px-2.5 py-0.5 rounded-lg bg-green-600 text-white font-semibold">{pagination.halaman}</span> dari {pagination.totalHalaman}
                 </span>
                 <button
                   onClick={() => setPagination({ ...pagination, halaman: pagination.halaman + 1 })}
                   disabled={pagination.halaman === pagination.totalHalaman}
-                  className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Selanjutnya →
+                  Selanjutnya
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
                 </button>
               </div>
             )}

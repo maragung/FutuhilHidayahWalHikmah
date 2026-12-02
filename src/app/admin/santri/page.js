@@ -279,16 +279,24 @@ export default function DaftarSantriPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-          {error}
-          <button onClick={() => setError('')} className="ml-2 text-red-500">✕</button>
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+          <span className="text-sm">{error}</span>
+          <button onClick={() => setError('')} className="text-red-500 shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
-          {success}
-          <button onClick={() => setSuccess('')} className="ml-2 text-green-500">✕</button>
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+          <span className="text-sm">{success}</span>
+          <button onClick={() => setSuccess('')} className="text-green-500 shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
@@ -333,7 +341,7 @@ export default function DaftarSantriPage() {
               {[
                 { key: 'subsidi', label: 'Subsidi' },
                 { key: 'non_subsidi', label: 'Non Subsidi' },
-                { key: 'lunas', label: '✓ Lunas' },
+                { key: 'lunas', label: 'Lunas' },
                 { key: 'laki_laki', label: 'Laki-laki' },
                 { key: 'perempuan', label: 'Perempuan' },
               ].map((chip) => {
@@ -342,12 +350,17 @@ export default function DaftarSantriPage() {
                   <button
                     key={chip.key}
                     onClick={() => toggleKategori(chip.key)}
-                    className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
                       active
                         ? 'bg-green-600 text-white border-green-600'
                         : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
                     }`}
                   >
+                    {chip.key === 'lunas' && (
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
                     {chip.label}
                   </button>
                 );
@@ -401,7 +414,7 @@ export default function DaftarSantriPage() {
       </div>
 
       {/* Table */}
-      <div className="card p-0">
+      <div className="card p-0 animate-fade-in">
         {loading ? (
           <SkeletonTable rows={8} cols={17} />
         ) : (
@@ -422,8 +435,14 @@ export default function DaftarSantriPage() {
               <tbody>
                 {filteredData.length === 0 ? (
                   <tr>
-                    <td colSpan={17} className="text-center py-8 text-gray-500">
-                      Tidak ada data santri
+                    <td colSpan={17}>
+                      <div className="empty-state">
+                        <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <p className="mt-3 text-sm font-medium text-gray-600">Tidak ada data santri</p>
+                        <p className="mt-1 text-xs text-gray-400">Coba ubah pencarian atau filter yang aktif</p>
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -462,9 +481,17 @@ export default function DaftarSantriPage() {
                         return (
                           <td key={i} className="px-2 py-3 text-center">
                             {status?.dibayar ? (
-                              <span className="inline-block w-6 h-6 bg-green-500 text-white rounded-full text-xs leading-6">✓</span>
+                              <span className="inline-flex items-center justify-center w-6 h-6 bg-green-500 text-white rounded-full">
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                              </span>
                             ) : !status?.wajib && status?.alasan === 'Belum Terdaftar' ? (
-                              <span className="inline-block w-6 h-6 bg-red-100 text-red-500 rounded-full text-xs leading-6">✕</span>
+                              <span className="inline-flex items-center justify-center w-6 h-6 bg-red-100 text-red-500 rounded-full">
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                              </span>
                             ) : (
                               <span className="inline-block w-6 h-6 bg-gray-200 text-gray-400 rounded-full text-xs leading-6">-</span>
                             )}
@@ -492,11 +519,15 @@ export default function DaftarSantriPage() {
 
       {/* Detail Santri Modal */}
       {showDetailModal && detailSantri && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-lg max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex justify-between items-start">
               <h3 className="text-lg font-bold text-gray-800">Detail Santri</h3>
-              <button onClick={() => setShowDetailModal(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+              <button onClick={() => setShowDetailModal(false)} className="text-gray-400 hover:text-gray-600" aria-label="Tutup">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
 
             <div className="flex items-center gap-3">
@@ -568,7 +599,17 @@ export default function DaftarSantriPage() {
                       'bg-red-50 text-red-600'
                     }`}>
                       <p>{b}</p>
-                      <p>{status?.dibayar ? '✓' : !status?.wajib ? '-' : '✗'}</p>
+                      <p className="flex items-center justify-center">
+                        {status?.dibayar ? (
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        ) : !status?.wajib ? '-' : (
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        )}
+                      </p>
                     </div>
                   );
                 })}
@@ -580,10 +621,13 @@ export default function DaftarSantriPage() {
               {!isPengajar && canManageSantriStatus && (
                 <Link
                   href={`/admin/bayar?santri=${detailSantri.id}`}
-                  className="btn-primary flex-1 text-center"
+                  className="btn-primary flex-1 inline-flex items-center justify-center gap-2"
                   onClick={() => setShowDetailModal(false)}
                 >
-                  💳 Bayar SPP
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                  </svg>
+                  Bayar SPP
                 </Link>
               )}
               {canManageSantriStatus && (
@@ -594,9 +638,23 @@ export default function DaftarSantriPage() {
                     setShowDetailModal(false);
                     setShowDeleteModal(true);
                   }}
-                  className={`flex-1 ${detailSantri.status_aktif ? 'btn-danger' : 'btn-primary'}`}
+                  className={`flex-1 inline-flex items-center justify-center gap-2 ${detailSantri.status_aktif ? 'btn-danger' : 'btn-primary'}`}
                 >
-                  {detailSantri.status_aktif ? '⛔ Nonaktifkan' : '✅ Aktifkan'}
+                  {detailSantri.status_aktif ? (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                      </svg>
+                      Nonaktifkan
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Aktifkan
+                    </>
+                  )}
                 </button>
               )}
               {canManageSantriStatus && detailSantri.status_aktif && (
@@ -607,9 +665,12 @@ export default function DaftarSantriPage() {
                     setShowDetailModal(false);
                     setShowDeleteModal(true);
                   }}
-                  className="flex-1 btn-secondary border-yellow-400 text-yellow-700 hover:bg-yellow-50"
+                  className="flex-1 btn-secondary border-yellow-400 text-yellow-700 hover:bg-yellow-50 inline-flex items-center justify-center gap-2"
                 >
-                  🎓 Luluskan
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+                  </svg>
+                  Luluskan
                 </button>
               )}
               {canDeleteSantri && (
@@ -620,17 +681,34 @@ export default function DaftarSantriPage() {
                     setShowDetailModal(false);
                     setShowDeleteModal(true);
                   }}
-                  className="flex-1 btn-danger"
+                  className="flex-1 btn-danger inline-flex items-center justify-center gap-2"
                 >
-                  🗑️ Hapus Santri
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Hapus Santri
                 </button>
               )}
               <Link
                 href={`/admin/santri/tambah?edit=${detailSantri.id}`}
-                className="btn-secondary flex-1 text-center"
+                className="btn-secondary flex-1 inline-flex items-center justify-center gap-2"
                 onClick={() => setShowDetailModal(false)}
               >
-                {isPengajar ? '📘 Ubah Jilid' : '✏️ Edit Data'}
+                {isPengajar ? (
+                  <>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.247m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.247" />
+                    </svg>
+                    Ubah Jilid
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    Edit Data
+                  </>
+                )}
               </Link>
             </div>
           </div>
@@ -639,8 +717,8 @@ export default function DaftarSantriPage() {
 
       {/* Action Confirm Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-md">
             <h3 className="text-lg font-bold text-gray-800 mb-2">
               {statusAction === 'luluskan'
                 ? 'Konfirmasi Kelulusan'
@@ -658,18 +736,23 @@ export default function DaftarSantriPage() {
                 : <>Nonaktifkan santri <strong style={{ color: selectedSantri?.is_subsidi ? warnaSubsidi : warnaNonSubsidi }}>{selectedSantri?.nama_lengkap}</strong>? Masukkan PIN untuk konfirmasi.</>
               }
             </p>
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              onKeyDown={(e) => { if (e.key === 'Enter' && pin && !deleteLoading) handleStatusChange(); }}
-              placeholder="Masukkan PIN Anda (6 digit)"
-              className="input-field mb-4"
-              maxLength={6}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoFocus
-            />
+            <div className="mb-4">
+              <label htmlFor="santri-action-pin" className="input-label">PIN</label>
+              <input
+                id="santri-action-pin"
+                type="password"
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onKeyDown={(e) => { if (e.key === 'Enter' && pin && !deleteLoading) handleStatusChange(); }}
+                placeholder="Masukkan PIN Anda (6 digit)"
+                className="input-field"
+                maxLength={6}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoFocus
+              />
+              <p className="help-text">6 digit angka</p>
+            </div>
             <div className="flex gap-3">
               <button
                 onClick={() => { setShowDeleteModal(false); setPin(''); setSelectedSantri(null); }}
@@ -680,9 +763,17 @@ export default function DaftarSantriPage() {
               <button
                 onClick={handleStatusChange}
                 disabled={deleteLoading}
-                className={`${statusAction === 'aktifkan' ? 'btn-primary' : statusAction === 'luluskan' ? 'btn-primary' : 'btn-danger'} flex-1`}
+                className={`${statusAction === 'aktifkan' ? 'btn-primary' : statusAction === 'luluskan' ? 'btn-primary' : 'btn-danger'} flex-1 inline-flex items-center justify-center gap-2`}
               >
-                {deleteLoading ? 'Memproses...' : (statusAction === 'aktifkan' ? 'Aktifkan' : statusAction === 'luluskan' ? '🎓 Luluskan' : statusAction === 'hapus' ? '🗑️ Hapus' : 'Nonaktifkan')}
+                {deleteLoading ? (
+                  <>
+                    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Memproses...
+                  </>
+                ) : (statusAction === 'aktifkan' ? 'Aktifkan' : statusAction === 'luluskan' ? 'Luluskan' : statusAction === 'hapus' ? 'Hapus' : 'Nonaktifkan')}
               </button>
             </div>
           </div>

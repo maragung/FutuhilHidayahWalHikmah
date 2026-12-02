@@ -45,9 +45,21 @@ export default function ConfirmDialog({
   if (!open) return null;
 
   const variantColors = {
-    danger:  { bg: 'bg-red-50',    text: 'text-red-700',    btn: 'bg-red-600 hover:bg-red-700',    icon: '🗑️' },
-    warning: { bg: 'bg-yellow-50', text: 'text-yellow-700', btn: 'bg-yellow-600 hover:bg-yellow-700', icon: '⚠️' },
-    info:    { bg: 'bg-blue-50',   text: 'text-blue-700',   btn: 'bg-blue-600 hover:bg-blue-700',  icon: 'ℹ️' },
+    danger: {
+      bg: 'bg-red-50', text: 'text-red-700', btn: 'bg-red-600 hover:bg-red-700',
+      iconColor: 'text-red-600',
+      iconPath: 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+    },
+    warning: {
+      bg: 'bg-yellow-50', text: 'text-yellow-700', btn: 'bg-yellow-600 hover:bg-yellow-700',
+      iconColor: 'text-yellow-600',
+      iconPath: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
+    },
+    info: {
+      bg: 'bg-blue-50', text: 'text-blue-700', btn: 'bg-blue-600 hover:bg-blue-700',
+      iconColor: 'text-blue-600',
+      iconPath: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+    },
   };
   const v = variantColors[variant] || variantColors.danger;
 
@@ -64,14 +76,18 @@ export default function ConfirmDialog({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 animate-fade-in"
+      className="modal-backdrop"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       onKeyDown={handleKeyDown}
     >
-      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 space-y-4 animate-fade-in">
+      <div className="modal-panel space-y-4" role="dialog" aria-modal="true" aria-label={title}>
         {/* Header */}
         <div className="flex items-center gap-3">
-          <span className="text-2xl">{v.icon}</span>
+          <span className={`flex-shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full ${v.bg}`} aria-hidden="true">
+            <svg className={`w-6 h-6 ${v.iconColor}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={v.iconPath} />
+            </svg>
+          </span>
           <h3 className="text-lg font-bold text-gray-800">{title}</h3>
         </div>
 
@@ -83,11 +99,12 @@ export default function ConfirmDialog({
         {/* PIN Input */}
         {requirePin && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Masukkan PIN 6 digit
+            <label htmlFor="confirm-pin" className="input-label">
+              Masukkan PIN
             </label>
             <input
               ref={pinRef}
+              id="confirm-pin"
               type="password"
               maxLength={6}
               inputMode="numeric"
@@ -99,6 +116,7 @@ export default function ConfirmDialog({
               disabled={loading}
               autoComplete="off"
             />
+            <p className="help-text">6 digit angka</p>
           </div>
         )}
 

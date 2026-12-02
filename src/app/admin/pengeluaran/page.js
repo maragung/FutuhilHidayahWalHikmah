@@ -269,9 +269,23 @@ export default function PengeluaranPage() {
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="btn btn-primary"
+          className="btn btn-primary inline-flex items-center gap-1.5"
         >
-          {showForm ? '✕ Tutup' : '+ Tambah Pengeluaran'}
+          {showForm ? (
+            <>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Tutup
+            </>
+          ) : (
+            <>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              Tambah Pengeluaran
+            </>
+          )}
         </button>
       </div>
 
@@ -297,14 +311,22 @@ export default function PengeluaranPage() {
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
           {error}
-          <button onClick={() => setError('')} className="ml-2">✕</button>
+          <button onClick={() => setError('')} aria-label="Tutup" className="ml-2 text-red-700 hover:text-red-900">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
       {success && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
           {success}
-          <button onClick={() => setSuccess('')} className="ml-2">✕</button>
+          <button onClick={() => setSuccess('')} aria-label="Tutup" className="ml-2 text-green-700 hover:text-green-900">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
@@ -358,6 +380,11 @@ export default function PengeluaranPage() {
                   className="input-field"
                   required
                 />
+                {formData.nominal !== '' && (
+                  <p className="help-text">
+                    Rp {new Intl.NumberFormat('id-ID').format(Number(formData.nominal) || 0)}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -371,6 +398,7 @@ export default function PengeluaranPage() {
                   className="input-field"
                   required
                 />
+                <p className="text-xs text-gray-500 mt-1">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
               </div>
             </div>
 
@@ -393,7 +421,7 @@ export default function PengeluaranPage() {
                 disabled={loading}
                 className="btn btn-primary"
               >
-                Simpan
+                {loading ? 'Menyimpan...' : 'Simpan'}
               </button>
               <button
                 type="button"
@@ -408,7 +436,7 @@ export default function PengeluaranPage() {
       )}
 
       {/* Filter & Daftar Pengeluaran */}
-      <div className="card">
+      <div className="card animate-fade-in">
         <div className="flex justify-between items-center mb-4">
           <h3 className="font-semibold text-gray-800">Riwayat Pengeluaran</h3>
           <select
@@ -443,8 +471,14 @@ export default function PengeluaranPage() {
                 <tbody>
                   {pengeluaranList.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="px-4 py-8 text-center text-gray-500">
-                        Belum ada data pengeluaran
+                      <td colSpan="7" className="py-10">
+                        <div className="empty-state">
+                          <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9m-18 3V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+                          </svg>
+                          <p className="mt-3 text-sm font-medium text-gray-600">Belum ada data pengeluaran</p>
+                          <p className="mt-1 text-xs text-gray-400">Coba ubah filter kategori atau tambahkan pengeluaran baru</p>
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -509,14 +543,20 @@ export default function PengeluaranPage() {
             <div className="bg-red-600 p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
-                  <span className="text-red-700 font-bold text-lg">💸</span>
+                  <svg className="w-6 h-6 text-red-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm4.125 4.5h.008v.008h-.008V13.5zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                  </svg>
                 </div>
                 <div>
                   <p className="text-white font-semibold">{detailPengeluaran.judul}</p>
                   <p className="text-red-100 text-sm font-mono">{detailPengeluaran.kode_pengeluaran}</p>
                 </div>
               </div>
-              <button onClick={() => setShowDetailModal(false)} className="text-white hover:text-red-200 text-xl">✕</button>
+              <button onClick={() => setShowDetailModal(false)} aria-label="Tutup" className="text-white hover:text-red-200">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
             <div className="p-5 space-y-3">
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -544,15 +584,21 @@ export default function PengeluaranPage() {
               <div className="flex gap-2 pt-2">
                 <button
                   onClick={() => { setSelectedPengeluaran({ ...detailPengeluaran, pin_edit: '' }); setShowEditModal(true); setShowDetailModal(false); }}
-                  className="btn btn-secondary flex-1"
+                  className="btn btn-secondary flex-1 inline-flex items-center justify-center gap-1.5"
                 >
-                  ✏️ Edit
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
+                  </svg>
+                  Edit
                 </button>
                 <button
                   onClick={() => { setSelectedPengeluaran({ ...detailPengeluaran, pin_delete: '' }); setShowDeleteModal(true); setShowDetailModal(false); }}
-                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
+                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors inline-flex items-center justify-center gap-1.5"
                 >
-                  🗑️ Hapus
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Hapus
                 </button>
               </div>
             </div>
@@ -600,19 +646,37 @@ export default function PengeluaranPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-lg w-full space-y-3">
             <h3 className="text-lg font-semibold text-gray-800">Edit Pengeluaran</h3>
-            <input className="input-field" value={selectedPengeluaran.judul || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, judul: e.target.value })} />
-            <div className="grid grid-cols-2 gap-2">
-              <select className="input-field" value={selectedPengeluaran.kategori || 'Lainnya'} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, kategori: e.target.value })}>
-                {kategoriList.map(k => <option key={k} value={k}>{k}</option>)}
-              </select>
-              <input type="number" className="input-field" value={selectedPengeluaran.nominal || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, nominal: e.target.value })} />
+            <div>
+              <label className="input-label" htmlFor="edit-judul">Judul</label>
+              <input id="edit-judul" className="input-field" value={selectedPengeluaran.judul || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, judul: e.target.value })} />
             </div>
-            <input type="date" className="input-field" value={selectedPengeluaran.tgl_keluar ? String(selectedPengeluaran.tgl_keluar).substring(0, 10) : ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, tgl_keluar: e.target.value })} />
-            <textarea className="input-field" value={selectedPengeluaran.catatan || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, catatan: e.target.value })} rows={3} />
-            <input type="password" className="input-field" placeholder="PIN" value={selectedPengeluaran.pin_edit || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, pin_edit: e.target.value })} />
-            <div className="flex gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="input-label" htmlFor="edit-kategori">Kategori</label>
+                <select id="edit-kategori" className="input-field" value={selectedPengeluaran.kategori || 'Lainnya'} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, kategori: e.target.value })}>
+                  {kategoriList.map(k => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="input-label" htmlFor="edit-nominal">Nominal</label>
+                <input id="edit-nominal" type="number" className="input-field" value={selectedPengeluaran.nominal || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, nominal: e.target.value })} />
+              </div>
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-tanggal">Tanggal</label>
+              <input id="edit-tanggal" type="date" className="input-field" value={selectedPengeluaran.tgl_keluar ? String(selectedPengeluaran.tgl_keluar).substring(0, 10) : ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, tgl_keluar: e.target.value })} />
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-catatan">Catatan</label>
+              <textarea id="edit-catatan" className="input-field" value={selectedPengeluaran.catatan || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, catatan: e.target.value })} rows={3} />
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-pin">PIN</label>
+              <input id="edit-pin" type="password" className="input-field" placeholder="PIN" value={selectedPengeluaran.pin_edit || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, pin_edit: e.target.value })} />
+            </div>
+            <div className="flex gap-2 pt-1">
               <button className="btn btn-secondary flex-1" onClick={() => { setShowEditModal(false); setSelectedPengeluaran(null); }}>Batal</button>
-              <button className="btn btn-primary flex-1" onClick={handleUpdatePengeluaran}>Simpan</button>
+              <button className="btn btn-primary flex-1" onClick={handleUpdatePengeluaran} disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan'}</button>
             </div>
           </div>
         </div>
@@ -626,7 +690,7 @@ export default function PengeluaranPage() {
             <input type="password" className="input-field" placeholder="PIN" value={selectedPengeluaran.pin_delete || ''} onChange={(e) => setSelectedPengeluaran({ ...selectedPengeluaran, pin_delete: e.target.value })} />
             <div className="flex gap-2">
               <button className="btn btn-secondary flex-1" onClick={() => { setShowDeleteModal(false); setSelectedPengeluaran(null); }}>Batal</button>
-              <button className="btn btn-danger flex-1" onClick={handleDeletePengeluaran}>Hapus</button>
+              <button className="btn btn-danger flex-1" onClick={handleDeletePengeluaran} disabled={loading}>{loading ? 'Menghapus...' : 'Hapus'}</button>
             </div>
           </div>
         </div>

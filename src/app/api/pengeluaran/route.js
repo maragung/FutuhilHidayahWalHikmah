@@ -144,11 +144,16 @@ export async function POST(request) {
     if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
     console.log('[PENGELUARAN] PIN verified');
 
+    // Kunci duplikat memakai tanggal ekonomi (tgl_keluar) supaya input
+    // massal data historis yang berulang (mis. "Listrik" tiap bulan tahun
+    // lalu) tidak salah ditolak — hanya transaksi serupa di tanggal yang
+    // SAMA dalam 10 menit yang dianggap duplikat.
     const recentDuplicate = await Pengeluaran.findOne({
       where: {
         judul: judulText,
         kategori: kategoriValue,
         nominal: nominalValue,
+        tgl_keluar: tanggalKeluar,
         created_at: { [Op.gte]: new Date(Date.now() - 10 * 60 * 1000) },
       },
       order: [['id', 'DESC']],

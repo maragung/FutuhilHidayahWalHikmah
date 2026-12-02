@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { SkeletonTable } from '@/components/SkeletonLoader';
 
 const createInitialForm = () => ({
   santri_id: '',
@@ -281,26 +282,39 @@ export default function PrestasiSantriPage() {
               </option>
             ))}
           </select>
-          <button onClick={fetchData} className="btn-secondary">Muat Ulang</button>
+          <button onClick={fetchData} className="btn-secondary inline-flex items-center gap-2">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Muat Ulang
+          </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-          {error}
-          <button onClick={() => setError('')} className="ml-2 text-red-500">✕</button>
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+          <span className="text-sm">{error}</span>
+          <button onClick={() => setError('')} className="text-red-500 shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
-          {success}
-          <button onClick={() => setSuccess('')} className="ml-2 text-green-500">✕</button>
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+          <span className="text-sm">{success}</span>
+          <button onClick={() => setSuccess('')} className="text-green-500 shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-[420px,1fr] gap-6">
-        <div className="card space-y-4 h-fit">
+        <div className="card space-y-4 h-fit animate-fade-in">
           <div className="border-b border-gray-100 pb-4">
             <div className="flex items-center justify-between mb-3">
               <div>
@@ -316,8 +330,8 @@ export default function PrestasiSantriPage() {
 
             <form className="space-y-3" onSubmit={handleSubmit}>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nama Santri</label>
-                <select value={form.santri_id} onChange={(e) => updateForm('santri_id', e.target.value)} className="input-field" required>
+                <label htmlFor="prestasi-santri-id" className="input-label">Nama Santri <span className="text-red-500">*</span></label>
+                <select id="prestasi-santri-id" value={form.santri_id} onChange={(e) => updateForm('santri_id', e.target.value)} className="input-field" required>
                   <option value="">Pilih santri</option>
                   {santriList.map((item) => (
                     <option key={item.id} value={item.id}>{item.no_absen ? `${item.no_absen}. ` : ''}{item.nama_lengkap} ({item.jilid || '-'})</option>
@@ -326,38 +340,48 @@ export default function PrestasiSantriPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Jilid</label>
-                  <input value={form.jilid} onChange={(e) => updateForm('jilid', e.target.value)} className="input-field" placeholder="Jilid" />
+                  <label htmlFor="prestasi-jilid" className="input-label">Jilid</label>
+                  <input id="prestasi-jilid" value={form.jilid} onChange={(e) => updateForm('jilid', e.target.value)} className="input-field" placeholder="Jilid" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Tanggal</label>
-                  <input type="date" value={form.tanggal} onChange={(e) => updateForm('tanggal', e.target.value)} className="input-field" required />
+                  <label htmlFor="prestasi-tanggal" className="input-label">Tanggal <span className="text-red-500">*</span></label>
+                  <input id="prestasi-tanggal" type="date" value={form.tanggal} onChange={(e) => updateForm('tanggal', e.target.value)} className="input-field" required />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Surat Pendek / Doa Harian</label>
-                <input value={form.judul_prestasi} onChange={(e) => updateForm('judul_prestasi', e.target.value)} className="input-field" placeholder="Contoh: An-Nas / Doa sebelum belajar" />
+                <label htmlFor="prestasi-judul" className="input-label">Surat Pendek / Doa Harian</label>
+                <input id="prestasi-judul" value={form.judul_prestasi} onChange={(e) => updateForm('judul_prestasi', e.target.value)} className="input-field" placeholder="Contoh: An-Nas / Doa sebelum belajar" />
+                <p className="help-text">Wajib diisi jika kolom Halaman kosong</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Halaman Buku Prestasi Jilid</label>
-                <input value={form.halaman} onChange={(e) => updateForm('halaman', e.target.value)} className="input-field" placeholder="Contoh: 12-13" />
+                <label htmlFor="prestasi-halaman" className="input-label">Halaman Buku Prestasi Jilid</label>
+                <input id="prestasi-halaman" value={form.halaman} onChange={(e) => updateForm('halaman', e.target.value)} className="input-field" placeholder="Contoh: 12-13" />
+                <p className="help-text">Wajib diisi jika kolom Surat Pendek / Doa Harian kosong</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Ust</label>
-                  <input value={currentUser?.nama_lengkap || ''} className="input-field bg-gray-50 text-gray-500" disabled />
+                  <label htmlFor="prestasi-ust" className="input-label">Ust</label>
+                  <input id="prestasi-ust" value={currentUser?.nama_lengkap || ''} className="input-field bg-gray-50 text-gray-500" disabled />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Paraf</label>
-                  <input value={form.paraf} onChange={(e) => updateForm('paraf', e.target.value)} className="input-field" placeholder="Paraf / nama singkat ust" />
+                  <label htmlFor="prestasi-paraf" className="input-label">Paraf</label>
+                  <input id="prestasi-paraf" value={form.paraf} onChange={(e) => updateForm('paraf', e.target.value)} className="input-field" placeholder="Paraf / nama singkat ust" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Keterangan</label>
-                <textarea value={form.keterangan} onChange={(e) => updateForm('keterangan', e.target.value)} className="input-field" rows={3} placeholder="Catatan tambahan" />
+                <label htmlFor="prestasi-keterangan" className="input-label">Keterangan</label>
+                <textarea id="prestasi-keterangan" value={form.keterangan} onChange={(e) => updateForm('keterangan', e.target.value)} className="input-field" rows={3} placeholder="Catatan tambahan" />
               </div>
-              <button type="submit" disabled={saving} className="btn-primary w-full">
-                {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Tambah Catatan'}
+              <button type="submit" disabled={saving} className="btn-primary w-full inline-flex items-center justify-center gap-2">
+                {saving ? (
+                  <>
+                    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Menyimpan...
+                  </>
+                ) : editingId ? 'Simpan Perubahan' : 'Tambah Catatan'}
               </button>
             </form>
           </div>
@@ -382,11 +406,17 @@ export default function PrestasiSantriPage() {
             </div>
           </div>
 
-          <div className="card p-0 overflow-hidden">
+          <div className="card p-0 overflow-hidden animate-fade-in">
             {loading ? (
-              <div className="p-6 text-center text-gray-500">Memuat data buku prestasi santri...</div>
+              <SkeletonTable rows={6} cols={9} />
             ) : filteredPrestasi.length === 0 ? (
-              <div className="p-6 text-center text-gray-500">Belum ada catatan prestasi untuk filter ini.</div>
+              <div className="empty-state">
+                <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.247m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.247" />
+                </svg>
+                <p className="mt-3 text-sm font-medium text-gray-600">Belum ada catatan prestasi untuk filter ini</p>
+                <p className="mt-1 text-xs text-gray-400">Gunakan form Tambah Buku Prestasi Santri untuk mencatat</p>
+              </div>
             ) : (
               <div className="table-container">
                 <table className="w-full min-w-[1180px]">

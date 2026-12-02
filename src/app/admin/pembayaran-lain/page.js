@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { safeHexColor } from '@/lib/color';
 import { createIdempotencyKey } from '@/lib/client-idempotency';
+import { SkeletonTable, SkeletonForm } from '@/components/SkeletonLoader';
 
 export default function PembayaranLainPage() {
   const [activeTab, setActiveTab] = useState('pembayaran');
@@ -24,7 +25,7 @@ export default function PembayaranLainPage() {
   const [santriList, setSantriList] = useState([]);
   const [santriSearch, setSantriSearch] = useState('');
   const [payForm, setPayForm] = useState({
-    santri_id: '', kegiatan_id: '', nominal: '', metode_bayar: 'Tunai', keterangan: ''
+    santri_id: '', kegiatan_id: '', nominal: '', metode_bayar: 'Tunai', keterangan: '', tgl_bayar: new Date().toISOString().split('T')[0]
   });
   const [settings, setSettings] = useState({
     warna_non_subsidi: '#04B816',
@@ -261,7 +262,7 @@ export default function PembayaranLainPage() {
       const data = await res.json();
       if (data.success) {
         setSuccess(`Pembayaran berhasil! Invoice: ${data.data?.kode_invoice || '-'}`);
-        setPayForm({ santri_id: '', kegiatan_id: '', nominal: '', metode_bayar: 'Tunai', keterangan: '' });
+        setPayForm({ santri_id: '', kegiatan_id: '', nominal: '', metode_bayar: 'Tunai', keterangan: '', tgl_bayar: new Date().toISOString().split('T')[0] });
         fetchPembayaran(1);
       } else {
         setError(data.pesan);
@@ -365,11 +366,13 @@ export default function PembayaranLainPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <svg className="animate-spin h-10 w-10 text-green-600" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-        </svg>
+      <div className="space-y-6 animate-fade-in">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">Pembayaran Lain</h1>
+          <p className="text-gray-500">Kelola kegiatan dan pembayaran non-SPP</p>
+        </div>
+        <SkeletonForm fields={4} />
+        <SkeletonTable rows={6} cols={7} />
       </div>
     );
   }
@@ -384,13 +387,13 @@ export default function PembayaranLainPage() {
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
           {error}
-          <button onClick={() => setError('')} className="ml-2 font-bold">✕</button>
+          <button onClick={() => setError('')} className="ml-2 shrink-0" title="Tutup"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
         </div>
       )}
       {success && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
           {success}
-          <button onClick={() => setSuccess('')} className="ml-2 font-bold">✕</button>
+          <button onClick={() => setSuccess('')} className="ml-2 shrink-0" title="Tutup"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
         </div>
       )}
 
@@ -413,51 +416,74 @@ export default function PembayaranLainPage() {
       {activeTab === 'kegiatan' && (
         <div className="space-y-6">
           {/* Add Kegiatan Form */}
-          <div className="card">
+          <div className="card animate-fade-in">
             <h3 className="font-semibold text-gray-800 mb-4">Tambah Kegiatan</h3>
             <form onSubmit={handleAddKegiatan} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <input
-                type="text"
-                value={kegiatanForm.nama_kegiatan}
-                onChange={(e) => setKegiatanForm({ ...kegiatanForm, nama_kegiatan: e.target.value })}
-                placeholder="Nama Kegiatan"
-                className="input-field"
-                required
-              />
-              <input
-                type="number"
-                value={kegiatanForm.nominal}
-                onChange={(e) => setKegiatanForm({ ...kegiatanForm, nominal: e.target.value })}
-                placeholder="Nominal (Rp)"
-                className="input-field"
-                required
-              />
-              <input
-                type="text"
-                value={kegiatanForm.keterangan}
-                onChange={(e) => setKegiatanForm({ ...kegiatanForm, keterangan: e.target.value })}
-                placeholder="Keterangan (opsional)"
-                className="input-field"
-              />
-              <select
-                value={kegiatanForm.gabung_saldo_utama ? '1' : '0'}
-                onChange={(e) => setKegiatanForm({ ...kegiatanForm, gabung_saldo_utama: e.target.value === '1' })}
-                className="input-field"
-              >
-                <option value="1">Gabung dengan saldo utama</option>
-                <option value="0">Pisahkan dana</option>
-              </select>
+              <div>
+                <label className="input-label" htmlFor="kegiatan-nama">Nama Kegiatan</label>
+                <input
+                  id="kegiatan-nama"
+                  type="text"
+                  value={kegiatanForm.nama_kegiatan}
+                  onChange={(e) => setKegiatanForm({ ...kegiatanForm, nama_kegiatan: e.target.value })}
+                  placeholder="Nama Kegiatan"
+                  className="input-field"
+                  required
+                />
+              </div>
+              <div>
+                <label className="input-label" htmlFor="kegiatan-nominal">Nominal (Rp)</label>
+                <input
+                  id="kegiatan-nominal"
+                  type="number"
+                  value={kegiatanForm.nominal}
+                  onChange={(e) => setKegiatanForm({ ...kegiatanForm, nominal: e.target.value })}
+                  placeholder="Nominal (Rp)"
+                  className="input-field"
+                  required
+                />
+                <p className="help-text">Nominal: {kegiatanForm.nominal ? formatCurrency(parseInt(kegiatanForm.nominal, 10) || 0) : '-'}</p>
+              </div>
+              <div>
+                <label className="input-label" htmlFor="kegiatan-keterangan">Keterangan</label>
+                <input
+                  id="kegiatan-keterangan"
+                  type="text"
+                  value={kegiatanForm.keterangan}
+                  onChange={(e) => setKegiatanForm({ ...kegiatanForm, keterangan: e.target.value })}
+                  placeholder="Keterangan (opsional)"
+                  className="input-field"
+                />
+              </div>
+              <label className="md:col-span-3 flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50 cursor-pointer hover:border-green-400 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={kegiatanForm.gabung_saldo_utama}
+                  onChange={(e) => setKegiatanForm({ ...kegiatanForm, gabung_saldo_utama: e.target.checked })}
+                  className="w-4 h-4 accent-green-600"
+                />
+                <span className="flex-1">
+                  <span className="block text-sm font-medium text-gray-700">Gabung Saldo Utama</span>
+                  <span className="block text-xs text-gray-500">Jika tidak dicentang, dana kegiatan dipisahkan dari saldo utama</span>
+                </span>
+              </label>
               <div className="md:col-span-3">
-                <button type="submit" className="btn btn-primary">Tambah Kegiatan</button>
+                <button type="submit" className="btn btn-primary" disabled={actionLoading}>{actionLoading ? 'Menyimpan...' : 'Tambah Kegiatan'}</button>
               </div>
             </form>
           </div>
 
           {/* Kegiatan List */}
-          <div className="card">
+          <div className="card animate-fade-in">
             <h3 className="font-semibold text-gray-800 mb-4">Daftar Kegiatan</h3>
             {kegiatanList.length === 0 ? (
-              <p className="text-gray-500 text-center py-4">Belum ada kegiatan</p>
+              <div className="empty-state">
+                <svg className="w-10 h-10 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+                <p className="mt-2 text-sm font-medium text-gray-500">Belum ada kegiatan</p>
+                <p className="mt-1 text-xs text-gray-400">Tambahkan kegiatan terlebih dahulu melalui formulir di atas</p>
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -479,7 +505,7 @@ export default function PembayaranLainPage() {
                             <td className="px-4 py-3">
                               <input
                                 type="text"
-                                value={editKegiatan.nama_kegiatan}
+                                value={editKegiatan.nama_kegiatan} aria-label="Nama Kegiatan"
                                 onChange={(e) => setEditKegiatan({ ...editKegiatan, nama_kegiatan: e.target.value })}
                                 className="input-field text-sm"
                               />
@@ -487,7 +513,7 @@ export default function PembayaranLainPage() {
                             <td className="px-4 py-3">
                               <input
                                 type="number"
-                                value={editKegiatan.nominal}
+                                value={editKegiatan.nominal} aria-label="Nominal"
                                 onChange={(e) => setEditKegiatan({ ...editKegiatan, nominal: e.target.value })}
                                 className="input-field text-sm"
                               />
@@ -495,14 +521,14 @@ export default function PembayaranLainPage() {
                             <td className="px-4 py-3">
                               <input
                                 type="text"
-                                value={editKegiatan.keterangan}
+                                value={editKegiatan.keterangan} aria-label="Keterangan"
                                 onChange={(e) => setEditKegiatan({ ...editKegiatan, keterangan: e.target.value })}
                                 className="input-field text-sm"
                               />
                             </td>
                             <td className="px-4 py-3">
                               <select
-                                value={editKegiatan.is_active ? '1' : '0'}
+                                value={editKegiatan.is_active ? '1' : '0'} aria-label="Status"
                                 onChange={(e) => setEditKegiatan({ ...editKegiatan, is_active: e.target.value === '1' })}
                                 className="input-field text-sm"
                               >
@@ -510,7 +536,7 @@ export default function PembayaranLainPage() {
                                 <option value="0">Nonaktif</option>
                               </select>
                               <select
-                                value={editKegiatan.gabung_saldo_utama ? '1' : '0'}
+                                value={editKegiatan.gabung_saldo_utama ? '1' : '0'} aria-label="Gabung Saldo Utama"
                                 onChange={(e) => setEditKegiatan({ ...editKegiatan, gabung_saldo_utama: e.target.value === '1' })}
                                 className="input-field text-sm mt-2"
                               >
@@ -521,7 +547,7 @@ export default function PembayaranLainPage() {
                             <td className="px-4 py-3">-</td>
                             <td className="px-4 py-3 text-center">
                               <div className="flex gap-1 justify-center">
-                                <button onClick={handleSaveEditKegiatan} className="btn btn-primary text-xs !py-1 !px-2">Simpan</button>
+                                <button onClick={handleSaveEditKegiatan} className="btn btn-primary text-xs !py-1 !px-2" disabled={actionLoading}>{actionLoading ? 'Menyimpan...' : 'Simpan'}</button>
                                 <button onClick={() => setEditKegiatan(null)} className="btn btn-secondary text-xs !py-1 !px-2">Batal</button>
                               </div>
                             </td>
@@ -559,12 +585,12 @@ export default function PembayaranLainPage() {
       {activeTab === 'pembayaran' && (
         <div className="space-y-6">
           {/* Payment Form */}
-          <div className="card">
+          <div className="card animate-fade-in">
             <h3 className="font-semibold text-gray-800 mb-4">Catat Pembayaran</h3>
             <form onSubmit={handleAddPembayaran} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Santri</label>
+                  <label className="input-label">Santri</label>
                   <input
                     type="text"
                     value={santriSearch}
@@ -590,7 +616,7 @@ export default function PembayaranLainPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Kegiatan</label>
+                  <label className="input-label">Kegiatan</label>
                   <select
                     value={payForm.kegiatan_id}
                     onChange={(e) => setPayForm({ ...payForm, kegiatan_id: e.target.value })}
@@ -604,7 +630,7 @@ export default function PembayaranLainPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nominal</label>
+                  <label className="input-label">Nominal</label>
                   <input
                     type="number"
                     value={payForm.nominal}
@@ -614,9 +640,10 @@ export default function PembayaranLainPage() {
                     readOnly
                     required
                   />
+                  <p className="help-text">Nominal: {payForm.nominal ? formatCurrency(parseInt(payForm.nominal, 10) || 0) : '-'}</p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Metode Bayar</label>
+                  <label className="input-label">Metode Bayar</label>
                   <select
                     value={payForm.metode_bayar}
                     onChange={(e) => setPayForm({ ...payForm, metode_bayar: e.target.value })}
@@ -626,9 +653,14 @@ export default function PembayaranLainPage() {
                     <option value="Transfer">Transfer</option>
                   </select>
                 </div>
+                <div>
+                  <label className="input-label">Tanggal Bayar</label>
+                  <input type="date" value={payForm.tgl_bayar} onChange={(e) => setPayForm({ ...payForm, tgl_bayar: e.target.value })} className="input-field" required />
+                  <p className="help-text">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
+                </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Keterangan (opsional)</label>
+                <label className="input-label">Keterangan (opsional)</label>
                 <input
                   type="text"
                   value={payForm.keterangan}
@@ -637,15 +669,21 @@ export default function PembayaranLainPage() {
                   className="input-field"
                 />
               </div>
-              <button type="submit" className="btn btn-primary">Simpan Pembayaran</button>
+              <button type="submit" className="btn btn-primary" disabled={actionLoading}>{actionLoading ? 'Menyimpan...' : 'Simpan Pembayaran'}</button>
             </form>
           </div>
 
           {/* Pembayaran List */}
-          <div className="card">
+          <div className="card animate-fade-in">
             <h3 className="font-semibold text-gray-800 mb-4">Riwayat Pembayaran Lain</h3>
             {pembayaranList.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">Belum ada data pembayaran</p>
+              <div className="empty-state">
+                <svg className="w-10 h-10 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <p className="mt-2 text-sm font-medium text-gray-500">Belum ada data pembayaran</p>
+                <p className="mt-1 text-xs text-gray-400">Pembayaran non-SPP yang dicatat akan tampil di sini</p>
+              </div>
             ) : (
               <>
                 <div className="overflow-x-auto">
@@ -693,9 +731,9 @@ export default function PembayaranLainPage() {
                     <button
                       onClick={() => fetchPembayaran(page - 1)}
                       disabled={page <= 1}
-                      className="btn btn-secondary text-sm !py-1"
+                      className="btn btn-secondary text-sm !py-1 inline-flex items-center gap-1"
                     >
-                      ← Prev
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg> Sebelumnya
                     </button>
                     <span className="text-sm text-gray-500">
                       Halaman {page} / {totalPages}
@@ -703,9 +741,9 @@ export default function PembayaranLainPage() {
                     <button
                       onClick={() => fetchPembayaran(page + 1)}
                       disabled={page >= totalPages}
-                      className="btn btn-secondary text-sm !py-1"
+                      className="btn btn-secondary text-sm !py-1 inline-flex items-center gap-1"
                     >
-                      Next →
+                      Berikutnya <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                     </button>
                   </div>
                 )}
@@ -717,19 +755,19 @@ export default function PembayaranLainPage() {
 
       {/* Detail Pembayaran Modal */}
       {showDetailPembayaran && detailPembayaran && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full overflow-hidden">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel bg-white rounded-lg max-w-md w-full overflow-hidden">
             <div className="bg-green-700 p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
-                  <span className="text-green-700 font-bold text-lg">💳</span>
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
                 </div>
                 <div>
                   <p className="text-white font-semibold">{detailPembayaran.santri?.nama_lengkap || '-'}</p>
                   <p className="text-green-100 text-sm font-mono">{detailPembayaran.kode_invoice}</p>
                 </div>
               </div>
-              <button onClick={() => setShowDetailPembayaran(false)} className="text-white hover:text-green-200 text-xl">✕</button>
+              <button onClick={() => setShowDetailPembayaran(false)} className="text-white hover:text-green-200" title="Tutup"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
             </div>
             <div className="p-5 space-y-3">
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -763,13 +801,13 @@ export default function PembayaranLainPage() {
                   onClick={() => { handleStartEditPembayaran(detailPembayaran); setShowDetailPembayaran(false); }}
                   className="btn btn-secondary flex-1"
                 >
-                  ✏️ Edit
+                  <svg className="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg> Edit
                 </button>
                 <button
                   onClick={() => { handleDeletePembayaran(detailPembayaran); setShowDetailPembayaran(false); }}
                   className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
                 >
-                  🗑️ Hapus
+                  <svg className="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg> Hapus
                 </button>
               </div>
             </div>
@@ -779,8 +817,8 @@ export default function PembayaranLainPage() {
 
       {/* PIN Modal */}
       {showPinModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel bg-white rounded-lg p-6 max-w-md w-full">
             <h3 className="text-lg font-semibold text-gray-800 mb-4">Verifikasi PIN</h3>
             {deleteTarget && (
               <p className="text-gray-600 mb-2">
@@ -788,7 +826,9 @@ export default function PembayaranLainPage() {
               </p>
             )}
             <p className="text-gray-600 mb-4">Masukkan PIN untuk melanjutkan.</p>
+            <label className="input-label" htmlFor="pin-verifikasi">PIN <span className="text-red-500">*</span></label>
             <input
+              id="pin-verifikasi"
               type="password"
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -820,20 +860,34 @@ export default function PembayaranLainPage() {
       )}
 
       {editPayment && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 z-40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md space-y-3">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-40 z-40 flex items-center justify-center p-4">
+          <div className="modal-panel bg-white rounded-lg p-6 w-full max-w-md space-y-3">
             <h3 className="text-lg font-semibold text-gray-800">Edit Pembayaran Lain</h3>
             <p className="text-xs text-gray-500">Invoice: {editPayment.kode_invoice}</p>
-            <input type="number" className="input-field" value={editPayment.nominal} onChange={(e) => setEditPayment({ ...editPayment, nominal: e.target.value })} />
-            <select className="input-field" value={editPayment.metode_bayar} onChange={(e) => setEditPayment({ ...editPayment, metode_bayar: e.target.value })}>
-              <option value="Tunai">Tunai</option>
-              <option value="Transfer">Transfer</option>
-            </select>
-            <input type="date" className="input-field" value={editPayment.tgl_bayar || ''} onChange={(e) => setEditPayment({ ...editPayment, tgl_bayar: e.target.value })} />
-            <input className="input-field" value={editPayment.keterangan || ''} onChange={(e) => setEditPayment({ ...editPayment, keterangan: e.target.value })} placeholder="Keterangan" />
+            <div>
+              <label className="input-label" htmlFor="edit-nominal">Nominal</label>
+              <input id="edit-nominal" type="number" className="input-field" value={editPayment.nominal} onChange={(e) => setEditPayment({ ...editPayment, nominal: e.target.value })} />
+              <p className="help-text">Nominal: {formatCurrency(parseFloat(editPayment.nominal) || 0)}</p>
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-metode">Metode Bayar</label>
+              <select id="edit-metode" className="input-field" value={editPayment.metode_bayar} onChange={(e) => setEditPayment({ ...editPayment, metode_bayar: e.target.value })}>
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer">Transfer</option>
+              </select>
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-tanggal">Tanggal Bayar</label>
+              <input id="edit-tanggal" type="date" className="input-field" value={editPayment.tgl_bayar || ''} onChange={(e) => setEditPayment({ ...editPayment, tgl_bayar: e.target.value })} />
+              <p className="help-text">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-keterangan">Keterangan</label>
+              <input id="edit-keterangan" className="input-field" value={editPayment.keterangan || ''} onChange={(e) => setEditPayment({ ...editPayment, keterangan: e.target.value })} placeholder="Keterangan (opsional)" />
+            </div>
             <div className="flex gap-2">
               <button className="btn btn-secondary flex-1" onClick={() => setEditPayment(null)}>Batal</button>
-              <button className="btn btn-primary flex-1" onClick={() => showPinFor('editPembayaran')}>Simpan</button>
+              <button className="btn btn-primary flex-1" onClick={() => showPinFor('editPembayaran')} disabled={actionLoading}>{actionLoading ? 'Menyimpan...' : 'Simpan'}</button>
             </div>
           </div>
         </div>

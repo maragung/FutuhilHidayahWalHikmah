@@ -12,6 +12,7 @@ export default function InfakPage() {
     nama_donatur: '',
     nominal: '',
     catatan: '',
+    tgl_terima: new Date().toISOString().split('T')[0],
   });
   const [pin, setPin] = useState('');
   const [showPinModal, setShowPinModal] = useState(false);
@@ -104,6 +105,7 @@ export default function InfakPage() {
           nama_donatur: formData.nama_donatur,
           nominal: parseFloat(formData.nominal),
           catatan: formData.catatan,
+          tgl_terima: formData.tgl_terima,
           pin,
         })
       });
@@ -115,7 +117,7 @@ export default function InfakPage() {
         setShowForm(false);
         setShowPinModal(false);
         setPin('');
-        setFormData({ nama_donatur: '', nominal: '', catatan: '' });
+        setFormData({ nama_donatur: '', nominal: '', catatan: '', tgl_terima: new Date().toISOString().split('T')[0] });
         fetchInfak();
       } else {
         setError(data.pesan);
@@ -208,23 +210,45 @@ export default function InfakPage() {
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="btn btn-primary"
+          className="btn btn-primary inline-flex items-center gap-1.5"
         >
-          {showForm ? '✕ Tutup' : '+ Tambah Infak'}
+          {showForm ? (
+            <>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Tutup
+            </>
+          ) : (
+            <>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              Tambah Infak
+            </>
+          )}
         </button>
       </div>
 
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
           {error}
-          <button onClick={() => setError('')} className="ml-2">✕</button>
+          <button onClick={() => setError('')} aria-label="Tutup" className="ml-2 text-red-700 hover:text-red-900">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
       {success && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
           {success}
-          <button onClick={() => setSuccess('')} className="ml-2">✕</button>
+          <button onClick={() => setSuccess('')} aria-label="Tutup" className="ml-2 text-green-700 hover:text-green-900">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
@@ -261,6 +285,19 @@ export default function InfakPage() {
                 className="input-field"
                 required
               />
+              {formData.nominal !== '' && (
+                <p className="help-text">
+                  Rp {new Intl.NumberFormat('id-ID').format(Number(formData.nominal) || 0)}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Tanggal Terima <span className="text-red-500">*</span>
+              </label>
+              <input type="date" value={formData.tgl_terima} onChange={(e) => setFormData({ ...formData, tgl_terima: e.target.value })} className="input-field" required />
+              <p className="text-xs text-gray-500 mt-1">Boleh diisi tanggal lampau untuk pencatatan data lama</p>
             </div>
 
             <div>
@@ -297,7 +334,7 @@ export default function InfakPage() {
       )}
 
       {/* Daftar Infak */}
-      <div className="card">
+      <div className="card animate-fade-in">
         <h3 className="font-semibold text-gray-800 mb-4">Riwayat Infak & Sedekah</h3>
         
         {loading && !showForm ? (
@@ -319,8 +356,14 @@ export default function InfakPage() {
                 <tbody>
                   {infakList.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="px-4 py-8 text-center text-gray-500">
-                        Belum ada data infak/sedekah
+                      <td colSpan="6" className="py-10">
+                        <div className="empty-state">
+                          <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                          </svg>
+                          <p className="mt-3 text-sm font-medium text-gray-600">Belum ada data infak/sedekah</p>
+                          <p className="mt-1 text-xs text-gray-400">Gunakan tombol Tambah Infak untuk mencatat infak pertama</p>
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -380,14 +423,20 @@ export default function InfakPage() {
             <div className="bg-green-600 p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
-                  <span className="text-green-700 font-bold text-lg">💚</span>
+                  <svg className="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                  </svg>
                 </div>
                 <div>
                   <p className="text-white font-semibold">{detailInfak.nama_donatur}</p>
                   <p className="text-green-100 text-sm font-mono">{detailInfak.kode_transaksi}</p>
                 </div>
               </div>
-              <button onClick={() => setShowDetailModal(false)} className="text-white hover:text-green-200 text-xl">✕</button>
+              <button onClick={() => setShowDetailModal(false)} aria-label="Tutup" className="text-white hover:text-green-200">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
             <div className="p-5 space-y-3">
               <div className="grid grid-cols-2 gap-3 text-sm">
@@ -411,15 +460,21 @@ export default function InfakPage() {
               <div className="flex gap-2 pt-2">
                 <button
                   onClick={() => { setSelectedInfak({ ...detailInfak, pin_edit: '' }); setShowEditModal(true); setShowDetailModal(false); }}
-                  className="btn btn-secondary flex-1"
+                  className="btn btn-secondary flex-1 inline-flex items-center justify-center gap-1.5"
                 >
-                  ✏️ Edit
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
+                  </svg>
+                  Edit
                 </button>
                 <button
                   onClick={() => { setSelectedInfak({ ...detailInfak, pin_delete: '' }); setShowDeleteModal(true); setShowDetailModal(false); }}
-                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
+                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors inline-flex items-center justify-center gap-1.5"
                 >
-                  🗑️ Hapus
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Hapus
                 </button>
               </div>
             </div>
@@ -467,13 +522,29 @@ export default function InfakPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-lg w-full space-y-3">
             <h3 className="text-lg font-semibold text-gray-800">Edit Infak/Sedekah</h3>
-            <input className="input-field" value={selectedInfak.nama_donatur || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, nama_donatur: e.target.value })} />
-            <input type="number" className="input-field" value={selectedInfak.nominal || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, nominal: e.target.value })} />
-            <textarea className="input-field" value={selectedInfak.catatan || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, catatan: e.target.value })} rows={3} />
-            <input type="password" className="input-field" placeholder="PIN" value={selectedInfak.pin_edit || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, pin_edit: e.target.value })} />
-            <div className="flex gap-2">
+            <div>
+              <label className="input-label" htmlFor="edit-nama">Nama Donatur</label>
+              <input id="edit-nama" className="input-field" value={selectedInfak.nama_donatur || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, nama_donatur: e.target.value })} />
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-nominal">Nominal</label>
+              <input id="edit-nominal" type="number" className="input-field" value={selectedInfak.nominal || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, nominal: e.target.value })} />
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-catatan">Catatan</label>
+              <textarea id="edit-catatan" className="input-field" value={selectedInfak.catatan || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, catatan: e.target.value })} rows={3} />
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-tanggal">Tanggal Terima</label>
+              <input id="edit-tanggal" type="date" className="input-field" value={selectedInfak.tgl_terima ? String(selectedInfak.tgl_terima).substring(0, 10) : ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, tgl_terima: e.target.value })} />
+            </div>
+            <div>
+              <label className="input-label" htmlFor="edit-pin">PIN</label>
+              <input id="edit-pin" type="password" className="input-field" placeholder="PIN" value={selectedInfak.pin_edit || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, pin_edit: e.target.value })} />
+            </div>
+            <div className="flex gap-2 pt-1">
               <button className="btn btn-secondary flex-1" onClick={() => { setShowEditModal(false); setSelectedInfak(null); }}>Batal</button>
-              <button className="btn btn-primary flex-1" onClick={handleUpdateInfak}>Simpan</button>
+              <button className="btn btn-primary flex-1" onClick={handleUpdateInfak} disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan'}</button>
             </div>
           </div>
         </div>
@@ -483,11 +554,16 @@ export default function InfakPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-md w-full space-y-3">
             <h3 className="text-lg font-semibold text-gray-800">Hapus Infak/Sedekah</h3>
-            <p className="text-sm text-gray-600">Hapus transaksi <strong>{selectedInfak.kode_transaksi}</strong>?</p>
+            <div className="flex items-start gap-2.5 rounded-lg bg-red-50 border border-red-100 p-3">
+              <svg className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+              <p className="text-sm text-red-700 font-medium">Hapus transaksi <strong>{selectedInfak.kode_transaksi}</strong>?</p>
+            </div>
             <input type="password" className="input-field" placeholder="PIN" value={selectedInfak.pin_delete || ''} onChange={(e) => setSelectedInfak({ ...selectedInfak, pin_delete: e.target.value })} />
             <div className="flex gap-2">
               <button className="btn btn-secondary flex-1" onClick={() => { setShowDeleteModal(false); setSelectedInfak(null); }}>Batal</button>
-              <button className="btn btn-danger flex-1" onClick={handleDeleteInfak}>Hapus</button>
+              <button className="btn btn-danger flex-1" onClick={handleDeleteInfak} disabled={loading}>{loading ? 'Menghapus...' : 'Hapus'}</button>
             </div>
           </div>
         </div>

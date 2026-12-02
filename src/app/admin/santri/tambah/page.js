@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { SkeletonForm } from '@/components/SkeletonLoader';
 
 const JILID_OPTIONS = ['Pra TK','Jilid 1','Jilid 2','Jilid 3','Jilid 4','Jilid 5','Jilid 6','Gharib','Tajwid','Al-Quran'];
 const JENIS_KELAMIN_OPTIONS = ['Laki-laki', 'Perempuan'];
@@ -138,11 +139,8 @@ function SantriForm() {
 
   if (fetching) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <svg className="animate-spin h-10 w-10 text-green-600" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-        </svg>
+      <div className="space-y-6">
+        <SkeletonForm fields={10} />
       </div>
     );
   }
@@ -200,7 +198,7 @@ function SantriForm() {
         </div>
       )}
 
-      <div className="card max-w-2xl">
+      <div className="card max-w-2xl animate-fade-in">
         <form onSubmit={handleFormSubmit} className="space-y-5">
 
           {/* === Identitas Santri === */}
@@ -208,8 +206,9 @@ function SantriForm() {
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Identitas Santri</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">No. Absen</label>
+                <label htmlFor="no_absen" className="input-label">No. Absen</label>
                 <input
+                  id="no_absen"
                   type="number"
                   name="no_absen"
                   value={formData.no_absen}
@@ -222,11 +221,12 @@ function SantriForm() {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="nik" className="input-label">
                   NIK <span className="text-red-500">*</span>
                   {isEdit && <span className="ml-1 text-xs text-gray-400">(tidak dapat diubah)</span>}
                 </label>
                 <input
+                  id="nik"
                   type="text"
                   name="nik"
                   value={formData.nik}
@@ -238,15 +238,17 @@ function SantriForm() {
                   disabled={isEdit || isPengajarEditOnly}
                   required={!isEdit}
                 />
+                {!isEdit && <p className="help-text">NIK harus 16 digit angka</p>}
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="nama_lengkap" className="input-label">
               Nama Lengkap <span className="text-red-500">*</span>
             </label>
             <input
+              id="nama_lengkap"
               type="text"
               name="nama_lengkap"
               value={formData.nama_lengkap}
@@ -260,29 +262,29 @@ function SantriForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="jenis_kelamin" className="input-label">
                 Jenis Kelamin <span className="text-red-500">*</span>
               </label>
-              <select name="jenis_kelamin" value={formData.jenis_kelamin} onChange={handleChange} className="input-field" required disabled={isPengajarEditOnly}>
+              <select id="jenis_kelamin" name="jenis_kelamin" value={formData.jenis_kelamin} onChange={handleChange} className="input-field" required disabled={isPengajarEditOnly}>
                 <option value="">Pilih jenis kelamin</option>
                 {JENIS_KELAMIN_OPTIONS.map(jk => <option key={jk} value={jk}>{jk}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Jilid / Kelas</label>
-              <select name="jilid" value={formData.jilid} onChange={handleChange} className="input-field">
+              <label htmlFor="jilid" className="input-label">Jilid / Kelas</label>
+              <select id="jilid" name="jilid" value={formData.jilid} onChange={handleChange} className="input-field">
                 {JILID_OPTIONS.map(j => <option key={j} value={j}>{j}</option>)}
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Tanggal Mendaftar</label>
-              <input type="date" name="tgl_mendaftar" value={formData.tgl_mendaftar} onChange={handleChange} className="input-field" disabled={isPengajarEditOnly} />
+              <label htmlFor="tgl_mendaftar" className="input-label">Tanggal Mendaftar</label>
+              <input id="tgl_mendaftar" type="date" name="tgl_mendaftar" value={formData.tgl_mendaftar} onChange={handleChange} className="input-field" disabled={isPengajarEditOnly} />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Alamat</label>
-            <textarea name="alamat" value={formData.alamat} onChange={handleChange} className="input-field" rows={2} placeholder="Alamat lengkap santri" disabled={isPengajarEditOnly} />
+            <label htmlFor="alamat" className="input-label">Alamat</label>
+            <textarea id="alamat" name="alamat" value={formData.alamat} onChange={handleChange} className="input-field" rows={2} placeholder="Alamat lengkap santri" disabled={isPengajarEditOnly} />
           </div>
 
           {/* === Data Wali === */}
@@ -290,17 +292,17 @@ function SantriForm() {
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3 pt-2 border-t border-gray-100">Data Wali</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nama Wali</label>
-                <input type="text" name="nama_wali" value={formData.nama_wali} onChange={handleChange} className="input-field" placeholder="Nama orang tua / wali" disabled={isPengajarEditOnly} />
+                <label htmlFor="nama_wali" className="input-label">Nama Wali</label>
+                <input id="nama_wali" type="text" name="nama_wali" value={formData.nama_wali} onChange={handleChange} className="input-field" placeholder="Nama orang tua / wali" disabled={isPengajarEditOnly} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">No. Telepon Wali</label>
-                <input type="tel" name="no_telp_wali" value={formData.no_telp_wali} onChange={handleChange} className="input-field" placeholder="08xxxxxxxxxx" disabled={isPengajarEditOnly} />
+                <label htmlFor="no_telp_wali" className="input-label">No. Telepon Wali</label>
+                <input id="no_telp_wali" type="tel" name="no_telp_wali" value={formData.no_telp_wali} onChange={handleChange} className="input-field" placeholder="08xxxxxxxxxx" disabled={isPengajarEditOnly} />
               </div>
             </div>
             <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email Wali <span className="text-xs text-gray-400">(opsional)</span></label>
-              <input type="email" name="email_wali" value={formData.email_wali} onChange={handleChange} className="input-field" placeholder="email.wali@contoh.com" disabled={isPengajarEditOnly} />
+              <label htmlFor="email_wali" className="input-label">Email Wali <span className="text-xs text-gray-400">(opsional)</span></label>
+              <input id="email_wali" type="email" name="email_wali" value={formData.email_wali} onChange={handleChange} className="input-field" placeholder="email.wali@contoh.com" disabled={isPengajarEditOnly} />
             </div>
           </div>
 
@@ -310,8 +312,18 @@ function SantriForm() {
             <label className={`inline-flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all w-full ${formData.is_subsidi ? 'bg-blue-50 border-blue-300' : 'bg-gray-50 border-gray-200 hover:border-gray-300'}`}>
               <input type="checkbox" name="is_subsidi" checked={!!formData.is_subsidi} onChange={handleChange} className="w-4 h-4 accent-blue-600" disabled={isPengajarEditOnly} />
               <div>
-                <p className={`text-sm font-semibold ${formData.is_subsidi ? 'text-blue-800' : 'text-gray-700'}`}>
-                  {formData.is_subsidi ? '🟦 Santri Subsidi (SPP Subsidi)' : '⬜ Santri Non Subsidi'}
+                <p className={`inline-flex items-center gap-1.5 text-sm font-semibold ${formData.is_subsidi ? 'text-blue-800' : 'text-gray-700'}`}>
+                  {formData.is_subsidi ? (
+                    <>
+                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" /></svg>
+                      Santri Subsidi (SPP Subsidi)
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M4 4h16v16H4z" /></svg>
+                      Santri Non Subsidi
+                    </>
+                  )}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">{formData.is_subsidi ? 'Mendapat tarif SPP bersubsidi' : 'Centang untuk mengaktifkan subsidi SPP'}</p>
               </div>
@@ -320,9 +332,30 @@ function SantriForm() {
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">
-            <Link href="/admin/santri" className="btn btn-secondary flex-1 text-center">Batal</Link>
-            <button type="submit" className="btn btn-primary flex-1">
-              {isPengajarEditOnly ? '📘 Simpan Jilid' : isEdit ? '💾 Simpan Perubahan' : '✅ Daftarkan Santri'}
+            <Link href="/admin/santri" className="btn-secondary flex-1 text-center">Batal</Link>
+            <button type="submit" className="btn-primary flex-1 inline-flex items-center justify-center gap-2">
+              {isPengajarEditOnly ? (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.247m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.247" />
+                  </svg>
+                  Simpan Jilid
+                </>
+              ) : isEdit ? (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                  </svg>
+                  Simpan Perubahan
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Daftarkan Santri
+                </>
+              )}
             </button>
           </div>
         </form>
@@ -330,30 +363,35 @@ function SantriForm() {
 
       {/* PIN Modal */}
       {showPinModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-xl">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-w-sm">
             <h3 className="text-lg font-semibold text-gray-800 mb-1">Verifikasi PIN</h3>
             <p className="text-sm text-gray-500 mb-4">
               {isEdit ? 'Masukkan PIN untuk menyimpan perubahan data santri.' : 'Masukkan PIN untuk mendaftarkan santri baru.'}
             </p>
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              onKeyDown={(e) => { if (e.key === 'Enter' && pin && !loading) handleSubmit(); }}
-              placeholder="Masukkan PIN Anda (6 digit)"
-              className="input-field mb-4"
-              maxLength={6}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoFocus
-            />
+            <div className="mb-4">
+              <label htmlFor="santri-pin" className="input-label">PIN</label>
+              <input
+                id="santri-pin"
+                type="password"
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onKeyDown={(e) => { if (e.key === 'Enter' && pin && !loading) handleSubmit(); }}
+                placeholder="Masukkan PIN Anda (6 digit)"
+                className="input-field"
+                maxLength={6}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoFocus
+              />
+              <p className="help-text">6 digit angka</p>
+            </div>
             <div className="flex gap-2">
-              <button onClick={() => { setShowPinModal(false); setPin(''); }} className="btn btn-secondary flex-1">Batal</button>
+              <button onClick={() => { setShowPinModal(false); setPin(''); }} className="btn-secondary flex-1">Batal</button>
               <button
                 onClick={handleSubmit}
                 disabled={loading || !pin}
-                className="btn btn-primary flex-1 flex items-center justify-center gap-2"
+                className="btn-primary flex-1 flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>

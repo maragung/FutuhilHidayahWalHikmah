@@ -132,7 +132,7 @@ export default function CekPembayaranPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100">
       {/* Header */}
       <header className="bg-white shadow-sm">
         <div className="container mx-auto px-4 py-6">
@@ -159,41 +159,44 @@ export default function CekPembayaranPage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto">
-          {/* Intro Card */}
-          <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
+          {/* Kartu Pencarian */}
+          <div className="card p-8 mb-8 shadow-lg">
             <div className="text-center mb-8">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <h2 className="text-3xl font-bold text-gray-800 mb-2">Cek Status Pembayaran SPP</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">Cek Status Pembayaran SPP</h2>
               <p className="text-gray-600">Masukkan NIK untuk melihat riwayat pembayaran santri</p>
             </div>
 
             {/* Form Pencarian */}
             <form onSubmit={handleCari} className="space-y-4">
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="nik" className="input-label">
                     Nomor Induk Kependudukan (NIK)
                   </label>
                   <input
                     type="text"
+                    id="nik"
                     value={nik}
                     onChange={(e) => setNik(e.target.value.replace(/\D/g, ''))}
                     placeholder="Masukkan 16 digit NIK"
                     maxLength="16"
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors"
+                    className="input-field"
                     required
                   />
+                  <p className="help-text">Gunakan NIK santri sesuai dokumen resmi (16 digit).</p>
                 </div>
-                <div className="w-32">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Tahun</label>
+                <div className="w-full sm:w-32">
+                  <label htmlFor="tahun" className="input-label">Tahun</label>
                   <select
+                    id="tahun"
                     value={tahun}
                     onChange={(e) => setTahun(parseInt(e.target.value))}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none"
+                    className="input-field"
                   >
                     {getYearOptions().map(y => (
                       <option key={y} value={y}>{y}</option>
@@ -203,28 +206,33 @@ export default function CekPembayaranPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Captcha</label>
+                <label htmlFor="captcha" className="input-label">Captcha</label>
                 <div className="flex items-center gap-2 mb-2">
                   {captchaImage ? (
-                    <img src={captchaImage} alt="Captcha" className="h-14 rounded border border-gray-200" />
+                    <img src={captchaImage} alt="Captcha" className="h-12 rounded-lg border border-gray-200" />
                   ) : (
-                    <div className="h-14 w-[220px] rounded border border-gray-200 bg-gray-50" />
+                    <div className="h-12 w-[200px] rounded-lg border border-gray-200 bg-gray-50" />
                   )}
                   <button
                     type="button"
                     onClick={loadCaptcha}
-                    className="px-3 py-2 rounded border border-gray-200 text-sm hover:bg-gray-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:text-green-700 hover:border-green-200 hover:bg-green-50 transition-colors"
                   >
-                    Refresh
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Muat Ulang
                   </button>
                 </div>
                 <input
                   type="text"
+                  id="captcha"
                   value={captchaValue}
                   onChange={(e) => setCaptchaValue(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
                   placeholder="Masukkan 6 karakter captcha"
                   maxLength={6}
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors uppercase"
+                  className="input-field tracking-wide uppercase"
+                  aria-label="Kode captcha"
                   required
                 />
               </div>
@@ -232,35 +240,59 @@ export default function CekPembayaranPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-primary w-full inline-flex items-center justify-center gap-2 py-3"
               >
                 {loading ? (
-                  <span className="flex items-center justify-center">
-                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" viewBox="0 0 24 24">
+                  <>
+                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>
                     Mencari...
-                  </span>
+                  </>
                 ) : (
-                  '🔍 Cek Pembayaran'
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    Cek Pembayaran
+                  </>
                 )}
               </button>
             </form>
 
             {error && (
-              <div className="mt-4 p-4 bg-red-50 border-2 border-red-200 rounded-lg text-red-700">
-                {error}
+              <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-start gap-2.5">
+                <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p>{error}</p>
               </div>
             )}
           </div>
 
+          {/* Keadaan Awal */}
+          {!santri && !loading && !error && (
+            <div className="empty-state">
+              <svg className="w-14 h-14 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <p className="font-medium text-gray-700">Belum ada data yang ditampilkan</p>
+              <p className="text-sm text-gray-500 mt-1">
+                Masukkan NIK santri, pilih tahun, lalu isi kode captcha di atas untuk melihat status pembayaran SPP.
+              </p>
+            </div>
+          )}
+
           {/* Hasil Pencarian */}
           {santri && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-fade-in">
               {/* Pengaman: bila suatu saat data santri nonaktif ikut tampil, beri pesan status jelas */}
               {santri.status_aktif === false && (
-                <div className="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-lg">
+                <div className="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-lg flex items-start gap-2.5">
+                  <svg className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M5.07 19H19a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0l-7 12A2 2 0 005.07 19z" />
+                  </svg>
                   <p className="text-sm text-yellow-800">
                     Santri ini berstatus tidak aktif. Data hanya ditampilkan sebagai arsip.
                   </p>
@@ -268,8 +300,15 @@ export default function CekPembayaranPage() {
               )}
 
               {/* Info Santri */}
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Informasi Santri</h3>
+              <div className="card">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-green-100 rounded-lg p-2.5">
+                    <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-800">Informasi Santri</h3>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-gray-500">NIK</p>
@@ -278,7 +317,7 @@ export default function CekPembayaranPage() {
                       <button
                         type="button"
                         onClick={() => setShowFullNik((prev) => !prev)}
-                        className="ml-2 text-xs font-medium text-blue-600 hover:text-blue-700 underline"
+                        className="ml-2 text-xs font-medium text-green-600 hover:text-green-700 underline"
                       >
                         {showFullNik ? 'Sembunyikan' : 'Lihat penuh'}
                       </button>
@@ -307,18 +346,28 @@ export default function CekPembayaranPage() {
               </div>
 
               {/* Status Pembayaran */}
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                  Status Pembayaran SPP Tahun {tahun}
-                </h3>
-                
-                <div className="mb-4 p-3 bg-blue-50 border-l-4 border-blue-500 rounded">
+              <div className="card">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-green-100 rounded-lg p-2.5">
+                    <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-800">
+                    Status Pembayaran SPP Tahun {tahun}
+                  </h3>
+                </div>
+
+                <div className="mb-4 p-3 bg-blue-50 border-l-4 border-blue-500 rounded flex items-start gap-2.5">
+                  <svg className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
                   <p className="text-sm text-blue-800">
-                    ℹ️ Kewajiban pembayaran dimulai dari bulan pendaftaran: 
+                    Kewajiban pembayaran dimulai dari bulan pendaftaran:
                     <span className="font-semibold"> {new Date(santri.tgl_mendaftar).toLocaleDateString('id-ID', { year: 'numeric', month: 'long' })}</span>
                   </p>
                 </div>
-                
+
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">
                   {[...Array(12)].map((_, idx) => {
                     const bulan = idx + 1;
@@ -341,11 +390,13 @@ export default function CekPembayaranPage() {
                       return (
                         <div
                           key={bulan}
-                          className="p-4 rounded-lg text-center bg-purple-50 border-2 border-purple-200"
+                          className="p-4 rounded-lg text-center bg-amber-50 border-2 border-amber-200"
                         >
-                          <p className="text-xs text-purple-600 mb-1">{namaBulan[idx]}</p>
-                          <div className="text-2xl text-purple-500">◯</div>
-                          <p className="text-xs text-purple-600 mt-1">Belum Terdaftar</p>
+                          <p className="text-xs text-amber-700 mb-1">{namaBulan[idx]}</p>
+                          <svg className="w-6 h-6 mx-auto text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <p className="text-xs text-amber-700 mt-1">Belum Terdaftar</p>
                         </div>
                       );
                     }
@@ -360,10 +411,16 @@ export default function CekPembayaranPage() {
                         }`}
                       >
                         <p className="text-xs text-gray-600 mb-1">{namaBulan[idx]}</p>
-                        <div className={`text-2xl ${paid ? 'text-green-600' : 'text-red-500'}`}>
-                          {paid ? '✓' : '✗'}
-                        </div>
-                        <p className={`text-xs mt-1 ${paid ? 'text-green-600' : 'text-red-600'}`}>
+                        {paid ? (
+                          <svg className="w-6 h-6 mx-auto text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        ) : (
+                          <svg className="w-6 h-6 mx-auto text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        )}
+                        <p className={`text-xs mt-1 font-medium ${paid ? 'text-green-700' : 'text-red-600'}`}>
                           {paid ? 'Lunas' : 'Belum'}
                         </p>
                       </div>
@@ -415,32 +472,39 @@ export default function CekPembayaranPage() {
 
               {/* Riwayat Pembayaran */}
               {pembayaran.length > 0 && (
-                <div className="bg-white rounded-2xl shadow-lg p-6">
-                  <h3 className="text-lg font-semibold text-gray-800 mb-4">Riwayat Pembayaran Detail</h3>
+                <div className="card">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="bg-green-100 rounded-lg p-2.5">
+                      <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-800">Riwayat Pembayaran Detail</h3>
+                  </div>
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
-                        <tr className="border-b-2 border-gray-200">
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Tanggal</th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Bulan</th>
-                          <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">Nominal</th>
-                          <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Metode</th>
+                        <tr className="bg-gray-50 border-b-2 border-gray-200">
+                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Tanggal</th>
+                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Bulan</th>
+                          <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Nominal</th>
+                          <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Metode</th>
                         </tr>
                       </thead>
                       <tbody>
                         {pembayaran.map((p, idx) => (
-                          <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50">
-                            <td className="px-4 py-3 text-sm">
+                          <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                            <td className="px-4 py-3 text-sm text-gray-700">
                               {new Date(p.tgl_bayar).toLocaleDateString('id-ID')}
                             </td>
-                            <td className="px-4 py-3 text-sm">
+                            <td className="px-4 py-3 text-sm text-gray-700">
                               {namaBulan[p.bulan_spp - 1]} {p.tahun_spp}
                             </td>
-                            <td className="px-4 py-3 text-right font-semibold text-green-600">
+                            <td className="px-4 py-3 text-right text-sm font-semibold text-green-600">
                               {formatCurrency(p.nominal)}
                             </td>
                             <td className="px-4 py-3 text-center">
-                              <span className="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
+                              <span className="badge badge-info">
                                 {p.metode_bayar || '—'}
                               </span>
                             </td>

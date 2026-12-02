@@ -67,7 +67,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       <div>
         <h1 className="text-2xl font-bold text-gray-800">Dashboard</h1>
         <p className="text-gray-500">Selamat datang di Sistem Manajemen TPQ Futuhil Hidayah</p>
@@ -83,14 +83,14 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="card">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+            <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
               <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Saldo Kas</p>
-              <p className={`text-xl font-bold ${dana?.saldo_akhir >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Saldo Kas</p>
+              <p className={`text-2xl font-bold ${dana?.saldo_akhir >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                 {formatCurrency(dana?.saldo_akhir)}
               </p>
             </div>
@@ -99,14 +99,14 @@ export default function DashboardPage() {
 
         <div className="card">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+            <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
               <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Total Santri Aktif</p>
-              <p className="text-xl font-bold text-blue-600">{santriCount}</p>
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Total Santri Aktif</p>
+              <p className="text-2xl font-bold text-blue-600">{santriCount}</p>
               {santriBaruCount > 0 && (
                 <p className="text-xs text-green-600 font-medium">+{santriBaruCount} baru bulan ini</p>
               )}
@@ -116,14 +116,14 @@ export default function DashboardPage() {
 
         <div className="card">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-              <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center flex-shrink-0">
+              <svg className="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
               </svg>
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Pemasukan Tahun Ini</p>
-              <p className="text-xl font-bold text-purple-600">
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Pemasukan Tahun Ini</p>
+              <p className="text-2xl font-bold text-amber-600">
                 {formatCurrency(dana?.total_pemasukan_tahun)}
               </p>
             </div>
@@ -132,14 +132,14 @@ export default function DashboardPage() {
 
         <div className="card">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+            <div className="w-12 h-12 bg-red-50 rounded-lg flex items-center justify-center flex-shrink-0">
               <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
               </svg>
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Pengeluaran Tahun Ini</p>
-              <p className="text-xl font-bold text-red-600">
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Pengeluaran Tahun Ini</p>
+              <p className="text-2xl font-bold text-red-600">
                 {formatCurrency(dana?.total_pengeluaran_tahun)}
               </p>
             </div>
@@ -198,6 +198,15 @@ export default function DashboardPage() {
           <h3 className="text-lg font-semibold text-gray-800 mb-4">
             Ringkasan Keuangan Tahun {dana.tahun}
           </h3>
+          {dana.ringkasan_bulanan.length === 0 ? (
+            <div className="empty-state">
+              <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              <p className="mt-3 text-sm font-medium text-gray-600">Belum ada data ringkasan keuangan</p>
+              <p className="mt-1 text-xs text-gray-400">Transaksi akan tampil di sini setelah dicatat</p>
+            </div>
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -247,6 +256,7 @@ export default function DashboardPage() {
               </tfoot>
             </table>
           </div>
+          )}
         </div>
       )}
 

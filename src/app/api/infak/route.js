@@ -125,10 +125,15 @@ export async function POST(request) {
     const pinValid = await admin.validPin(pin);
     if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
 
+    // Kunci duplikat memakai tanggal ekonomi (tgl_terima) supaya input
+    // massal data historis yang berulang dari donatur sama tidak salah
+    // ditolak — hanya transaksi serupa di tanggal yang SAMA dalam 10 menit
+    // yang dianggap duplikat.
     const recentDuplicate = await InfakSedekah.findOne({
       where: {
         nama_donatur: namaDonatur,
         nominal: nominalValue,
+        tgl_terima: tanggalTerima,
         created_at: { [Op.gte]: new Date(Date.now() - 10 * 60 * 1000) },
       },
       order: [['id', 'DESC']],

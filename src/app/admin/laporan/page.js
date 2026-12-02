@@ -153,6 +153,7 @@ export default function LaporanPage() {
       case 'jurnal':
         return [
           { key: 'tanggal', label: 'Tanggal', format: 'date' },
+          { key: 'dicatat', label: 'Dicatat', format: 'date' },
           { key: 'jenis', label: 'Jenis' },
           { key: 'kode_referensi', label: 'Kode Ref' },
           { key: 'keterangan', label: 'Keterangan' },
@@ -356,6 +357,9 @@ export default function LaporanPage() {
     }
   };
 
+  const previewTipe = isPengajar ? 'prestasi_santri' : filter.tipe;
+  const previewHeaders = getHeaders(previewTipe, filter);
+
   return (
     <div className="space-y-6">
       <div>
@@ -372,14 +376,14 @@ export default function LaporanPage() {
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
           {error}
-          <button onClick={() => setError('')} className="ml-2">✕</button>
+          <button onClick={() => setError('')} className="ml-2 shrink-0" title="Tutup"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
         </div>
       )}
 
       {success && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
           {success}
-          <button onClick={() => setSuccess('')} className="ml-2">✕</button>
+          <button onClick={() => setSuccess('')} className="ml-2 shrink-0" title="Tutup"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
         </div>
       )}
 
@@ -389,7 +393,7 @@ export default function LaporanPage() {
           <h3 className="font-semibold text-gray-800 mb-4">Pengaturan Export</h3>
           <form onSubmit={handleExport} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="input-label">
                 Jenis Laporan <span className="text-red-500">*</span>
               </label>
               <select
@@ -404,11 +408,17 @@ export default function LaporanPage() {
                   </option>
                 ))}
               </select>
+              <p className="help-text flex items-center gap-1.5 text-green-700">
+                <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Laporan aktif: {tipeLaporan.find(t => t.value === previewTipe)?.label || '-'}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label">
                   Tahun <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -421,10 +431,11 @@ export default function LaporanPage() {
                     <option key={y} value={y}>{y}</option>
                   ))}
                 </select>
+                <p className="help-text">Pilih tahun data — tahun lama tetap tampil sesuai data</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label">
                   Bulan (Opsional)
                 </label>
                 <select
@@ -442,7 +453,7 @@ export default function LaporanPage() {
 
             {filter.tipe === 'pembayaran_lain' && !isPengajar && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nama Kegiatan</label>
+                <label className="input-label">Nama Kegiatan</label>
                 <select
                   value={filter.kegiatan_id}
                   onChange={(e) => setFilter({ ...filter, kegiatan_id: e.target.value })}
@@ -458,25 +469,30 @@ export default function LaporanPage() {
 
             {(filter.tipe === 'santri' || filter.tipe === 'status_pembayaran') && !isPengajar && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Filter Kategori</label>
+                <label className="input-label mb-2">Filter Kategori</label>
                 <div className="flex flex-wrap gap-2">
                   {[
                     { value: '',            label: 'Semua' },
                     { value: 'subsidi',     label: 'Subsidi' },
                     { value: 'non_subsidi', label: 'Non Subsidi' },
                     { value: 'jilid',       label: 'Jilid' },
-                    { value: 'lunas',       label: '✓ Lunas' },
+                    { value: 'lunas',       label: 'Lunas' },
                   ].map(opt => (
                     <button
                       key={opt.value}
                       type="button"
                       onClick={() => setFilter({ ...filter, filter_kategori: opt.value, filter_jilid: '' })}
-                      className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
+                      className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors inline-flex items-center gap-1 ${
                         filter.filter_kategori === opt.value
                           ? 'bg-green-600 text-white border-green-600'
                           : 'bg-white text-gray-600 border-gray-300 hover:border-green-400'
                       }`}
                     >
+                      {filter.filter_kategori === opt.value && (
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
                       {opt.label}
                     </button>
                   ))}
@@ -495,7 +511,7 @@ export default function LaporanPage() {
 
             {filter.tipe === 'santri' && !isPengajar && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Urutan Data Santri</label>
+                <label className="input-label">Urutan Data Santri</label>
                 <select
                   value={filter.sort_santri}
                   onChange={(e) => setFilter({ ...filter, sort_santri: e.target.value })}
@@ -509,27 +525,27 @@ export default function LaporanPage() {
 
             {!isPengajar && filter.tipe !== 'prestasi_santri' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Field Sensitif</label>
+              <label className="input-label mb-2">Field Sensitif</label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
-                    type="checkbox"
+                    type="checkbox" className="w-4 h-4 accent-green-600"
                     checked={filter.include_nik}
                     onChange={(e) => setFilter({ ...filter, include_nik: e.target.checked })}
                   />
                   Tampilkan NIK
                 </label>
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
-                    type="checkbox"
+                    type="checkbox" className="w-4 h-4 accent-green-600"
                     checked={filter.include_email}
                     onChange={(e) => setFilter({ ...filter, include_email: e.target.checked })}
                   />
                   Tampilkan Email
                 </label>
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
                   <input
-                    type="checkbox"
+                    type="checkbox" className="w-4 h-4 accent-green-600"
                     checked={filter.include_phone}
                     onChange={(e) => setFilter({ ...filter, include_phone: e.target.checked })}
                   />
@@ -540,14 +556,15 @@ export default function LaporanPage() {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="input-label">
                 Format Export <span className="text-red-500">*</span>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setFilter({ ...filter, format: 'pdf' })}
-                  className={`p-4 rounded-lg border-2 text-center transition-colors ${
+                  disabled={loading}
+                  className={`p-4 rounded-lg border-2 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     filter.format === 'pdf'
                       ? 'border-green-500 bg-green-50'
                       : 'border-gray-200 hover:border-green-300'
@@ -558,12 +575,21 @@ export default function LaporanPage() {
                   </svg>
                   <p className="font-semibold text-gray-800">PDF</p>
                   <p className="text-xs text-gray-600">Portable Document</p>
+                  {filter.format === 'pdf' && (
+                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-green-700">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Dipilih
+                    </p>
+                  )}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setFilter({ ...filter, format: 'excel' })}
-                  className={`p-4 rounded-lg border-2 text-center transition-colors ${
+                  disabled={loading}
+                  className={`p-4 rounded-lg border-2 text-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     filter.format === 'excel'
                       ? 'border-green-500 bg-green-50'
                       : 'border-gray-200 hover:border-green-300'
@@ -574,6 +600,14 @@ export default function LaporanPage() {
                   </svg>
                   <p className="font-semibold text-gray-800">Excel</p>
                   <p className="text-xs text-gray-600">Spreadsheet (.xlsx)</p>
+                  {filter.format === 'excel' && (
+                    <p className="mt-1 inline-flex items-center justify-center gap-1 text-xs font-medium text-green-700">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Dipilih
+                    </p>
+                  )}
                 </button>
               </div>
             </div>
@@ -589,7 +623,7 @@ export default function LaporanPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  Mengekspor...
+                  Menyiapkan berkas...
                 </span>
               ) : (
                 <>Export Laporan</>
@@ -685,6 +719,42 @@ export default function LaporanPage() {
               </li>
             </ul>
           </div>
+        </div>
+      </div>
+
+      {/* Pratinjau struktur laporan */}
+      <div className="card animate-fade-in">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 className="font-semibold text-gray-800">Pratinjau Laporan</h3>
+          <p className="text-xs text-gray-500">
+            {tipeLaporan.find(t => t.value === previewTipe)?.label || '-'} • Tahun {filter.tahun}{filter.bulan ? ` • ${namaBulan[parseInt(filter.bulan) - 1]}` : ''}
+          </p>
+        </div>
+        <div className="table-container">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="table-header">
+                {previewHeaders.map(h => (
+                  <th key={h.key} className={`table-cell whitespace-nowrap ${h.format === 'currency' ? 'text-right' : 'text-left'}`}>
+                    {h.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colSpan={previewHeaders.length} className="p-0">
+                  <div className="empty-state">
+                    <svg className="w-10 h-10 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <p className="mt-2 text-sm font-medium text-gray-500">Tidak ada data untuk filter ini</p>
+                    <p className="mt-1 text-xs text-gray-400">Ubah tahun, bulan, atau jenis laporan bila hasil export kosong</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

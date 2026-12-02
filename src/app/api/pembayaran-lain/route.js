@@ -6,7 +6,7 @@ import { Op } from 'sequelize';
 import { createBackup, generateKodeInvoiceUnique, getClientTimeConfig } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { claimIdempotency, logDuplicateAttempt, releaseGuard, respondWithGuard } from '@/lib/request-guard';
-import { ValidationError, readEnumValue, readOptionalText, readPositiveAmount, readPositiveInteger } from '@/lib/request-validation';
+import { ValidationError, readDateValue, readEnumValue, readOptionalText, readPositiveAmount, readPositiveInteger } from '@/lib/request-validation';
 import { requirePermission } from '@/lib/policy-guard';
 import { postJournal, ENTRY_TYPES, SOURCE_TABLES } from '@/lib/ledger';
 
@@ -78,11 +78,12 @@ export async function POST(request) {
     if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
 
     const body = await request.json();
-    const { santri_id, kegiatan_id, nominal, metode_bayar, keterangan, pin } = body;
+    const { santri_id, kegiatan_id, nominal, metode_bayar, keterangan, tgl_bayar, pin } = body;
     const santriId = readPositiveInteger(santri_id, 'Santri');
     const kegiatanId = readPositiveInteger(kegiatan_id, 'Kegiatan');
     const metodeBayar = readEnumValue(metode_bayar, 'Metode bayar', ['Tunai', 'Transfer'], 'Tunai');
     const keteranganText = readOptionalText(keterangan, { max: 500 });
+    const tanggalBayar = readDateValue(tgl_bayar, 'Tanggal bayar', new Date());
 
     // PIN verification
     if (!pin) return NextResponse.json({ success: false, pesan: 'PIN wajib diisi' }, { status: 400 });
@@ -113,6 +114,7 @@ export async function POST(request) {
         nominal: nominalFinal,
         metode_bayar: metodeBayar,
         keterangan: keteranganText,
+        tgl_bayar: tanggalBayar.toISOString(),
       },
     });
     if (!guardResult.success) {
@@ -123,12 +125,17 @@ export async function POST(request) {
     const santri = await Santri.findByPk(santriId);
     if (!santri) return respondWithGuard(guard, { success: false, pesan: 'Santri tidak ditemukan' }, 404);
 
+    // Kunci duplikat memakai tanggal ekonomi (tgl_bayar) supaya input
+    // massal data historis yang berulang tidak salah ditolak — hanya
+    // pembayaran serupa di tanggal yang SAMA dalam 10 menit yang dianggap
+    // duplikat.
     const recentDuplicate = await PembayaranLain.findOne({
       where: {
         santri_id: santriId,
         kegiatan_id: kegiatanId,
         nominal: nominalFinal,
         metode_bayar: metodeBayar,
+        tgl_bayar: tanggalBayar,
         created_at: { [Op.gte]: new Date(Date.now() - 10 * 60 * 1000) },
       },
       order: [['id', 'DESC']],
@@ -157,7 +164,7 @@ export async function POST(request) {
       kegiatan_id: kegiatanId,
       admin_id: auth.user.id,
       nominal: nominalFinal,
-      tgl_bayar: new Date(),
+      tgl_bayar: tanggalBayar,
       metode_bayar: metodeBayar,
       keterangan: keteranganText,
     }, { transaction: t });

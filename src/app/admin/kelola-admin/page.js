@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 // Daftar modul & label dari policy RBAC terpusat (@/lib/policy)
 import { MODULES, MODULE_LABELS } from '@/lib/policy';
+import { SkeletonTable } from '@/components/SkeletonLoader';
 
 function ExportDatabaseSection() {
   const [exportPassword, setExportPassword] = useState('');
@@ -64,15 +65,16 @@ function ExportDatabaseSection() {
   };
 
   return (
-    <div className="space-y-3">
-      {exportError && <div className="p-2 bg-red-50 rounded text-red-700 text-sm">{exportError}</div>}
-      {exportSuccess && <div className="p-2 bg-green-50 rounded text-green-700 text-sm">{exportSuccess}</div>}
+    <div className="space-y-3 animate-fade-in">
+      {exportError && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{exportError}</div>}
+      {exportSuccess && <div className="p-2 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{exportSuccess}</div>}
       <div className="flex flex-wrap gap-3 items-end">
         <div className="flex-1 min-w-48">
-          <label className="block text-xs font-medium text-gray-700 mb-1">
-            Password Enkripsi <span className="text-gray-400">(opsional untuk enkripsi AES-256)</span>
+          <label className="input-label" htmlFor="export-password">
+            Password Enkripsi <span className="text-gray-400 font-normal">(opsional untuk enkripsi AES-256)</span>
           </label>
           <input
+            id="export-password"
             type="password"
             value={exportPassword}
             onChange={(e) => setExportPassword(e.target.value)}
@@ -84,20 +86,50 @@ function ExportDatabaseSection() {
           <button
             onClick={handleExportPlain}
             disabled={exportLoading}
-            className="btn btn-secondary text-sm"
+            className="btn-secondary text-sm inline-flex items-center gap-1.5"
           >
-            {exportLoading ? 'Mengunduh...' : '↓ JSON Biasa'}
+            {exportLoading ? (
+              <>
+                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                Mengunduh...
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                JSON Biasa
+              </>
+            )}
           </button>
           <button
             onClick={handleExportEncrypted}
             disabled={exportLoading || !exportPassword}
-            className="btn btn-primary text-sm"
+            className="btn-primary text-sm inline-flex items-center gap-1.5"
           >
-            {exportLoading ? 'Mengunduh...' : '↓ Terenkripsi (.tpqdb)'}
+            {exportLoading ? (
+              <>
+                <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                Mengunduh...
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                Terenkripsi (.tpqdb)
+              </>
+            )}
           </button>
         </div>
       </div>
-      <p className="text-xs text-gray-500">File .tpqdb dienkripsi dengan AES-256. Simpan password dengan aman untuk keperluan restore.</p>
+      <p className="help-text">File .tpqdb dienkripsi dengan AES-256. Simpan password dengan aman untuk keperluan restore.</p>
     </div>
   );
 }
@@ -346,7 +378,7 @@ export default function ManageAdminPage() {
   // Only Developer / Pimpinan TPQ can manage admins
   if (currentUser && currentUser.jabatan !== 'Pimpinan TPQ' && currentUser.jabatan !== 'Developer') {
     return (
-      <div className="text-center py-12">
+      <div className="empty-state">
         <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
@@ -365,7 +397,7 @@ export default function ManageAdminPage() {
         </div>
         <button
           onClick={() => { setShowForm(!showForm); if (showForm) setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '', pin: '' }); }}
-          className={`btn ${showForm ? 'btn-secondary' : 'btn-primary'} flex items-center gap-2`}
+          className={`${showForm ? 'btn-secondary' : 'btn-primary'} inline-flex items-center gap-2`}
         >
           {showForm ? (
             <>
@@ -382,22 +414,30 @@ export default function ManageAdminPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-          {error}
-          <button onClick={() => setError('')} className="ml-2">✕</button>
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start justify-between gap-2">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-500 hover:text-red-700 flex-shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
       {success && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700">
-          {success}
-          <button onClick={() => setSuccess('')} className="ml-2">✕</button>
+        <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 flex items-start justify-between gap-2">
+          <span>{success}</span>
+          <button onClick={() => setSuccess('')} className="text-green-500 hover:text-green-700 flex-shrink-0" aria-label="Tutup">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
       )}
 
       {/* Form Tambah Admin */}
       {showForm && (
-        <div className="card border-l-4 border-l-green-500">
+        <div className="card border-l-4 border-l-green-500 animate-fade-in">
           <h3 className="font-semibold text-gray-800 mb-1 flex items-center gap-2">
             <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -408,10 +448,11 @@ export default function ManageAdminPage() {
           <form onSubmit={handleFormSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label" htmlFor="admin-nama">
                   Nama Lengkap <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="admin-nama"
                   type="text"
                   value={formData.nama_lengkap}
                   onChange={(e) => setFormData({ ...formData, nama_lengkap: e.target.value })}
@@ -422,10 +463,11 @@ export default function ManageAdminPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label" htmlFor="admin-jabatan">
                   Jabatan <span className="text-red-500">*</span>
                 </label>
                 <select
+                  id="admin-jabatan"
                   value={formData.jabatan}
                   onChange={(e) => setFormData({ ...formData, jabatan: e.target.value })}
                   className="input-field"
@@ -438,12 +480,13 @@ export default function ManageAdminPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label" htmlFor="admin-username">
                   Username <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">@</span>
                   <input
+                    id="admin-username"
                     type="text"
                     value={formData.username}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '') })}
@@ -454,14 +497,15 @@ export default function ManageAdminPage() {
                     required
                   />
                 </div>
-                <p className="text-xs text-gray-400 mt-1">Min. 3 karakter · huruf kecil, angka, titik, strip, atau underscore</p>
+                <p className="help-text">Min. 3 karakter · huruf kecil, angka, titik, strip, atau underscore</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label" htmlFor="admin-email">
                   Email <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="admin-email"
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -472,10 +516,11 @@ export default function ManageAdminPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label" htmlFor="admin-password">
                   Password <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="admin-password"
                   type="password"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -484,14 +529,15 @@ export default function ManageAdminPage() {
                   minLength="6"
                   required
                 />
-                <p className="text-xs text-gray-400 mt-1">Digunakan untuk login ke dashboard</p>
+                <p className="help-text">Digunakan untuk login ke dashboard</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="input-label" htmlFor="admin-pin">
                   PIN Admin Baru <span className="text-red-500">*</span>
                 </label>
                 <input
+                  id="admin-pin"
                   type="password"
                   value={formData.pin}
                   onChange={(e) => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
@@ -502,7 +548,7 @@ export default function ManageAdminPage() {
                   pattern="[0-9]*"
                   required
                 />
-                <p className="text-xs text-gray-400 mt-1">PIN 6 digit untuk verifikasi transaksi admin baru</p>
+                <p className="help-text">PIN 6 digit untuk verifikasi transaksi admin baru</p>
               </div>
             </div>
 
@@ -510,14 +556,14 @@ export default function ManageAdminPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn btn-primary"
+                className="btn-primary"
               >
                 Simpan Admin
               </button>
               <button
                 type="button"
                 onClick={() => { setShowForm(false); setFormData({ nama_lengkap: '', jabatan: 'Pengajar', email: '', username: '', password: '', pin: '' }); }}
-                className="btn btn-secondary"
+                className="btn-secondary"
               >
                 Batal
               </button>
@@ -527,42 +573,38 @@ export default function ManageAdminPage() {
       )}
 
       {/* Daftar Admin */}
-      <div className="card overflow-hidden">
+      <div className="card overflow-hidden animate-fade-in">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold text-gray-800">Daftar Administrator</h3>
           <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">{adminList.length} admin</span>
         </div>
         
         {loading && !showForm ? (
-          <div className="flex justify-center py-8">
-            <svg className="animate-spin h-8 w-8 text-green-600" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-          </div>
+          <SkeletonTable rows={5} cols={5} />
         ) : adminList.length === 0 ? (
-          <div className="text-center py-10 text-gray-400">
-            <svg className="w-12 h-12 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="empty-state">
+            <svg className="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <p className="text-sm">Belum ada administrator</p>
+            <p className="text-sm font-medium text-gray-600">Belum ada administrator</p>
+            <p className="text-xs text-gray-400 mt-1">Tambahkan admin baru untuk mengelola sistem</p>
           </div>
         ) : (
           <div className="overflow-x-auto -mx-6 -mb-6">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 border-y border-gray-100">
-                  <th className="text-left px-6 py-3 font-medium text-gray-600 text-xs uppercase tracking-wider">Admin</th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-600 text-xs uppercase tracking-wider hidden md:table-cell">Username</th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-600 text-xs uppercase tracking-wider hidden lg:table-cell">Email</th>
-                  <th className="text-center px-4 py-3 font-medium text-gray-600 text-xs uppercase tracking-wider">Status</th>
-                  <th className="text-right px-6 py-3 font-medium text-gray-600 text-xs uppercase tracking-wider">Aksi</th>
+                <tr className="table-header">
+                  <th className="text-left px-6 py-3">Admin</th>
+                  <th className="text-left px-4 py-3 hidden md:table-cell">Username</th>
+                  <th className="text-left px-4 py-3 hidden lg:table-cell">Email</th>
+                  <th className="text-center px-4 py-3">Status</th>
+                  <th className="text-right px-6 py-3">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody>
                 {adminList.map((admin) => (
-                  <tr key={admin.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4">
+                  <tr key={admin.id} className="table-row transition-colors">
+                    <td className="table-cell px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
                           <span className="text-green-700 font-bold text-sm">{admin.nama_lengkap?.charAt(0) || 'A'}</span>
@@ -571,7 +613,7 @@ export default function ManageAdminPage() {
                           <div className="font-medium text-gray-800 flex items-center gap-1.5">
                             {admin.nama_lengkap}
                             {admin.id === currentUser?.id && (
-                              <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-medium">Anda</span>
+                              <span className="badge badge-info">Anda</span>
                             )}
                           </div>
                           <div className="text-xs text-gray-500">{admin.jabatan}</div>
@@ -579,21 +621,19 @@ export default function ManageAdminPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-4 hidden md:table-cell">
+                    <td className="table-cell px-4 py-4 hidden md:table-cell">
                       <span className="font-mono text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
                         {admin.username || <span className="text-gray-400 italic">-</span>}
                       </span>
                     </td>
-                    <td className="px-4 py-4 hidden lg:table-cell text-gray-600 text-xs">{admin.email}</td>
-                    <td className="px-4 py-4 text-center">
-                      <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                        admin.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
-                      }`}>
+                    <td className="table-cell px-4 py-4 hidden lg:table-cell text-gray-600 text-xs">{admin.email}</td>
+                    <td className="table-cell px-4 py-4 text-center">
+                      <span className={`badge ${admin.is_active ? 'badge-success' : 'badge-danger'}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${admin.is_active ? 'bg-green-500' : 'bg-red-500'}`}></span>
                         {admin.is_active ? 'Aktif' : 'Nonaktif'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="table-cell px-6 py-4">
                       <div className="flex items-center justify-end gap-1">
                         {admin.id !== currentUser?.id && (
                           <>
@@ -640,7 +680,7 @@ export default function ManageAdminPage() {
       </div>
 
       {/* Export Database Section */}
-      <div className="card">
+      <div className="card animate-fade-in">
         <h3 className="font-semibold text-gray-800 mb-2">Export Database</h3>
         <p className="text-sm text-gray-600 mb-4">
           Unduh backup seluruh data database. Untuk keamanan, enkripsi file dengan password.
@@ -650,11 +690,13 @@ export default function ManageAdminPage() {
 
       {/* PIN Modal for Add Admin */}
       {showPinModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <div className="modal-backdrop">
+          <div className="modal-panel">
             <h3 className="text-lg font-semibold text-gray-800 mb-4">Verifikasi PIN</h3>
             <p className="text-gray-600 mb-4">Masukkan PIN Anda untuk menambahkan admin baru.</p>
+            <label className="input-label" htmlFor="pin-tambah-admin">PIN Anda untuk konfirmasi</label>
             <input
+              id="pin-tambah-admin"
               type="password"
               value={pinForm}
               onChange={(e) => setPinForm(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -668,16 +710,24 @@ export default function ManageAdminPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => { setShowPinModal(false); setPinForm(''); }}
-                className="btn btn-secondary flex-1"
+                className="btn-secondary flex-1"
               >
                 Batal
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={loading || !pinForm}
-                className="btn btn-primary flex-1"
+                className="btn-primary flex-1 inline-flex items-center justify-center gap-2"
               >
-                {loading ? 'Menyimpan...' : 'Konfirmasi'}
+                {loading ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Menyimpan...
+                  </>
+                ) : 'Konfirmasi'}
               </button>
             </div>
           </div>
@@ -686,13 +736,15 @@ export default function ManageAdminPage() {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm.show && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <div className="modal-backdrop">
+          <div className="modal-panel">
             <h3 className="text-lg font-semibold text-gray-800 mb-4">Konfirmasi Hapus Admin</h3>
             <p className="text-gray-600 mb-4">
               Masukkan PIN Anda untuk menghapus admin ini.
             </p>
+            <label className="input-label" htmlFor="pin-hapus-admin">PIN Anda untuk konfirmasi</label>
             <input
+              id="pin-hapus-admin"
               type="password"
               value={deleteConfirm.pin}
               onChange={(e) => setDeleteConfirm({ ...deleteConfirm, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })}
@@ -707,13 +759,21 @@ export default function ManageAdminPage() {
               <button
                 onClick={handleDelete}
                 disabled={loading || !deleteConfirm.pin}
-                className="btn bg-red-600 hover:bg-red-700 text-white flex-1"
+                className="btn-danger flex-1 inline-flex items-center justify-center gap-2"
               >
-                {loading ? 'Menghapus...' : 'Hapus'}
+                {loading ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Menghapus...
+                  </>
+                ) : 'Hapus'}
               </button>
               <button
                 onClick={() => setDeleteConfirm({ show: false, id: null, pin: '' })}
-                className="btn btn-secondary flex-1"
+                className="btn-secondary flex-1"
               >
                 Batal
               </button>
@@ -724,18 +784,19 @@ export default function ManageAdminPage() {
 
       {/* Access Control Modal */}
       {editAccess.show && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+        <div className="modal-backdrop">
+          <div className="modal-panel max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-800 mb-2">
               Kelola Akses: {editAccess.admin?.nama_lengkap}
             </h3>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-sm text-gray-600 mb-1">
               Jabatan: {editAccess.admin?.jabatan}
             </p>
+            <p className="help-text mb-4">Centang modul yang boleh diakses oleh admin ini.</p>
 
-            <div className="space-y-2 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
               {menuAkses.map(menu => (
-                <label key={menu.key} className="flex items-center gap-3 p-2 rounded hover:bg-gray-50 cursor-pointer">
+                <label key={menu.key} className="flex items-center gap-3 p-2.5 rounded-lg border border-gray-100 hover:border-green-200 hover:bg-green-50/50 cursor-pointer transition-colors">
                   <input
                     type="checkbox"
                     checked={editAccess.akses[menu.key] !== false}
@@ -745,7 +806,7 @@ export default function ManageAdminPage() {
                         akses: { ...prev.akses, [menu.key]: e.target.checked }
                       }));
                     }}
-                    className="w-4 h-4 text-green-600 border-gray-300 rounded"
+                    className="w-4 h-4 accent-green-600 border-gray-300 rounded flex-shrink-0"
                   />
                   <span className="text-sm text-gray-700">{menu.label}</span>
                 </label>
@@ -753,8 +814,9 @@ export default function ManageAdminPage() {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">PIN Anda (verifikasi)</label>
+              <label className="input-label" htmlFor="pin-kelola-akses">PIN Anda untuk konfirmasi</label>
               <input
+                id="pin-kelola-akses"
                 type="password"
                 value={editAccess.pin || ''}
                 onChange={(e) => setEditAccess(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
@@ -769,16 +831,24 @@ export default function ManageAdminPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => setEditAccess({ show: false, admin: null, akses: {} })}
-                className="btn btn-secondary flex-1"
+                className="btn-secondary flex-1"
               >
                 Batal
               </button>
               <button
                 onClick={handleSaveAccess}
                 disabled={loading || !editAccess.pin}
-                className="btn btn-primary flex-1"
+                className="btn-primary flex-1 inline-flex items-center justify-center gap-2"
               >
-                {loading ? 'Menyimpan...' : 'Simpan Akses'}
+                {loading ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Menyimpan...
+                  </>
+                ) : 'Simpan Akses'}
               </button>
             </div>
           </div>
@@ -786,16 +856,17 @@ export default function ManageAdminPage() {
       )}
       {/* Reset Password Modal */}
       {resetPassword.show && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <div className="modal-backdrop">
+          <div className="modal-panel">
             <h3 className="text-lg font-semibold text-gray-800 mb-2">Reset Password Admin</h3>
             <p className="text-sm text-gray-600 mb-4">
               Reset password untuk: <strong>{resetPassword.admin?.nama_lengkap}</strong> ({resetPassword.admin?.jabatan})
             </p>
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Password Baru</label>
+                <label className="input-label" htmlFor="reset-password">Password Baru</label>
                 <input
+                  id="reset-password"
                   type="password"
                   value={resetPassword.password}
                   onChange={(e) => setResetPassword(prev => ({ ...prev, password: e.target.value }))}
@@ -805,8 +876,9 @@ export default function ManageAdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Konfirmasi Password</label>
+                <label className="input-label" htmlFor="reset-konfirmasi">Konfirmasi Password</label>
                 <input
+                  id="reset-konfirmasi"
                   type="password"
                   value={resetPassword.konfirmasi}
                   onChange={(e) => setResetPassword(prev => ({ ...prev, konfirmasi: e.target.value }))}
@@ -815,8 +887,9 @@ export default function ManageAdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">PIN Anda (verifikasi)</label>
+                <label className="input-label" htmlFor="reset-pin">PIN Anda untuk konfirmasi</label>
                 <input
+                  id="reset-pin"
                   type="password"
                   value={resetPassword.pin}
                   onChange={(e) => setResetPassword(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
@@ -832,16 +905,24 @@ export default function ManageAdminPage() {
             <div className="flex gap-2 mt-4">
               <button
                 onClick={() => setResetPassword({ show: false, admin: null, password: '', konfirmasi: '', pin: '' })}
-                className="btn btn-secondary flex-1"
+                className="btn-secondary flex-1"
               >
                 Batal
               </button>
               <button
                 onClick={handleResetPassword}
                 disabled={loading || !resetPassword.pin}
-                className="btn bg-orange-600 hover:bg-orange-700 text-white flex-1"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white font-medium py-2 px-4 rounded-lg shadow-sm transition duration-200 active:scale-[0.98]"
               >
-                {loading ? 'Menyimpan...' : 'Reset Password'}
+                {loading ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Menyimpan...
+                  </>
+                ) : 'Reset Password'}
               </button>
             </div>
           </div>

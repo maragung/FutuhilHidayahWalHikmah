@@ -35,6 +35,7 @@ export async function GET(request) {
     
     let data = [];
     let title = '';
+    let saldoAwalPeriode = null;
     
     switch (tipe) {
       case 'santri': {
@@ -410,10 +411,20 @@ export async function GET(request) {
         }));
         break;
         
-      case 'jurnal':
+      case 'jurnal': {
         title = `Jurnal Kas Tahun ${tahun}`;
         const startDateJur = new Date(tahun, 0, 1);
         const endDateJur = new Date(tahun, 11, 31, 23, 59, 59);
+        
+        // Saldo awal tahun export = total masuk - total keluar sebelum tahun ini
+        const masukSumJur = await JurnalKas.sum('nominal', {
+          where: { jenis: 'Masuk', tgl_transaksi: { [Op.lt]: startDateJur } },
+        }) || 0;
+        const keluarSumJur = await JurnalKas.sum('nominal', {
+          where: { jenis: 'Keluar', tgl_transaksi: { [Op.lt]: startDateJur } },
+        }) || 0;
+        const saldoAwal = Number(masukSumJur) - Number(keluarSumJur);
+        saldoAwalPeriode = saldoAwal;
         
         data = await JurnalKas.findAll({
           where: { tgl_transaksi: { [Op.between]: [startDateJur, endDateJur] } },
@@ -422,16 +433,23 @@ export async function GET(request) {
           ],
           order: [['tgl_transaksi', 'ASC'], ['id', 'ASC']],
         });
+        // Saldo dihitung ulang sebagai running balance urut tanggal ekonomi
+        // (saldo_berjalan tersimpan berantai per urutan input, menyesatkan
+        // untuk data backdate). Kolom tanggal memakai tanggal ekonomi,
+        // waktu pencatatan disimpan di kolom "dicatat".
+        let running = saldoAwal;
         data = data.map(j => ({
-          tanggal: j.tanggal_aksi || j.tgl_transaksi,
+          tanggal: j.tgl_transaksi,
+          dicatat: j.tanggal_aksi || j.tgl_transaksi,
           jenis: j.jenis,
           kode_referensi: j.referensi_kode,
           keterangan: j.keterangan,
           nominal: j.nominal,
-          saldo: j.saldo_berjalan,
+          saldo: (running += j.jenis === 'Masuk' ? Number(j.nominal) : -Number(j.nominal)),
           admin: j.admin?.nama_lengkap,
         }));
         break;
+      }
 
       case 'prestasi_santri': {
         title = `Buku Prestasi Santri Tahun ${tahun}${jenisPrestasi === 'surat_doa' ? ' - Surat Pendek & Doa Harian' : jenisPrestasi === 'halaman' ? ' - Buku Prestasi Jilid' : ''}`;
@@ -486,6 +504,7 @@ export async function GET(request) {
       tipe,
       tahun,
       data,
+      saldo_awal_periode: saldoAwalPeriode,
       exported_at: new Date().toISOString(),
       exported_by: auth.user.nama_lengkap,
       include_fields: {

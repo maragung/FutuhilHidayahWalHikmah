@@ -38,6 +38,49 @@ export async function GET(request) {
       where.jenis = jenis;
     }
 
+    // Saldo awal periode & peta saldo ekonomi hanya dihitung saat filter
+    // tahun aktif; tanpa tahun, perilaku lama dipertahankan.
+    let saldoAwal = null;
+    let saldoMap = null;
+
+    if (tahun) {
+      const periodStart = new Date(Number(tahun), bulan ? Number(bulan) - 1 : 0, 1);
+
+      // Saldo awal periode = total masuk - total keluar sebelum periode
+      const masukSum = await JurnalKas.sum('nominal', {
+        where: { jenis: 'Masuk', tgl_transaksi: { [Op.lt]: periodStart } },
+      }) || 0;
+      const keluarSum = await JurnalKas.sum('nominal', {
+        where: { jenis: 'Keluar', tgl_transaksi: { [Op.lt]: periodStart } },
+      }) || 0;
+      saldoAwal = Number(masukSum) - Number(keluarSum);
+
+      // Peta saldo ekonomi: running balance diurutkan per tanggal transaksi
+      // (bukan per urutan input) — menjangkau seluruh periode tanpa jenis/limit.
+      const periodeRows = await JurnalKas.findAll({
+        where: { tgl_transaksi: where.tgl_transaksi },
+        attributes: ['id', 'tgl_transaksi', 'jenis', 'nominal'],
+        order: [['tgl_transaksi', 'ASC'], ['id', 'ASC']],
+      });
+      saldoMap = {};
+      let running = saldoAwal;
+      periodeRows.forEach((row) => {
+        running += row.jenis === 'Masuk' ? Number(row.nominal) : -Number(row.nominal);
+        saldoMap[row.id] = running;
+      });
+    }
+
+    // Deteksi backdate: hari kalender tanggal_aksi setelah hari kalender
+    // tgl_transaksi (jam diabaikan, dibandingkan per tahun/bulan/tanggal).
+    const isBackdateEntry = (tanggalAksi, tanggalTransaksi) => {
+      if (!tanggalAksi || !tanggalTransaksi) return false;
+      const aksi = new Date(tanggalAksi);
+      const transaksi = new Date(tanggalTransaksi);
+      if (Number.isNaN(aksi.getTime()) || Number.isNaN(transaksi.getTime())) return false;
+      const kunciHari = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      return kunciHari(aksi) > kunciHari(transaksi);
+    };
+
     const { count, rows } = await JurnalKas.findAndCountAll({
       where,
       include: [
@@ -62,12 +105,15 @@ export async function GET(request) {
         tanggal_aksi: data.tanggal_aksi || data.tgl_transaksi,
         tanggal: data.tanggal_aksi || data.tgl_transaksi,
         is_koreksi_spp: isKoreksiSPP,
+        saldo_ekonomi: saldoMap ? (saldoMap[data.id] ?? null) : null,
+        is_backdate: isBackdateEntry(data.tanggal_aksi, data.tgl_transaksi),
       };
     });
 
     return NextResponse.json({
       success: true,
       data: normalizedRows,
+      saldo_awal_periode: saldoAwal,
       pagination: {
         total: count,
         halaman: page,

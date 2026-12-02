@@ -143,6 +143,34 @@ Semua penulisan jurnal kini lewat satu modul dengan kontrak tegas:
   rekonsiliasi + deteksi duplikat SPP + orphan. Terdaftar di `vercel.json`
   (setiap hari 04:00 WIB).
 
+### 2.6 Input data tahun lampau (backdate) tanpa merusak laporan (BARU)
+- Prinsip: tanggal ekonomi transaksi (`tgl_keluar`/`tgl_terima`/`tgl_bayar`/
+  `tgl_transaksi` jurnal/periode SPP) terpisah total dari waktu input
+  (`tanggal_aksi`, `created_at`). Semua laporan/jurnal memfilter per tanggal
+  ekonomi — data tahun lalu yang diinput hari ini tetap tampil di laporan
+  periodenya, dan saldo kas terkini tidak berubah maknanya.
+- `GET /api/jurnal`: field baru `saldo_awal_periode` (saldo sebelum periode
+  filter) + `saldo_ekonomi` per baris (running balance diurutkan per tanggal
+  ekonomi + id, bukan urutan input) + flag `is_backdate`. Kolom lama
+  `saldo_berjalan` tetap dipertahankan (rantai entri = kas terkini).
+- `GET /api/export` tipe jurnal: kolom tanggal = tanggal transaksi (ekonomi),
+  kolom baru `dicatat` (waktu input), `saldo` = running balance urut tanggal,
+  plus `saldo_awal_periode` di response. Dulu saldo per baris memakai rantai
+  urutan input → menyesatkan bila ada entri backdate.
+- `POST /api/pembayaran-lain`: `tgl_bayar` kini diterima dari body
+  (dulu hardcode `new Date()`); ikut payload idempotency.
+- UI: form tambah infak (Tanggal Terima), tambah pembayaran-lain (Tanggal
+  Bayar), edit infak (tanggal) kini punya input tanggal + helper "boleh
+  tanggal lampau". Halaman Jurnal: baris "Saldo Awal Periode", kolom "Tanggal
+  Transaksi" + badge "Backdate" (tooltip waktu pencatatan), kolom saldo
+  memakai `saldo_ekonomi`.
+- **Anti-duplikat ramah migrasi**: cek "transaksi serupa baru saja dicatat"
+  (10 menit) di POST pengeluaran/infak/pembayaran-lain kini memakai tanggal
+  ekonomi (`tgl_keluar`/`tgl_terima`/`tgl_bayar`) sebagai bagian kunci
+  duplikat — input massal data historis yang berulang (mis. "Listrik"
+  Rp150.000 × 36 bulan) tidak lagi salah ditolak 409; duplikat sesungguhnya
+  (detail sama + tanggal sama dalam 10 menit) tetap ditolak.
+
 ## 3. Frontend / UX
 
 - **Beranda**: form cek pembayaran duplikat dihapus → kartu ajakan + link ke
@@ -167,6 +195,33 @@ Semua penulisan jurnal kini lewat satu modul dengan kontrak tegas:
 - Halaman yatim `/admin/export-database` DIHAPUS (duplikat Kelola Admin).
 - `console.log` debug respons API di halaman Pengeluaran dihapus.
 - Dead code `setDeepLink` di halaman Akun dibersihkan.
+
+### 3.1 Penyempurnaan UI/UX menyeluruh (BARU)
+- **Design system (`globals.css`)**: tombol kini punya shadow, efek tekan
+  (`active:scale-[0.98]`), focus-ring & disabled-state konsisten di
+  primary/secondary/danger; `input-field` punya state hover/disabled/placeholder;
+  kartu lebih halus; tabel zebra + hover; menu sidebar aktif diberi aksen garis
+  hijau; dukungan `prefers-reduced-motion`. Kelas baru dibagikan ke semua
+  halaman: `.modal-backdrop`, `.modal-panel`, `.input-label`, `.help-text`,
+  `.empty-state`.
+- **Konsistensi lintas halaman (25+ halaman)**: emoji UI diganti ikon SVG
+  inline (gaya stroke 24px seragam); empty state standar (ikon + judul + hint);
+  modal standar (`modal-backdrop`/`modal-panel`) + semua input modal kini
+  berlabel; tombol submit menampilkan spinner + "Menyimpan.../Memproses..."
+  dan disabled saat loading; skeleton loading (SkeletonTable/SkeletonForm)
+  menggantikan spinner kasar; paginasi dengan chevron SVG + chip halaman aktif;
+  preview nominal "Rp ..." live di form keuangan; fade-in halaman.
+- **Halaman kunci**: Bayar SPP — chip bulan terpilih jelas (hijau + centang),
+  panel ringkasan santri/tahun/bulan/estimasi total, baris hasil pencarian
+  santri dengan avatar & status terpilih; Laporan — pratinjau tabel sebelum
+  export + status "Menyiapkan berkas..."; Jurnal — skeleton + refresh; Login —
+  toggle lihat kata sandi, captcha rapi; Beranda — hero gradient hijau;
+  404/error page dirapikan.
+- **Aksesibilitas**: aria-label/aria-current/role pada sidebar & tombol ikon,
+  Escape menutup sidebar mobile, label terhubung htmlFor/id.
+- **Nol perubahan logika**: semua fetch, handler, state, payload API, dan nilai
+  data (termasuk '✓' pada data laporan export) tetap identik — diverifikasi
+  parse-check 32 file + audit diff + kompilasi Tailwind.
 
 ## 4. Infrastruktur / DB / Konfigurasi
 

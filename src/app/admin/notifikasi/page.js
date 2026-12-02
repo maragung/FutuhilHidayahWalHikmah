@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { SkeletonList } from '@/components/SkeletonLoader';
 
 const TABEL_LABEL = {
   santri: 'Santri',
@@ -155,11 +156,8 @@ export default function NotifikasiPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <svg className="animate-spin h-10 w-10 text-green-600" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-        </svg>
+      <div className="max-w-2xl mx-auto">
+        <SkeletonList count={5} />
       </div>
     );
   }
@@ -188,14 +186,15 @@ export default function NotifikasiPage() {
       )}
 
       {items.length === 0 && !error ? (
-        <div className="text-center py-16 text-gray-400">
-          <svg className="w-16 h-16 mx-auto mb-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="card empty-state animate-fade-in">
+          <svg className="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
           </svg>
-          <p className="font-medium">Belum ada aktivitas</p>
+          <p className="text-sm font-medium text-gray-600">Belum ada aktivitas</p>
+          <p className="text-xs text-gray-400 mt-1">Riwayat aktivitas yang Anda lakukan akan tampil di sini</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {items.map((item) => {
             const cfg = getAksiConfig(item.aksi);
             const tabelLabel = TABEL_LABEL[item.tabel] || item.tabel;
@@ -230,9 +229,17 @@ export default function NotifikasiPage() {
             <button
               onClick={handleLoadMore}
               disabled={loadingMore}
-              className="w-full py-3 text-sm text-green-700 font-medium hover:bg-green-50 rounded-xl border border-green-200 transition-colors disabled:opacity-50"
+              className="w-full py-3 text-sm text-green-700 font-medium hover:bg-green-50 rounded-xl border border-green-200 transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
             >
-              {loadingMore ? 'Memuat...' : 'Muat lebih banyak'}
+              {loadingMore ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  Memuat...
+                </>
+              ) : 'Muat lebih banyak'}
             </button>
           )}
         </div>
@@ -241,15 +248,15 @@ export default function NotifikasiPage() {
       {/* Detail Modal */}
       {selected && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end sm:items-center justify-center p-4"
+          className="modal-backdrop"
           onClick={() => setSelected(null)}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col"
+            className="modal-panel max-h-[85vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-gray-100">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-4 mb-4">
               <div className="flex items-center gap-3">
                 <div className={`w-3 h-3 rounded-full ${getAksiConfig(selected.aksi).dot}`} />
                 <div>
@@ -270,7 +277,7 @@ export default function NotifikasiPage() {
             </div>
 
             {/* Modal Body */}
-            <div className="overflow-y-auto p-5 space-y-5">
+            <div className="overflow-y-auto flex-1 min-h-0 space-y-5">
               {selected.data_sesudah && (
                 <div className="bg-green-50 rounded-xl p-4">
                   <DataTable data={selected.data_sesudah} title="Data Sesudah" />
