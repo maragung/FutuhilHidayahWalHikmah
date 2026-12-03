@@ -30,6 +30,9 @@ async function verifyAdminPin(adminId, pin) {
 // GET - Ambil semua pembayaran
 export async function GET(request) {
   try {
+    // Gate izin modul bayar_spp (aksi view)
+    const denied = await requirePermission(request, 'bayar_spp', 'view');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {

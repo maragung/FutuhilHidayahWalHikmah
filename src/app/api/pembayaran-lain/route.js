@@ -13,6 +13,10 @@ import { postJournal, ENTRY_TYPES, SOURCE_TABLES } from '@/lib/ledger';
 // GET - Ambil semua pembayaran lain
 export async function GET(request) {
   try {
+    // Gate izin modul pembayaran lain (aksi view)
+    const denied = await requirePermission(request, 'pembayaran_lain', 'view');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });

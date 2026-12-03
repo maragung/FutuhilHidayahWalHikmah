@@ -175,10 +175,12 @@ export async function POST(request) {
 
   } catch (error) {
     console.error('[CLEANUP] Error:', error);
-    if (t) await t.rollback();
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     return NextResponse.json({
       success: false,
-      pesan: 'Terjadi kesalahan server: ' + (error.message || 'Unknown error')
+      pesan: 'Terjadi kesalahan server'
     }, { status: 500 });
   }
 }
@@ -211,7 +213,7 @@ export async function GET(request) {
     console.error('[CLEANUP PREVIEW] Error:', error);
     return NextResponse.json({
       success: false,
-      pesan: 'Terjadi kesalahan server: ' + (error.message || 'Unknown error')
+      pesan: 'Terjadi kesalahan server'
     }, { status: 500 });
   }
 }

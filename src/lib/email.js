@@ -214,7 +214,7 @@ async function kirimEmail(mailOptions, konteks = 'SYSTEM') {
 
     try {
       const info = await transporter.sendMail({ ...mailOptions, from });
-      console.log(`[EMAIL] Terkirim via "${srv.nama}" ke ${mailOptions.to} | Subject: ${mailOptions.subject}`);
+      // Jejak kirim sudah tercatat di tabel email_logs (tulisEmailLog) — tanpa console.log supaya log server bersih.
 
       await tulisEmailLog({
         serverId: srv.id,

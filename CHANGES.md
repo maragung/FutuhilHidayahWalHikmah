@@ -510,3 +510,103 @@ Semua gate paralel diganti `requirePermission()` — 33 route handler:
   satu bug z-index logo login ditemukan dan diperbaiki.
 - Perubahan murni presentasi: tidak ada perubahan state, handler,
   fetch, props, id/name/value/onChange, teks Indonesia, atau aria-.
+
+# Pemeriksaan Menyeluruh + Penyempurnaan Fitur (Desember 2026, tahap verifikasi)
+
+Audit ulang seluruh sistem dengan 3 pemeriksaan paralel (halaman admin,
+API/ledger, halaman publik + design system) — lalu semua temuan diperbaiki.
+`next build` produksi sukses (65 halaman) dan seluruh file lolos parse.
+
+## A. Keamanan & konsistensi RBAC
+- **6 endpoint GET data keuangan kini digate `requirePermission(modul,'view')`**
+  (dulu hanya `verifyAuth`): `/api/pengeluaran`, `/api/infak`,
+  `/api/pembayaran`, `/api/pembayaran/[id]`, `/api/pembayaran-lain`,
+  `/api/pembayaran-lain/[id]` — selaras dengan gate di handler
+  POST/PUT/DELETE, menu sidebar, dan aplikasi Flutter (role resmi
+  Bendahara/Pengajar sudah punya `bayar_spp` view).
+- **Pembersihan log debug yang membocorkan data**: 22 `console.log` di
+  `PUT /api/pengeluaran/[id]` + 18 di `POST /api/pengeluaran` dihapus —
+  termasuk yang mencetak request body (berisi PIN admin) dan row lengkap
+  ke log server. Log `[EMAIL] Terkirim` (redundan dengan tabel
+  `email_logs`) juga dihapus. Yang tersisa hanya `console.error` di catch.
+- **Pesan 500 generik** (tidak lagi membocorkan `error.message` internal):
+  pengeluaran (POST/PUT), cleanup-jurnal. Route `dev/audit` sengaja
+  tetap detail — alat diagnosis internal yang digerbang `DEV_SECRET`.
+
+## B. Kekokohan transaksi & idempotency
+- **PIN diverifikasi SEBELUM `claimIdempotency`** di POST pengeluaran &
+  infak — dulu kegagalan PIN (403) meninggalkan record idempotency
+  status PROCESSING sampai TTL 15 menit; replay dengan key sama salah
+  ditolak 409 "masih diproses".
+- **Rollback guard anti error ganda**: semua catch kini
+  `if (t && !t.finished) { try { await t.rollback(); } catch (_) {} }`
+  — error yang terjadi SETELAH commit (mis. update record idempotency
+  gagal) tidak lagi melempar error kedua "transaction finished" dan
+  mematikan handler tanpa respons. Diterapkan di: pengeluaran (3 handler),
+  infak (2), pembayaran (2), pembayaran-lain (2), saldo-awal (2),
+  cleanup-jurnal, impor.
+- **Saldo awal anti race condition**: cek "sudah ada entri ORIGINAL?" &
+  "belum diatur?" dipindah KE DALAM transaksi dengan `lock: t.LOCK.UPDATE`
+  — dua POST/PUT bersamaan tidak bisa lagi menghasilkan dua entri
+  ORIGINAL aktif.
+- **Impor CSV**: `SequelizeUniqueConstraintError` di fase commit kini
+  dibalas 409 ramah ("sebagian baris sudah tercatat, jalankan pratinjau
+  ulang") — dulu 500 generik bila dua impor berkas sama berbalapan.
+- **Validasi PUT pengeluaran selaras POST**: kategori enum
+  (Gaji/Listrik/Sarana/Pembangunan/ATK/Lainnya), judul ≤150, catatan
+  ≤500 — dulu edit bisa memasukkan nilai kategori arbitrer ke DB.
+- **PUT SPP tidak lagi menimpa `tgl_bayar`** saat hanya nominal/metode
+  yang diubah — `resolveSppTransactionDate` hanya dipanggil saat PERIODE
+  (bulan/tahun) berubah; tanggal ekonomi asli pembayaran dipertahankan
+  (dulu: bulan lampau direset ke tanggal 1, bulan berjalan digeser ke
+  "sekarang", tanpa `updateSourceDate` sehingga tabel & jurnal bisa
+  berbeda tanggal dalam bulan yang sama).
+- **Daftar pembayaran publik terurut pasti**: include pembayaran di
+  `/api/publik/santri/[nik]` diberi `separate: true` — tanpa ini
+  `order` dalam include diabaikan Sequelize.
+
+## C. Perbaikan fitur yang rusak/diam
+- **Pagination Pembayaran Lain hidup kembali**: halaman membaca
+  `data.totalPages`/`data.page` padahal API membalas
+  `pagination.{total,halaman,limit,totalHalaman}` → `totalPages` selalu 1
+  dan blok navigasi tidak pernah muncul (riwayat terpotong 20 baris).
+- **Kolom Saldo ringkasan bulanan Dashboard benar**: memakai `item.netto`
+  yang tidak pernah dikirim API (selalu "Rp 0") → kini dihitung
+  `spp + infak − pengeluaran` per bulan.
+- **Pesan "Data Tidak Konsisten" Dashboard informatif**: API `/api/dana`
+  kini mengirim `saldo_verifikasi` (saldo hasil reconcile) — dulu selalu
+  "Rp 0" karena field tidak pernah ada.
+- **Kartu "Backup Terakhir" di halaman Dana hidup kembali**: API kini
+  mengirim `backup_terakhir` (row Backup terbaru) — dulu dead code.
+- **Badge metode bayar Pembayaran Lain**: perbandingan `'tunai'`
+  (lowercase) vs data `'Tunai'` → semua badge salah warna; kunci
+  perbandingan diperbaiki.
+
+## D. Guard halaman selaras policy terpusat
+- Jurnal Kas, Notifikasi Email, dan Pengaturan: guard hardcode jabatan
+  diganti `can(akses, modul, 'view', jabatan)` — dulu Bendahara/Pimpinan/
+  Sekretaris MELIHAT menu di sidebar lalu ditolak "Akses Terbatas" oleh
+  halamannya sendiri. Kartu pintasan Notifikasi Email di Pengaturan juga
+  mengikuti izin yang sama.
+
+## E. UI/UX & aksesibilitas
+- Favicon resmi `src/app/icon.svg` (ubin emerald + glyph putih) — dulu
+  `<link rel=icon>` menunjuk `public/favicon.ico` yang tidak ada (404
+  di semua halaman); `global-error.js` ditambahkan (error root layout
+  kini tampil konsisten dengan desain).
+- Aksesibilitas: pinch-zoom tidak lagi diblokir (`maximumScale` dihapus),
+  focus-ring `outline-style` eksplisit antar-browser, kontras
+  help-text/stat-label dinaikkan ke AA (slate-400 → slate-500),
+  `ConfirmDialog` Escape di level window + fokus awal ke panel,
+  aria-label logo login & tombol hapus berkas dev-audit.
+- Konsistensi: `text-gray-800` → `text-slate-900` (ConfirmDialog),
+  singkatan bulan 'Agt' → 'Agu' (cek-pembayaran), copy NIK "16 digit"
+  diluruhkan menjadi "sesuai dokumen santri" (validasi tetap ≥10 digit),
+  tabel notifikasi dibungkus `overflow-x-auto`, CSS mati dihapus
+  (.no-print/.print-only/.animate-pulse-dot).
+- Diputuskan TIDAK diubah (dampak > manfaat, terdokumentasi): nama kunci
+  pagination lintas modul (halaman/totalHalaman vs page/totalPages —
+  tiap pasangan route↔halaman sudah konsisten sendiri dan mengubahnya
+  berisiko merusak klien Flutter), captcha publik via GET query (token
+  single-use 5 menit), dan modal PIN inline di beberapa halaman
+  (berfungsi baik; konsolidasi ke ConfirmDialog adalah refactor tersendiri).

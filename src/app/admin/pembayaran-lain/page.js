@@ -64,8 +64,9 @@ export default function PembayaranLainPage() {
       const data = await res.json();
       if (data.success) {
         setPembayaranList(data.data || []);
-        setTotalPages(data.totalPages || 1);
-        setPage(data.page || 1);
+        // Payload API memakai pagination bersarang: { total, halaman, limit, totalHalaman }
+        setTotalPages(data.pagination?.totalHalaman || 1);
+        setPage(data.pagination?.halaman || 1);
       }
     } catch (err) {
       console.error(err);
@@ -720,7 +721,7 @@ export default function PembayaranLainPage() {
                           <td className="table-cell">{p.kegiatan?.nama_kegiatan || '-'}</td>
                           <td className="table-cell text-right whitespace-nowrap font-medium text-primary-700">{formatCurrency(p.nominal)}</td>
                           <td className="table-cell">
-                            <span className={`badge ${p.metode_bayar === 'tunai' ? 'badge-info' : 'badge-warning'}`}>
+                            <span className={`badge ${p.metode_bayar === 'Tunai' ? 'badge-info' : 'badge-warning'}`}>
                               {p.metode_bayar}
                             </span>
                           </td>
@@ -783,7 +784,7 @@ export default function PembayaranLainPage() {
                 </div>
                 <div>
                   <p className="text-slate-500">Metode</p>
-                  <span className={`badge ${detailPembayaran.metode_bayar === 'tunai' ? 'badge-info' : 'badge-warning'}`}>{detailPembayaran.metode_bayar}</span>
+                  <span className={`badge ${detailPembayaran.metode_bayar === 'Tunai' ? 'badge-info' : 'badge-warning'}`}>{detailPembayaran.metode_bayar}</span>
                 </div>
                 <div>
                   <p className="text-slate-500">Kegiatan</p>

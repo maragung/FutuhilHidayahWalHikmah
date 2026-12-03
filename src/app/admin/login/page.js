@@ -84,7 +84,7 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-md">
         {/* Logo di atas kartu */}
         <div className="relative z-10 flex justify-center -mb-7">
-          <Link href="/" className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-700 shadow-lg shadow-primary-600/30 flex items-center justify-center ring-4 ring-white/20 transition-transform duration-300 hover:scale-105">
+          <Link href="/" aria-label="Beranda TPQ Futuhil Hidayah Wal Hikmah" className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-700 shadow-lg shadow-primary-600/30 flex items-center justify-center ring-4 ring-white/20 transition-transform duration-300 hover:scale-105">
             <span className="text-white text-2xl font-bold">ف</span>
           </Link>
         </div>

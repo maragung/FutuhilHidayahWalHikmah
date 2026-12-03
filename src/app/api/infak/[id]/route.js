@@ -118,7 +118,10 @@ export async function PUT(request, { params }) {
 
     return NextResponse.json({ success: true, pesan: 'Infak berhasil diperbarui', data: infak });
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     console.error('Update infak error:', error);
     return NextResponse.json({ success: false, pesan: 'Terjadi kesalahan server' }, { status: 500 });
   }
@@ -184,7 +187,10 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({ success: true, pesan: 'Infak berhasil dihapus' });
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     console.error('Delete infak error:', error);
     return NextResponse.json({ success: false, pesan: 'Terjadi kesalahan server' }, { status: 500 });
   }

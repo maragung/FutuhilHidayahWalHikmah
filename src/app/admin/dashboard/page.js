@@ -223,23 +223,27 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {dana.ringkasan_bulanan.map((item, index) => (
-                  <tr key={index} className="table-row">
-                    <td className="table-cell font-medium">{namaBulan[item.bulan - 1]}</td>
-                    <td className="table-cell text-right text-primary-600">
-                      {item.spp > 0 ? formatCurrency(item.spp) : '-'}
-                    </td>
-                    <td className="table-cell text-right text-purple-600">
-                      {item.infak > 0 ? formatCurrency(item.infak) : '-'}
-                    </td>
-                    <td className="table-cell text-right text-rose-600">
-                      {item.pengeluaran > 0 ? formatCurrency(item.pengeluaran) : '-'}
-                    </td>
-                    <td className={`table-cell text-right font-medium ${item.netto >= 0 ? 'text-primary-600' : 'text-rose-600'}`}>
-                      {formatCurrency(item.netto)}
-                    </td>
-                  </tr>
-                ))}
+                {dana.ringkasan_bulanan.map((item, index) => {
+                  // Payload ringkasan_bulanan tidak memuat field 'netto' — dihitung manual
+                  const netto = (item.spp || 0) + (item.infak || 0) - (item.pengeluaran || 0);
+                  return (
+                    <tr key={index} className="table-row">
+                      <td className="table-cell font-medium">{namaBulan[item.bulan - 1]}</td>
+                      <td className="table-cell text-right text-primary-600">
+                        {item.spp > 0 ? formatCurrency(item.spp) : '-'}
+                      </td>
+                      <td className="table-cell text-right text-purple-600">
+                        {item.infak > 0 ? formatCurrency(item.infak) : '-'}
+                      </td>
+                      <td className="table-cell text-right text-rose-600">
+                        {item.pengeluaran > 0 ? formatCurrency(item.pengeluaran) : '-'}
+                      </td>
+                      <td className={`table-cell text-right font-medium ${netto >= 0 ? 'text-primary-600' : 'text-rose-600'}`}>
+                        {formatCurrency(netto)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
               <tfoot>
                 <tr className="bg-slate-50 font-semibold">

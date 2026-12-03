@@ -13,6 +13,9 @@ import { postJournal, ENTRY_TYPES, SOURCE_TABLES } from '@/lib/ledger';
 // GET - Ambil semua infak/sedekah
 export async function GET(request) {
   try {
+    // Gate izin modul infak (aksi view)
+    const denied = await requirePermission(request, 'infak', 'view');
+    if (denied) return denied;
 
     const auth = await verifyAuth(request);
     if (!auth.success) {
@@ -100,6 +103,15 @@ export async function POST(request) {
     const catatanText = readOptionalText(catatan, { max: 500 });
     const tanggalTerima = readDateValue(tgl_terima, 'Tanggal terima', new Date());
 
+    // PIN diverifikasi SEBELUM klaim idempotency supaya kegagalan PIN
+    // (403/404) tidak meninggalkan record idempotency tertinggal
+    // berstatus PROCESSING sampai TTL habis.
+    const admin = await Admin.findByPk(auth.user.id);
+    if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
+    if (!pin) return NextResponse.json({ success: false, pesan: 'PIN wajib diisi' }, { status: 400 });
+    const pinValid = await admin.validPin(pin);
+    if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
+
     const guardResult = await claimIdempotency({
       request,
       route: '/api/infak',
@@ -117,13 +129,6 @@ export async function POST(request) {
       return guardResult.response;
     }
     guard = guardResult.guard;
-
-    // PIN verification
-    const admin = await Admin.findByPk(auth.user.id);
-    if (!admin) return NextResponse.json({ success: false, pesan: 'Admin tidak ditemukan' }, { status: 404 });
-    if (!pin) return NextResponse.json({ success: false, pesan: 'PIN wajib diisi' }, { status: 400 });
-    const pinValid = await admin.validPin(pin);
-    if (!pinValid) return NextResponse.json({ success: false, pesan: 'PIN tidak valid' }, { status: 403 });
 
     // Kunci duplikat memakai tanggal ekonomi (tgl_terima) supaya input
     // massal data historis yang berulang dari donatur sama tidak salah
@@ -223,7 +228,10 @@ export async function POST(request) {
       data: infak,
     }, 201);
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     if (error instanceof ValidationError) {
       return guard
         ? respondWithGuard(guard, { success: false, pesan: error.message }, 400)

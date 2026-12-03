@@ -32,6 +32,7 @@ export default function ConfirmDialog({
   const [pin, setPin] = useState('');
   const pinRef = useRef(null);
   const overlayRef = useRef(null);
+  const panelRef = useRef(null);
 
   useEffect(() => {
     if (open) {
@@ -41,6 +42,22 @@ export default function ConfirmDialog({
       }
     }
   }, [open, requirePin]);
+
+  // Escape dipasang di level window agar tetap bekerja walau fokus
+  // belum berada di dalam dialog (mis. sehabis klik tombol pembuka).
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [open, onClose]);
+
+  // Fokuskan panel dialog saat terbuka agar interaksi keyboard langsung bekerja
+  useEffect(() => {
+    if (open) panelRef.current?.focus();
+  }, [open]);
 
   if (!open) return null;
 
@@ -68,9 +85,10 @@ export default function ConfirmDialog({
     onConfirm(requirePin ? pin : undefined);
   };
 
+  // Escape ditangani listener window (lihat useEffect di atas);
+  // handler ini hanya untuk Enter agar tidak ada handler Escape ganda.
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') handleConfirm();
-    if (e.key === 'Escape') onClose();
   };
 
   return (
@@ -80,7 +98,7 @@ export default function ConfirmDialog({
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       onKeyDown={handleKeyDown}
     >
-      <div className="modal-panel space-y-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={panelRef} tabIndex={-1} className="modal-panel space-y-4" role="dialog" aria-modal="true" aria-label={title}>
         {/* Header */}
         <div className="flex items-center gap-3">
           <span className={`flex-shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full ${v.bg}`} aria-hidden="true">
@@ -88,7 +106,7 @@ export default function ConfirmDialog({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={v.iconPath} />
             </svg>
           </span>
-          <h3 className="text-lg font-bold text-gray-800">{title}</h3>
+          <h3 className="text-lg font-bold text-slate-900">{title}</h3>
         </div>
 
         {/* Message */}

@@ -17,6 +17,10 @@ import {
 // GET - Detail pembayaran lain
 export async function GET(request, { params }) {
   try {
+    // Gate izin modul pembayaran_lain (aksi view)
+    const denied = await requirePermission(request, 'pembayaran_lain', 'view');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) {
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
@@ -115,7 +119,10 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({ success: true, pesan: 'Pembayaran berhasil dihapus' });
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     console.error('Delete pembayaran lain error:', error);
     return NextResponse.json({ success: false, pesan: 'Terjadi kesalahan server' }, { status: 500 });
   }
@@ -246,7 +253,10 @@ export async function PUT(request, { params }) {
 
     return NextResponse.json({ success: true, pesan: 'Pembayaran berhasil diperbarui', data: pembayaran });
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     console.error('Update pembayaran lain error:', error);
     return NextResponse.json({ success: false, pesan: 'Terjadi kesalahan server' }, { status: 500 });
   }

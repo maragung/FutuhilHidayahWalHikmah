@@ -6,6 +6,7 @@ import { createBackup } from '@/lib/utils';
 import { kirimEmailAksiAdmin, getEmailPenerimaPerubahan } from '@/lib/email';
 import { requirePermission } from '@/lib/policy-guard';
 import { adjustSource, reverseAllForSource, updateSourceDate, SOURCE_TABLES } from '@/lib/ledger';
+import { ValidationError, readEnumValue, readOptionalText, readRequiredText } from '@/lib/request-validation';
 
 async function verifyPin(adminId, pin) {
   const admin = await Admin.findByPk(adminId);
@@ -19,46 +20,33 @@ async function verifyPin(adminId, pin) {
 export async function PUT(request, { params }) {
   let t;
   try {
-    console.log('[PUT /api/pengeluaran/:id] Starting update...');
-
     // Gate izin modul pengeluaran (aksi write)
     const denied = await requirePermission(request, 'pengeluaran', 'write');
     if (denied) return denied;
 
-    console.log('[PUT /api/pengeluaran/:id] Database authenticated');
-
     const auth = await verifyAuth(request);
     if (!auth.success) {
-      console.log('[PUT /api/pengeluaran/:id] Auth failed:', auth.error);
       return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
     }
-    console.log('[PUT /api/pengeluaran/:id] Auth success, user:', auth.user.id);
 
     const body = await request.json();
-    console.log('[PUT /api/pengeluaran/:id] Request body:', body);
 
     const pinCheck = await verifyPin(auth.user.id, body.pin);
     if (!pinCheck.ok) {
-      console.log('[PUT /api/pengeluaran/:id] PIN check failed:', pinCheck.pesan);
       return NextResponse.json({ success: false, pesan: pinCheck.pesan }, { status: pinCheck.status });
     }
-    console.log('[PUT /api/pengeluaran/:id] PIN verified');
 
     t = await sequelize.transaction();
-    console.log('[PUT /api/pengeluaran/:id] Transaction started');
 
     const { id } = await params;
-    console.log('[PUT /api/pengeluaran/:id] Looking for pengeluaran with id:', id);
 
     // Kunci baris (lock) supaya ubah nominal/tanggal tidak balapan
     // dengan penulisan ledger lain untuk sumber yang sama
     const pengeluaran = await Pengeluaran.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
     if (!pengeluaran) {
       await t.rollback();
-      console.log('[PUT /api/pengeluaran/:id] Pengeluaran not found');
       return NextResponse.json({ success: false, pesan: 'Data pengeluaran tidak ditemukan' }, { status: 404 });
     }
-    console.log('[PUT /api/pengeluaran/:id] Pengeluaran found:', pengeluaran.toJSON());
 
     const dataSebelum = pengeluaran.toJSON();
     const nominalLama = Number(pengeluaran.nominal);
@@ -67,16 +55,16 @@ export async function PUT(request, { params }) {
     // Validasi nominal: harus rupiah bulat positif
     if (!Number.isFinite(nominalBaru) || !Number.isInteger(nominalBaru) || nominalBaru <= 0) {
       await t.rollback();
-      console.log('[PUT /api/pengeluaran/:id] Invalid nominal:', nominalBaru);
       return NextResponse.json({ success: false, pesan: 'Nominal tidak valid (harus bilangan bulat positif)' }, { status: 400 });
     }
 
-    // Siapkan data update
+    // Siapkan data update — divalidasi dengan aturan yang sama seperti POST
+    // (judul wajib ≤150 karakter, kategori harus salah satu enum, catatan ≤500)
     const updateData = {
-      judul: body.judul || pengeluaran.judul,
-      kategori: body.kategori || pengeluaran.kategori,
+      judul: readRequiredText(body.judul || pengeluaran.judul, 'Judul', { max: 150 }),
+      kategori: readEnumValue(body.kategori || pengeluaran.kategori, 'Kategori', ['Gaji', 'Listrik', 'Sarana', 'Pembangunan', 'ATK', 'Lainnya'], 'Lainnya'),
       nominal: nominalBaru,
-      catatan: body.catatan !== undefined ? body.catatan : pengeluaran.catatan,
+      catatan: readOptionalText(body.catatan !== undefined ? body.catatan : pengeluaran.catatan, { max: 500 }),
     };
 
     // Validasi & normalisasi tanggal keluar (DATEONLY, format YYYY-MM-DD).
@@ -87,23 +75,18 @@ export async function PUT(request, { params }) {
       const dateStr = String(body.tgl_keluar).substring(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
         await t.rollback();
-        console.warn('[PUT /api/pengeluaran/:id] Date format mismatch:', body.tgl_keluar);
         return NextResponse.json({ success: false, pesan: 'Tanggal keluar tidak valid (format YYYY-MM-DD)' }, { status: 400 });
       }
       const parsedDate = new Date(`${dateStr}T00:00:00`);
       if (Number.isNaN(parsedDate.getTime())) {
         await t.rollback();
-        console.warn('[PUT /api/pengeluaran/:id] Invalid date value:', body.tgl_keluar);
         return NextResponse.json({ success: false, pesan: 'Tanggal keluar tidak valid' }, { status: 400 });
       }
       updateData.tgl_keluar = dateStr;
       tanggalBerubah = dateStr !== tglLamaStr;
-      console.log('[PUT /api/pengeluaran/:id] Date formatted and validated:', dateStr);
     }
 
-    console.log('[PUT /api/pengeluaran/:id] Updating with data:', updateData);
     await pengeluaran.update(updateData, { transaction: t });
-    console.log('[PUT /api/pengeluaran/:id] Update successful');
 
     // ── Penyesuaian ledger (BUG UTAMA: dulu perubahan nominal/tanggal tidak
     //    pernah disesuaikan ke jurnal kas — komentar "No journal adjustment
@@ -139,20 +122,16 @@ export async function PUT(request, { params }) {
       });
     }
 
-    console.log('[PUT /api/pengeluaran/:id] Committing transaction...');
     await t.commit();
-    console.log('[PUT /api/pengeluaran/:id] Transaction committed');
 
     // Backup (try/catch sendiri — transaksi sudah commit)
     try {
       await createBackup('Update Pengeluaran', 'pengeluaran', dataSebelum, pengeluaran.toJSON(), auth.user.id);
-      console.log('[PUT /api/pengeluaran/:id] Backup created');
     } catch (backupErr) {
       console.error('[PUT /api/pengeluaran/:id] Gagal membuat backup:', backupErr);
     }
 
     try {
-      console.log('[PUT /api/pengeluaran/:id] Sending email notification...');
       const emailTujuan = await getEmailPenerimaPerubahan(auth.user.id);
       await kirimEmailAksiAdmin({
         aksi: 'Update Pengeluaran',
@@ -162,24 +141,22 @@ export async function PUT(request, { params }) {
         adminJabatan: auth.user.jabatan,
         emailTujuan,
       });
-      console.log('[PUT /api/pengeluaran/:id] Email notification sent');
     } catch (emailErr) {
       console.error('[PUT /api/pengeluaran/:id] Failed to send email:', emailErr);
     }
 
-    console.log('[PUT /api/pengeluaran/:id] Success!');
     return NextResponse.json({ success: true, pesan: 'Pengeluaran berhasil diperbarui', data: pengeluaran });
   } catch (error) {
     console.error('[PUT /api/pengeluaran/:id] ERROR:', error);
-    console.error('[PUT /api/pengeluaran/:id] Error stack:', error.stack);
-    if (t) {
-      console.log('[PUT /api/pengeluaran/:id] Rolling back transaction...');
-      await t.rollback();
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
+    if (error instanceof ValidationError) {
+      return NextResponse.json({ success: false, pesan: error.message }, { status: 400 });
     }
     return NextResponse.json({
       success: false,
-      pesan: 'Terjadi kesalahan server: ' + (error.message || 'Unknown error'),
-      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      pesan: 'Terjadi kesalahan server',
     }, { status: 500 });
   }
 }
@@ -244,7 +221,9 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({ success: true, pesan: 'Pengeluaran berhasil dihapus' });
   } catch (error) {
-    if (t) await t.rollback();
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     console.error('Delete pengeluaran error:', error);
     return NextResponse.json({ success: false, pesan: 'Terjadi kesalahan server' }, { status: 500 });
   }

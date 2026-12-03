@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createIdempotencyKey } from '@/lib/client-idempotency';
 import { SkeletonTable } from '@/components/SkeletonLoader';
+import { can } from '@/lib/policy';
 
 export default function JurnalPage() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -58,6 +59,11 @@ export default function JurnalPage() {
 
   const isKoreksiSPP = (jurnal) => jurnal?.is_koreksi_spp === true;
 
+  // Guard akses mengikuti policy terpusat (selaras dengan visibilitas menu sidebar)
+  const bolehLihatJurnal = currentUser
+    ? can(currentUser.akses, 'jurnal', 'view', currentUser.jabatan)
+    : false;
+
   useEffect(() => {
     try {
       const userData = localStorage.getItem('admin_data');
@@ -72,17 +78,17 @@ export default function JurnalPage() {
   }, []);
 
   useEffect(() => {
-    if (checkingAccess || currentUser?.jabatan !== 'Developer') return;
+    if (checkingAccess || !bolehLihatJurnal) return;
     fetchJurnal();
-  }, [pagination.halaman, filter, checkingAccess, currentUser?.jabatan]);
+  }, [pagination.halaman, filter, checkingAccess, bolehLihatJurnal]);
 
   useEffect(() => {
-    if (checkingAccess || currentUser?.jabatan !== 'Developer') return;
+    if (checkingAccess || !bolehLihatJurnal) return;
     fetchSaldoAwal();
-  }, [checkingAccess, currentUser?.jabatan]);
+  }, [checkingAccess, bolehLihatJurnal]);
 
   useEffect(() => {
-    if (checkingAccess || currentUser?.jabatan !== 'Developer') return;
+    if (checkingAccess || !bolehLihatJurnal) return;
     const fetchSettings = async () => {
       const token = localStorage.getItem('auth_token');
       try {
@@ -100,7 +106,7 @@ export default function JurnalPage() {
       } catch {}
     };
     fetchSettings();
-  }, [checkingAccess, currentUser?.jabatan]);
+  }, [checkingAccess, bolehLihatJurnal]);
 
   const getYearOptions = () => {
     const currentYear = new Date().getFullYear();
@@ -215,14 +221,14 @@ export default function JurnalPage() {
     );
   }
 
-  if (!currentUser || currentUser.jabatan !== 'Developer') {
+  if (!bolehLihatJurnal) {
     return (
       <div className="text-center py-12">
         <svg className="w-16 h-16 text-slate-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
         <h2 className="text-xl font-semibold text-slate-700">Akses Terbatas</h2>
-        <p className="text-slate-500 mt-2">Halaman Jurnal Kas hanya dapat diakses oleh Developer</p>
+        <p className="text-slate-500 mt-2">Anda tidak memiliki izin untuk membuka halaman Jurnal Kas</p>
       </div>
     );
   }

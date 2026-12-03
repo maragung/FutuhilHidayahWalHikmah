@@ -141,23 +141,28 @@ export async function POST(request) {
     }
     guard = guardResult.guard;
 
+    t = await sequelize.transaction();
+
     // Hanya boleh ada satu entri ORIGINAL saldo awal — penggantian
-    // lewat PUT (agar riwayat tetap auditable).
+    // lewat PUT (agar riwayat tetap auditable). Cek dilakukan DI DALAM
+    // transaksi dengan lock baris supaya POST/PUT bersamaan tidak
+    // keduanya lolos cek (race condition → dua entri ORIGINAL aktif).
     const sudahAdaOriginal = await JurnalKas.findOne({
       where: {
         source_table: SALDO_AWAL_SOURCE_TABLE,
         entry_type: ENTRY_TYPES.ORIGINAL,
       },
+      transaction: t,
+      lock: t.LOCK.UPDATE,
     });
     if (sudahAdaOriginal) {
+      await t.rollback();
       return respondWithGuard(
         guard,
         { success: false, pesan: 'Saldo awal pembukuan sudah diatur. Gunakan tombol ubah untuk menggantinya.' },
         409
       );
     }
-
-    t = await sequelize.transaction();
 
     const entry = await postJournal(t, {
       sourceTable: SALDO_AWAL_SOURCE_TABLE,
@@ -198,7 +203,10 @@ export async function POST(request) {
 
     return respondWithGuard(guard, { success: true, pesan: 'Saldo awal pembukuan berhasil diatur', data: entry }, 201);
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     if (error instanceof ValidationError) {
       return guard
         ? respondWithGuard(guard, { success: false, pesan: error.message }, 400)
@@ -260,22 +268,27 @@ export async function PUT(request) {
     }
     guard = guardResult.guard;
 
-    // Ubah hanya masuk akal bila saldo awal memang sudah pernah diatur
+    t = await sequelize.transaction();
+
+    // Ubah hanya masuk akal bila saldo awal memang sudah pernah diatur.
+    // Cek dilakukan DI DALAM transaksi dengan lock baris (anti race
+    // dengan POST bersamaan) — bila belum ada, rollback lalu 404.
     const sudahAdaOriginal = await JurnalKas.findOne({
       where: {
         source_table: SALDO_AWAL_SOURCE_TABLE,
         entry_type: ENTRY_TYPES.ORIGINAL,
       },
+      transaction: t,
+      lock: t.LOCK.UPDATE,
     });
     if (!sudahAdaOriginal) {
+      await t.rollback();
       return respondWithGuard(
         guard,
         { success: false, pesan: 'Belum ada saldo awal pembukuan yang diatur' },
         404
       );
     }
-
-    t = await sequelize.transaction();
 
     // (a) Balikkan SEMUA entri saldo awal lama (ORIGINAL + entri hasil
     //     PUT sebelumnya). Rantai saldo_berjalan tetap utuh — riwayat
@@ -327,7 +340,10 @@ export async function PUT(request) {
 
     return respondWithGuard(guard, { success: true, pesan: 'Saldo awal pembukuan berhasil diubah', data: entry }, 200);
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     if (error instanceof ValidationError) {
       return guard
         ? respondWithGuard(guard, { success: false, pesan: error.message }, 400)

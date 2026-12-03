@@ -18,6 +18,10 @@ async function verifyPin(authUserId, pin) {
 
 export async function GET(request, { params }) {
   try {
+    // Gate izin modul bayar_spp (aksi view)
+    const denied = await requirePermission(request, 'bayar_spp', 'view');
+    if (denied) return denied;
+
     const auth = await verifyAuth(request);
     if (!auth.success) return NextResponse.json({ success: false, pesan: auth.error }, { status: 401 });
 
@@ -98,8 +102,18 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ success: false, pesan: 'Metode bayar tidak valid' }, { status: 400 });
     }
 
-    // Update tabel sumber + tanggal bayar hasil resolusi periode
-    const tglBaru = resolveSppTransactionDate(tahunBaru, bulanBaru);
+    // Periode berubah? (dipakai untuk resolusi tanggal & geser tanggal ekonomi)
+    const periodeBerubah =
+      Number(dataSebelum.bulan_spp) !== bulanBaru ||
+      Number(dataSebelum.tahun_spp) !== tahunBaru;
+
+    // Tanggal bayar hanya di-resolve ulang saat PERIODE berubah — supaya
+    // edit nominal/metode tidak menimpa tanggal ekonomi asli pembayaran
+    // (bulan lampau tidak di-reset ke tanggal 1, bulan berjalan tidak
+    // digeser ke "sekarang"). Saat periode tidak berubah, tanggal lama dipertahankan.
+    const tglBaru = periodeBerubah
+      ? resolveSppTransactionDate(tahunBaru, bulanBaru)
+      : pembayaran.tgl_bayar;
 
     await pembayaran.update({
       nominal: nominalBaru,
@@ -112,9 +126,6 @@ export async function PUT(request, { params }) {
 
     // Geser tanggal ekonomi (tgl_transaksi) entri ledger milik sumber ini
     // saat PERIODE berubah — memperbaiki pelaporan periode tanpa menyentuh saldo.
-    const periodeBerubah =
-      Number(dataSebelum.bulan_spp) !== bulanBaru ||
-      Number(dataSebelum.tahun_spp) !== tahunBaru;
     if (periodeBerubah) {
       await updateSourceDate(t, {
         sourceTable: SOURCE_TABLES.PEMBAYARAN_SPP,
@@ -165,7 +176,10 @@ export async function PUT(request, { params }) {
 
     return NextResponse.json({ success: true, pesan: 'Pembayaran berhasil diperbarui', data: pembayaran });
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     if (error?.name === 'SequelizeUniqueConstraintError') {
       return NextResponse.json(
         { success: false, pesan: 'Periode SPP ini sudah ada untuk santri tersebut' },
@@ -244,7 +258,10 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({ success: true, pesan: 'Pembayaran berhasil dihapus' });
   } catch (error) {
-    if (t) await t.rollback();
+    // Rollback hanya bila transaksi masih terbuka (bukan sudah commit)
+    if (t && !t.finished) {
+      try { await t.rollback(); } catch (_) {}
+    }
     console.error('Delete pembayaran error:', error);
     return NextResponse.json({ success: false, pesan: 'Terjadi kesalahan server' }, { status: 500 });
   }

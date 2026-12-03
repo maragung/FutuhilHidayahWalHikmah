@@ -47,6 +47,9 @@ export async function GET(request, { params }) {
         where: tahun ? { tahun_spp: tahun } : undefined,
         required: false,
         attributes: ['bulan_spp', 'tahun_spp', 'nominal', 'tgl_bayar', 'metode_bayar'],
+        // separate: true wajib agar order pada include dihormati Sequelize
+        // (tanpa ini urutan daftar pembayaran tidak dijamin)
+        separate: true,
         order: [['tahun_spp', 'DESC'], ['bulan_spp', 'DESC']],
       }],
     });

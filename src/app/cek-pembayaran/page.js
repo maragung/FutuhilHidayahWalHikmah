@@ -61,7 +61,7 @@ export default function CekPembayaranPage() {
   };
 
   const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 
-                    'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+                    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const warnaNonSubsidi = safeHexColor(settings.warna_non_subsidi, '#04B816');
   const warnaSubsidi = safeHexColor(settings.warna_subsidi, '#045EB8');
 
@@ -183,12 +183,12 @@ export default function CekPembayaranPage() {
                     id="nik"
                     value={nik}
                     onChange={(e) => setNik(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Masukkan 16 digit NIK"
+                    placeholder="Masukkan NIK santri"
                     maxLength="16"
                     className="input-field"
                     required
                   />
-                  <p className="help-text">Gunakan NIK santri sesuai dokumen resmi (16 digit).</p>
+                  <p className="help-text">NIK sesuai dokumen santri (sesuai kartu keluarga/akta)</p>
                 </div>
                 <div className="w-full sm:w-32">
                   <label htmlFor="tahun" className="input-label">Tahun</label>

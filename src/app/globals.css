@@ -41,7 +41,7 @@ body {
   }
 
   .help-text {
-    @apply mt-1.5 text-xs text-slate-400;
+    @apply mt-1.5 text-xs text-slate-500;
   }
 
   /* ====== Cards ====== */
@@ -131,7 +131,7 @@ body {
   }
 
   .stat-label {
-    @apply text-xs font-medium uppercase tracking-wide text-slate-400;
+    @apply text-xs font-medium uppercase tracking-wide text-slate-500;
   }
 
   .stat-value {
@@ -160,17 +160,6 @@ table tbody tr.table-row:nth-child(even) {
 /* Pastikan efek hover tetap menang atas zebra stripe */
 table tbody tr.table-row:hover {
   background-color: rgba(236, 253, 245, 0.45);
-}
-
-/* Print styles */
-@media print {
-  .no-print {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
 }
 
 /* Hide number input spinners (arrows) */
@@ -251,16 +240,6 @@ input[type="number"] {
   animation: fadeIn 0.3s ease-out;
 }
 
-/* Pulse animation for notifications */
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-.animate-pulse-dot {
-  animation: pulse-dot 2s ease-in-out infinite;
-}
-
 /* Checkbox styles for payment */
 .checkbox-payment {
   @apply w-5 h-5 text-primary-600 bg-slate-100 border-slate-300 rounded focus:ring-primary-500 focus:ring-2 cursor-pointer;
@@ -272,7 +251,7 @@ input[type="number"] {
 
 /* Focus visible for accessibility */
 *:focus-visible {
-  @apply outline-2 outline-offset-2 outline-primary-500;
+  @apply outline outline-2 outline-offset-2 outline-primary-500;
 }
 
 /* Better text selection */

@@ -69,21 +69,23 @@ function formatValue(v) {
 function ObjectTable({ obj, index }) {
   const entries = Object.entries(obj).filter(([k]) => !HIDDEN_KEYS.includes(k.toLowerCase()));
   return (
-    <table className="w-full text-sm">
-      {index !== undefined && (
-        <thead>
-          <tr><th colSpan={2} className="text-left pb-1 pt-2 text-xs text-slate-400">#{index + 1}</th></tr>
-        </thead>
-      )}
-      <tbody>
-        {entries.map(([k, v]) => (
-          <tr key={k} className="border-b border-slate-100 last:border-0">
-            <td className="py-1 pr-3 font-medium text-slate-600 whitespace-nowrap w-2/5">{k}</td>
-            <td className="py-1 text-slate-800 break-all">{formatValue(v)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        {index !== undefined && (
+          <thead>
+            <tr><th colSpan={2} className="text-left pb-1 pt-2 text-xs text-slate-400">#{index + 1}</th></tr>
+          </thead>
+        )}
+        <tbody>
+          {entries.map(([k, v]) => (
+            <tr key={k} className="border-b border-slate-100 last:border-0">
+              <td className="py-1 pr-3 font-medium text-slate-600 whitespace-nowrap w-2/5">{k}</td>
+              <td className="py-1 text-slate-800 break-all">{formatValue(v)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

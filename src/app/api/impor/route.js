@@ -760,6 +760,14 @@ export async function POST(request) {
         ? respondWithGuard(guard, { success: false, pesan: error.message }, 400)
         : NextResponse.json({ success: false, pesan: error.message }, { status: 400 });
     }
+    // Tabrakan unique constraint (mis. dua impor berkas sama dijalankan
+    // bersamaan — unique santri+tahun+bulan kena di commit): all-or-nothing
+    // tetap terjamin karena transaksi di-rollback; balas 409 yang ramah.
+    if (error?.name === 'SequelizeUniqueConstraintError') {
+      return guard
+        ? respondWithGuard(guard, { success: false, pesan: 'Sebagian baris sudah tercatat di database. Jalankan pratinjau ulang lalu impor sisa baris yang belum tercatat.' }, 409)
+        : NextResponse.json({ success: false, pesan: 'Sebagian baris sudah tercatat di database. Jalankan pratinjau ulang lalu impor sisa baris yang belum tercatat.' }, { status: 409 });
+    }
     await releaseGuard(guard);
     console.error('Impor CSV error:', error);
     return NextResponse.json(

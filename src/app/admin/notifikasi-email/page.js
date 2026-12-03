@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { SkeletonList } from '@/components/SkeletonLoader';
+import { can } from '@/lib/policy';
 
 const EMPTY_SERVER = {
   nama: '',
@@ -44,16 +45,21 @@ export default function NotifikasiEmailPage() {
   const headers = { Authorization: `Bearer ${token}` };
   const jsonHeaders = { ...headers, 'Content-Type': 'application/json' };
 
+  // Guard akses mengikuti policy terpusat (selaras dengan visibilitas menu sidebar)
+  const bolehLihatNotifikasiEmail = currentUser
+    ? can(currentUser.akses, 'notifikasi_email', 'view', currentUser.jabatan)
+    : false;
+
   useEffect(() => {
     fetchCurrentUser();
   }, []);
 
   useEffect(() => {
-    if (currentUser?.jabatan === 'Developer') {
+    if (bolehLihatNotifikasiEmail) {
       fetchServers();
       fetchLogs(1);
     }
-  }, [currentUser]);
+  }, [bolehLihatNotifikasiEmail]);
 
   const fetchCurrentUser = async () => {
     try {
@@ -199,7 +205,7 @@ export default function NotifikasiEmailPage() {
     return <SkeletonList count={4} />;
   }
 
-  if (!currentUser || currentUser.jabatan !== 'Developer') {
+  if (!bolehLihatNotifikasiEmail) {
     return (
       <div className="empty-state">
         <div className="empty-state-icon">
@@ -208,7 +214,7 @@ export default function NotifikasiEmailPage() {
           </svg>
         </div>
         <h2 className="text-xl font-semibold text-slate-700">Akses Terbatas</h2>
-        <p className="text-slate-500 mt-2">Hanya Developer yang dapat mengakses konfigurasi Notifikasi Email</p>
+        <p className="text-slate-500 mt-2">Anda tidak memiliki izin untuk membuka halaman Notifikasi Email</p>
       </div>
     );
   }

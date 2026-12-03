@@ -490,6 +490,7 @@ export default function DevAuditPage() {
                   </div>
                   <button
                     onClick={handleClearFile}
+                    aria-label="Hapus berkas terpilih"
                     className="ml-auto text-slate-600 hover:text-rose-400 transition-colors text-sm shrink-0"
                   >✕</button>
                 </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { JurnalKas, PembayaranSPP, InfakSedekah, Pengeluaran } from '@/lib/models';
+import { JurnalKas, PembayaranSPP, InfakSedekah, Pengeluaran, Backup } from '@/lib/models';
 import sequelize from '@/lib/db';
 import { Op } from 'sequelize';
 import { requirePermission } from '@/lib/policy-guard';
@@ -66,6 +66,10 @@ export async function GET(request) {
     // is_consistent = invarian internal ledger (saldo terakhir = total masuk − keluar)
     const hasilReconcile = await reconcile();
 
+    // Backup terakhir (kartu info di halaman Dana)
+    const backupTerakhirRow = await Backup.findOne({ order: [['tgl_backup', 'DESC']] });
+    const backupTerakhir = backupTerakhirRow ? backupTerakhirRow.tgl_backup : null;
+
     // Pengeluaran per kategori tahun ini
     const pengeluaranPerKategori = await Pengeluaran.findAll({
       where: { tgl_keluar: { [Op.between]: [startDate, endDate] } },
@@ -114,6 +118,9 @@ export async function GET(request) {
         tahun,
         saldo_akhir: saldoAkhir,
         is_consistent: hasilReconcile.konsisten,
+        // Saldo hasil verifikasi ledger (dipakai pesan "Data Tidak Konsisten" di Dashboard)
+        saldo_verifikasi: hasilReconcile.detail?.saldoJurnal ?? saldoAkhir,
+        backup_terakhir: backupTerakhir,
         total_pemasukan_tahun: totalPemasukanTahun,
         total_spp_tahun: totalSPP,
         total_infak_tahun: totalInfak,
